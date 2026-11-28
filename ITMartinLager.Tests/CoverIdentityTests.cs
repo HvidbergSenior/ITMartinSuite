@@ -59,3 +59,14 @@ public class LotCountTests
     }
 }
 
+
+public class SeasonBoxTests
+{
+    [Test]
+    public void A_season_box_is_not_in_the_film_pack_a_single_dvd_is()
+    {
+        Shop.DealFor(new Item { Kind = Kinds.Dvd, Title = "Dexter – Season 1", Confidence = 1 }, []).Should().Be("");
+        Shop.DealFor(new Item { Kind = Kinds.Dvd, Title = "CSI: NY – The Complete First Series", Confidence = 0.4 }, []).Should().Be("");
+        Shop.DealFor(new Item { Kind = Kinds.Dvd, Title = "Chocolat", Confidence = 1 }, []).Should().Be(ShopDeals.FilmPack.Name);
+    }
+}

@@ -92,6 +92,8 @@ public static class Shop
         if (i.Rare) return "";
         deals ??= ShopDeals.Active;
         var deal = ShopDeals.For(i.Kind, i.Series, deals);
+        // A season/box set is not a single DVD (user 2026-11-28: "DVD box sets are not single dvds") - never in the 10 for 100 pack.
+        if (deal == ShopDeals.FilmPack && Films.IsSeason(i.Kind, i.Title)) return "";
         // An unsure reading's price says nothing (a Platin mark from it would lift it out of the 3 kr bin).
         if (deal is { EveryPrice: true } && i.Confidence < Pricing.MinConfidence) return deal.Name;
         if (Badge(gold, i) != "") return "";
