@@ -47,7 +47,7 @@
     @* Shown with prices on too (user 2026-11-23: "priser kommer løbende"). *@
     @if (_overview is not null)
     {
-        var shown = _overview.Shelves.Sum(sh => sh.Count);
+        var shown = _overview.Copies is > 0 and var copies ? copies : _overview.Shelves.Sum(sh => sh.Count);   // copies (lots count every copy)
         <div class="bs-progress" role="status">
             <b>Vi har lagt @shown.ToString("N0", Da) produkter ind – der mangler @Math.Max(0, PricesShown.Goal - shown).ToString("N0", Da).</b>
             <span>Der kommer nye varer og priser løbende. Kig dig bare omkring.</span>
@@ -761,6 +761,18 @@
 
     private async Task RemovePick(int id) { _picks.RemoveAll(p => p.Id == id); await SavePicks(); }
 
+    // From a counted pile: a whole pack at a time, never more than the pile holds.
+    private async Task AddPack(ShopItem i, ShopDeal deal)
+    {
+        _packMsg = "";
+        var size = deal.Steps[0].Count;
+        var had = _picks.FirstOrDefault(p => p.Id == i.Id);
+        var count = Math.Min((had?.Count ?? 0) + size, Math.Max(size, i.Available));
+        _picks.RemoveAll(p => p.Id == i.Id);
+        _picks.Add(new PackPick(i.Id, i.Line, i.Deal, count));
+        await SavePicks();
+    }
+
     private async Task SendPack()
     {
         string key;
@@ -779,11 +791,11 @@
             <h3>Din pakke</h3>
             @foreach (var p in PackPicks.Progress(_picks))
             {
-                <p><b>@p.Deal.Name</b> – @p.Picks.Count valgt@(p.Missing > 0 ? $", vælg {p.Missing} mere for en hel pakke" : "")@(Prices.On ? $" · {p.Kr} kr" : "")</p>
+                <p><b>@p.Deal.Name</b> – @p.Pieces valgt@(p.Missing > 0 ? $", vælg {p.Missing} mere for en hel pakke" : "")@(Prices.On ? $" · {p.Kr} kr" : "")</p>
                 <ul class="k-small">
                     @foreach (var x in p.Picks)
                     {
-                        <li>@x.Line <button type="button" class="k-btn k-btn-sm k-btn-ghost" @onclick="() => RemovePick(x.Id)">Fjern</button></li>
+                        <li>@x.Line@(x.Count > 1 ? $" × {x.Count}" : "") <button type="button" class="k-btn k-btn-sm k-btn-ghost" @onclick="() => RemovePick(x.Id)">Fjern</button></li>
                     }
                 </ul>
             }
@@ -824,8 +836,16 @@
                 @if (_owner) { <p class="k-small"><a class="bs-owner-edit" href="https://lager.bogshoppen.dk/vare/@i.Id" target="_blank" rel="noopener">Ret i Lager</a></p> }
                 @if (PackPicks.Pickable(i.Deal))
                 {
-                    var inPack = _picks.Any(p => p.Id == i.Id);
-                    <button type="button" class="k-btn k-btn-sm @(inPack ? "k-btn-primary" : "k-btn-secondary") bs-pick" @onclick="() => TogglePick(i)">@(inPack ? "✓ I pakken – fjern" : "Læg i pakke")</button>
+                    var inPack = _picks.FirstOrDefault(p => p.Id == i.Id);
+                    @if (PackPicks.IsPile(i.Line) && ShopDeals.Named(i.Deal) is { } pileDeal)
+                    {
+                        <button type="button" class="k-btn k-btn-sm k-btn-secondary bs-pick" @onclick="() => AddPack(i, pileDeal)">Læg en pakke i (@pileDeal.Steps[0].Count for @pileDeal.Steps[0].Kr kr)</button>
+                        @if (inPack is not null) { <span class="k-small"> @inPack.Count i pakken</span> }
+                    }
+                    else
+                    {
+                        <button type="button" class="k-btn k-btn-sm @(inPack is not null ? "k-btn-primary" : "k-btn-secondary") bs-pick" @onclick="() => TogglePick(i)">@(inPack is not null ? "✓ I pakken – fjern" : "Læg i pakke")</button>
+                    }
                 }
                 @if (i.ForShow) { <p class="bs-forshow">Kun til visning</p> }
                 else if (i.Assess) { <p class="bs-shop-noprice bs-assess">@ShopDeals.AssessText</p> }

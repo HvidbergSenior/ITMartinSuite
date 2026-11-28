@@ -427,6 +427,13 @@ public sealed class ItemRepository(IDbContextFactory<LagerDb> dbf) : IItemReposi
             .OrderBy(i => i.Id).Take(max).ToListAsync(ct);
     }
 
+    /// <summary>How many copies are on bogshoppen.dk - a counted lot ("Blandede CD'er", 656) counts every copy (2026-11-28).</summary>
+    public async Task<int> ListedCopiesAsync(CancellationToken ct)
+    {
+        await using var db = await dbf.CreateDbContextAsync(ct);
+        return await Listed(db).SumAsync(i => i.Quantity, ct);
+    }
+
     public async Task<Dictionary<string, int>> ListedPerCategoryAsync(CancellationToken ct, string? band = null, string? language = null)
     {
         await using var db = await dbf.CreateDbContextAsync(ct);

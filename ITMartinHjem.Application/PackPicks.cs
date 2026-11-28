@@ -3,16 +3,19 @@ using ITMartinVarer.Contracts;
 namespace ITMartinHjem.Application;
 
 /// <summary>One thing a customer put in a package on bogshoppen.dk.</summary>
-public sealed record PackPick(int Id, string Line, string Deal);
+/// Count = how many: 1 for one thing; a whole pack (25, 10 ...) from a counted pile ("Blandede ..." - user 2026-11-28: "i dont sell
+/// lots... Still the 100 kr rule": the pile is only the stock the packs are taken from).
+public sealed record PackPick(int Id, string Line, string Deal, int Count = 1);
 
 /// <summary>One package being filled: its deal, the things picked, and how far it is.</summary>
 public sealed record PackProgress(ShopDeal Deal, List<PackPick> Picks)
 {
     public int Size => Deal.Steps[0].Count;
-    public int Full => Picks.Count / Size;
-    public int Missing => Picks.Count % Size == 0 ? 0 : Size - Picks.Count % Size;
+    public int Pieces => Picks.Sum(p => Math.Max(1, p.Count));
+    public int Full => Pieces / Size;
+    public int Missing => Pieces % Size == 0 ? 0 : Size - Pieces % Size;
     /// <summary>Full packs at the pack price, the rest at the piece price.</summary>
-    public int Kr => Full * Deal.Steps[0].Kr + (Picks.Count % Size) * Deal.PieceKr;
+    public int Kr => Full * Deal.Steps[0].Kr + (Pieces % Size) * Deal.PieceKr;
 }
 
 // "Læg i pakke" (user 2026-11-28: "they should be able to click and add to the packages"): bogshoppen.dk is not a webshop
@@ -20,6 +23,9 @@ public sealed record PackProgress(ShopDeal Deal, List<PackPick> Picks)
 public static class PackPicks
 {
     public const int Max = 100;
+
+    /// <summary>A counted pile ("Blandede Anders And-blade") - picked a whole pack at a time.</summary>
+    public static bool IsPile(string line) => line.StartsWith("Blandede ", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A thing can go in a package when it is in a 100 kr pack deal.</summary>
     public static bool Pickable(string deal) => ShopDeals.Named(deal) is { EveryPrice: true };
@@ -35,8 +41,8 @@ public static class PackPicks
         foreach (var p in Progress(picks))
         {
             lines.Add("");
-            lines.Add($"{p.Deal.Name} – {p.Picks.Count} stk. = {p.Kr} kr" + (p.Missing > 0 ? $" (mangler {p.Missing} for en hel pakke)" : ""));
-            lines.AddRange(p.Picks.Select(x => $"• {x.Line} (nr. {x.Id})"));
+            lines.Add($"{p.Deal.Name} – {p.Pieces} stk. = {p.Kr} kr" + (p.Missing > 0 ? $" (mangler {p.Missing} for en hel pakke)" : ""));
+            lines.AddRange(p.Picks.Select(x => $"• {x.Line}{(x.Count > 1 ? $" × {x.Count}" : "")} (nr. {x.Id})"));
         }
         lines.Add("");
         lines.Add($"I alt {Progress(picks).Sum(p => p.Kr)} kr. Kontakt: {contact}");

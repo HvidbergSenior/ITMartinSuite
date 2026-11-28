@@ -59,6 +59,7 @@ public interface IItemRepository
     /// <summary>Our things (not sold, not Fund) in these categories whose genre was never looked up, up to max.</summary>
     Task<List<Item>> WithoutGenreAsync(IReadOnlyCollection<string> categories, int max, CancellationToken ct);
     /// <summary>Things for sale per main category (Item.Category), in one language or all (null).</summary>
+    Task<int> ListedCopiesAsync(CancellationToken ct);
     Task<Dictionary<string, int>> ListedPerCategoryAsync(CancellationToken ct, string? band = null, string? language = null);
     /// <summary>Things for sale per kind.</summary>
     Task<Dictionary<string, int>> ListedPerKindAsync(CancellationToken ct, string? band = null);

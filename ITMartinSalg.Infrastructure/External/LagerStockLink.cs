@@ -29,6 +29,8 @@ public sealed class LagerStockLink(HttpClient http, IConfiguration cfg) : IStock
     public async Task<Dictionary<string, int>> PerCategoryAsync(CancellationToken ct, string? band = null, string? language = null) =>
         await GetAsync<Dictionary<string, int>>($"/api/salg/kategorier?bundt={E(band)}&sprog={E(language)}", ct) ?? [];
 
+    public async Task<int> CopiesAsync(CancellationToken ct) => (await GetAsync<ShopCopies>("/api/salg/antal", ct))?.Antal ?? 0;
+
     public async Task<Dictionary<string, int>> PerKindAsync(CancellationToken ct, string? band = null) =>
         await GetAsync<Dictionary<string, int>>("/api/salg/arter?bundt=" + E(band), ct) ?? [];
 

@@ -67,8 +67,12 @@ public sealed record ShopPack(string Name, int Count, int Kr, int Left, IReadOnl
 /// every main category with how many things it has and its first few (dearest first), plus the packs. KindCounts = priced
 /// things per kind (DVD, CD ...), LanguageCounts = per language per category - for the shops' subcategories (2026-11-03).</summary>
 public sealed record ShopShelf(string Type, int Count, List<ShopItem> Items);
+/// <summary>Copies for sale (Lager /api/salg/antal).</summary>
+public sealed record ShopCopies(int Antal);
+
+// Copies = every copy for sale (a counted lot of 656 CDs is 656) - the "Vi har lagt N produkter ind" line (2026-11-28).
 public sealed record ShopOverview(List<ShopShelf> Shelves, List<ShopPack> Packs, Dictionary<string, int>? KindCounts = null,
-    Dictionary<string, Dictionary<string, int>>? LanguageCounts = null);
+    Dictionary<string, Dictionary<string, int>>? LanguageCounts = null, int? Copies = null);
 
 /// <summary>A basket priced for today: each copy, what it costs today and why, and the total.</summary>
 public sealed record ShopQuote(bool CanPay, List<ShopQuoteLine> Lines, int Total, int Saved, List<ShopOffer> Today, List<int> Gone,

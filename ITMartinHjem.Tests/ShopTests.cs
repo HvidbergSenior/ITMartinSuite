@@ -126,7 +126,8 @@ public class PackPickTests
         var bog = ITMartinVarer.Contracts.ShopDeals.BookPack.Name;
         var picks = new List<ITMartinHjem.Application.PackPick> { new(1, "Kristin Lavransdatter", bog), new(2, "Fruen fra Hamburg", bog), new(3, "Ikke i pakke", "") };
         var p = ITMartinHjem.Application.PackPicks.Progress(picks).Single();
-        (p.Picks.Count, p.Missing, p.Kr).Should().Be((2, 1, 66));
+        (p.Pieces, p.Missing, p.Kr).Should().Be((2, 1, 66));
+        ITMartinHjem.Application.PackPicks.Progress([new(9, "Blandede Anders And-blade", ITMartinVarer.Contracts.ShopDeals.PerPiece.Name, 25)]).Single().Kr.Should().Be(100);
         var msg = ITMartinHjem.Application.PackPicks.Message(picks, "a@b.dk");
         msg.Should().Contain("Bøger: 3 for 100 kr – 2 stk. = 66 kr (mangler 1 for en hel pakke)").And.Contain("Kristin Lavransdatter (nr. 1)").And.NotContain("Ikke i pakke");
     }

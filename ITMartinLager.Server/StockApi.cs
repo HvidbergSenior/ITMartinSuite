@@ -20,6 +20,7 @@ public static class StockApi
             await stock.PerGenreAsync(art, bundt, categories: kategori, language: sprog));
 
         // Per main category (2026-11-03), in one language (sprog) or all.
+        api.MapGet("/antal", async (StockForSaleUseCases stock) => new ITMartinVarer.Contracts.ShopCopies(await stock.CopiesAsync()));
         api.MapGet("/kategorier", async (string? bundt, string? sprog, StockForSaleUseCases stock) => await stock.PerCategoryAsync(bundt, sprog));
 
         api.MapGet("/arter", async (string? bundt, StockForSaleUseCases stock) => await stock.PerKindAsync(bundt));

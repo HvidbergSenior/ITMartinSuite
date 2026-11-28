@@ -21,6 +21,8 @@ public interface IStockGateway
     Task<Dictionary<string, int>> PerKindAsync(CancellationToken ct, string? band = null);
     /// <summary>Things for sale per main category (ProductTypes), in one language (Languages) or all.</summary>
     Task<Dictionary<string, int>> PerCategoryAsync(CancellationToken ct, string? band = null, string? language = null);
+    /// <summary>Copies for sale - a counted lot counts every copy (2026-11-28).</summary>
+    Task<int> CopiesAsync(CancellationToken ct);
     /// <summary>Subgroups (series, artist) of these kinds and/or this category with at least 2 things.</summary>
     Task<List<ShopGroup>> GroupsAsync(IReadOnlyCollection<string>? kinds, CancellationToken ct, string? band = null, IReadOnlyCollection<string>? categories = null,
         string? language = null, string? genre = null);

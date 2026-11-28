@@ -98,7 +98,7 @@ public sealed class ShopUseCases(IStockGateway stock, IOrderRepository orders, I
         var perLanguage = new Dictionary<string, Dictionary<string, int>>();
         foreach (var lang in ShopFamilies.All.SelectMany(f => f.Subs).Select(s => s.Language).OfType<string>().Distinct())
             perLanguage[lang] = await stock.PerCategoryAsync(ct, null, lang);
-        return new ShopOverview(shelves, packs, perKind, perLanguage);
+        return new ShopOverview(shelves, packs, perKind, perLanguage, await stock.CopiesAsync(ct));
     }
 
     /// <summary>Today's offers, as the buyer reads them.</summary>

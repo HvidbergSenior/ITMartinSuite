@@ -34,6 +34,9 @@ public sealed class StockForSaleUseCases(IItemRepository items, IPriceRepository
     private static string? Language(string? l) => Languages.Normalise(l) is { Length: > 0 } x ? x : null;
 
     /// <summary>Things for sale per main category, in one language or all.</summary>
+    /// <summary>Copies on bogshoppen.dk (a lot counts every copy).</summary>
+    public Task<int> CopiesAsync(CancellationToken ct = default) => items.ListedCopiesAsync(ct);
+
     public Task<Dictionary<string, int>> PerCategoryAsync(string? band = null, string? language = null, CancellationToken ct = default) =>
         items.ListedPerCategoryAsync(ct, Band(band), Language(language));
 
