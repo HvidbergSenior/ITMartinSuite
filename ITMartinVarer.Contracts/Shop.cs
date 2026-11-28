@@ -173,12 +173,17 @@ public static class ShopDeals
     /// shown one by one (so no pictures), sold as packs of 10 online. A person-marked rare one keeps its own price.</summary>
     public static readonly ShopDeal VhsPerPiece = new("VHS", [Kinds.Vhs], [new(1, 5)], EveryPrice: true, PackSizes: [10], PackWord: "VHS-film");
 
+    /// <summary>User 2026-11-28: "leave cds and sell all as packages ... until next pictures" - the CDs read through shining cases are
+    /// too often wrong to show one by one. Every CD 10 kr a piece (= the old 10 for 100), not on the page, sold as packs of 10.
+    /// A person-marked rare one and gold/silver/bronze keep their own price. Back to Cds in Active when there are better photos.</summary>
+    public static readonly ShopDeal CdPerPiece = new("CD", [Kinds.Cd], [new(1, 10)], EveryPrice: true, PackSizes: [10], PackWord: "CD'er");
+
     /// <summary>Anders And-blade with their own price shown on bogshoppen.dk: only the dearest this many (user 2026-11-02: "there
     /// must always ONLY be shown 10-20 rare anders and blade").</summary>
     public const int MaxRareAndersAndOnPage = 20;
 
     /// <summary>Every deal there is (PerPiece + All) - for names and the category chips.</summary>
-    public static readonly IReadOnlyList<ShopDeal> Known = [PerPiece, VhsPerPiece, .. All];
+    public static readonly IReadOnlyList<ShopDeal> Known = [PerPiece, VhsPerPiece, CdPerPiece, .. All];
 
     /// <summary>The deals in use: only PerPiece since 2026-11-02 (the 4 for 50 deals went 2026-10-31: "the 4 for 50 and so
     /// should be removed" - every thing its own price); All stays so they can come back by listing them here.</summary>
@@ -186,7 +191,7 @@ public static class ShopDeals
     // box set priced over MaxSingleKr (12 kr) stays out and is sold one by one (Lager Shop.DealFor).
     // VhsPerPiece out 2026-11-21 ("remove vhs"). CD (4 for 50) + Bøger (2 for 50) on 2026-11-21 (user "yes"): 829 CDs and 296 books had
     // only the standard price - a deal is the honest loppemarked price; one priced over MaxSingleKr (CD 12, bog 25 kr) keeps its own.
-    public static readonly IReadOnlyList<ShopDeal> Active = [PerPiece, Dvds, Cds, Books];
+    public static readonly IReadOnlyList<ShopDeal> Active = [PerPiece, Dvds, CdPerPiece, Books];   // CdPerPiece for Cds 2026-11-28
 
     /// <summary>The deal for things of this kind among these deals (default Active), or null.</summary>
     public static ShopDeal? For(string kind, IReadOnlyList<ShopDeal>? deals = null) => For(kind, null, deals);

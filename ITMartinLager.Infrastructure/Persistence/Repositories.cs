@@ -256,6 +256,8 @@ public sealed class ItemRepository(IDbContextFactory<LagerDb> dbf) : IItemReposi
     }
 
     private static readonly string PerPieceDeal = ShopDeals.PerPiece.Name;
+    // Every per-piece bin is sold as packs, not one by one (2026-11-28: the CD packs too).
+    private static readonly List<string> PackOnlyDeals = ShopDeals.Known.Where(d => d.EveryPrice).Select(d => d.Name).ToList();
 
     // What bogshoppen.dk shows (user 2026-11-02): not the 3 kr Anders And/Basserne bin, and of the Anders And-blade with their
     // own price only the dearest ShopDeals.MaxRareAndersAndOnPage.
@@ -264,7 +266,7 @@ public sealed class ItemRepository(IDbContextFactory<LagerDb> dbf) : IItemReposi
         var rare = ForSale(db).Where(i => i.Kind == Kinds.AndersAnd && i.Deal == "" && (i.Price ?? i.PriceHint) > 0)
             .OrderByDescending(i => i.Price ?? i.PriceHint).ThenBy(i => i.Id).Take(ShopDeals.MaxRareAndersAndOnPage).Select(i => i.Id);
         // ... and not the unsure readings until a person has checked them (user 2026-11-02: "hide until checked").
-        return ForSale(db).Where(i => i.Deal != PerPieceDeal && i.Confidence >= Pricing.MinConfidence
+        return ForSale(db).Where(i => !PackOnlyDeals.Contains(i.Deal) && i.Confidence >= Pricing.MinConfidence
             && (i.Kind != Kinds.AndersAnd || i.Deal != "" || rare.Contains(i.Id)));
     }
 

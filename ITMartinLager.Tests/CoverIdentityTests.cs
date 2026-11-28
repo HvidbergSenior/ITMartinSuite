@@ -31,3 +31,18 @@ public class CoverIdentityTests
         CoverIdentity.Checkable(new Item { Kind = Kinds.AndersAnd, Title = "x", ItemPhoto = "p", PhotoW = 400, PhotoH = 400 }).Should().BeFalse();
     }
 }
+
+// "Sell all CDs as packages until next pictures" (2026-11-28).
+public class CdPackTests
+{
+    [Test]
+    public void Every_cd_even_an_unsure_one_goes_in_the_10_kr_bin_sold_as_packs_of_10_but_a_valuable_sure_one_keeps_its_price()
+    {
+        var unsure = new Item { Kind = Kinds.Cd, Title = "Dark cover (unknown)", Confidence = 0.3 };
+        var dear = new Item { Kind = Kinds.Cd, Title = "Moondance", Confidence = 1, PriceHint = 60, PricesAt = DateTime.UtcNow };
+        Shop.DealFor(unsure, []).Should().Be("CD: 10 kr stk.");
+        Shop.DealFor(dear, []).Should().Be("", "a sure CD worth 50 kr or more is gold/silver/bronze and keeps its own price");
+        Shop.DealFor(new Item { Kind = Kinds.Cd, Title = "x", Rare = true }, []).Should().Be("");
+        ShopDeals.CdPerPiece.Packs(23).Single().Should().Be(new ShopPack("Pakke: 10 blandede CD'er – CD", 10, 100, 2));
+    }
+}
