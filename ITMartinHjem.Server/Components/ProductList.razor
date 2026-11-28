@@ -402,8 +402,12 @@
     private PersistingComponentStateSubscription _persist;
     private string SnapshotKey => "bs-produkter-" + (Family?.Slug ?? "alle");
 
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    private bool _owner;
+
     protected override async Task OnInitializedAsync()
     {
+        _owner = AuthState is not null && (await AuthState).User.IsInRole(Access.Owner);
         if (Family is null && Vis is { Length: > 0 } && OldLink(Vis) is { } to) { Nav.NavigateTo(to, replace: true); return; }
         _sub = Family?.Sub(Under);
         _genre = Family is { Genres.Length: > 0 } ? Family.Genres.FirstOrDefault(g => string.Equals(g, GenreParam, StringComparison.OrdinalIgnoreCase)) : null;
@@ -728,6 +732,8 @@
                 @if (i.HasPhoto) { <a class="bs-shop-zoom" href="/varer/foto/@i.Id" target="_blank" rel="noopener" title="Se billedet stort"><img src="/varer/foto/@i.Id" alt="@i.Title" loading="lazy" /></a> }
                 else { <span class="bs-shop-nopic">@Kinds.Label(i.Kind)</span> }
                 @* Platin/Guld/Sølv/Bronze removed from the customers' view (user 2026-11-28) - Lager and Priser still use them. *@
+                @* Only for Martin (2026-11-28, "can i rotate via bogshoppen.dk?"): straight to the item in Lager - Drej, Ret skævheden. *@
+                @if (_owner) { <a class="k-small bs-owner-edit" href="https://lager.bogshoppen.dk/vare/@i.Id" target="_blank" rel="noopener">Ret i Lager</a> }
             </div>
             @* More photos of the same thing (2026-11-10): small ones under the big one, each opens large. *@
             @if (i.Photos > 1)
