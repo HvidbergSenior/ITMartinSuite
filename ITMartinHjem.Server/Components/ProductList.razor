@@ -411,6 +411,15 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // The prerendered products FIRST, before any await (2026-11-28: "Henter produkterne" for ~5 s on the first visit - the page
+        // rendered at the first await with nothing, while the products were already there).
+        var hadSnapshot = State.TryTakeFromJson<Snapshot>(SnapshotKey, out var snap) && snap?.Overview is not null;
+        if (hadSnapshot)
+        {
+            (_overview, _market) = (snap!.Overview, snap.Market);
+            _items.AddRange(snap.Items);
+            _verdicts = (snap.Verdicts ?? []).ToLookup(v => v.ItemId);
+        }
         _owner = AuthState is not null && (await AuthState).User.IsInRole(Access.Owner);
         if (Family is null && Vis is { Length: > 0 } && OldLink(Vis) is { } to) { Nav.NavigateTo(to, replace: true); return; }
         _sub = Family?.Sub(Under);
@@ -425,13 +434,7 @@
             State.PersistAsJson(SnapshotKey, new Snapshot(_overview, _market, _items, _verdicts.SelectMany(g => g).ToList()));
             return Task.CompletedTask;
         });
-        if (State.TryTakeFromJson<Snapshot>(SnapshotKey, out var snap) && snap?.Overview is not null)
-        {
-            (_overview, _market) = (snap.Overview, snap.Market);
-            _items.AddRange(snap.Items);
-            _verdicts = (snap.Verdicts ?? []).ToLookup(v => v.ItemId);
-            return;
-        }
+        if (hadSnapshot) return;
         await LoadOverview();
         if ((Family is not null || _query != "") && _error is null) await Load(reset: true);
     }
