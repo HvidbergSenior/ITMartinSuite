@@ -733,7 +733,6 @@
                 else { <span class="bs-shop-nopic">@Kinds.Label(i.Kind)</span> }
                 @* Platin/Guld/Sølv/Bronze removed from the customers' view (user 2026-11-28) - Lager and Priser still use them. *@
                 @* Only for Martin (2026-11-28, "can i rotate via bogshoppen.dk?"): straight to the item in Lager - Drej, Ret skævheden. *@
-                @if (_owner) { <a class="k-small bs-owner-edit" href="https://lager.bogshoppen.dk/vare/@i.Id" target="_blank" rel="noopener">Ret i Lager</a> }
             </div>
             @* More photos of the same thing (2026-11-10): small ones under the big one, each opens large. *@
             @if (i.Photos > 1)
@@ -748,6 +747,7 @@
             }
             <div class="bs-shop-body">
                 <h3>@i.Line</h3>
+                @if (_owner) { <p class="k-small"><a class="bs-owner-edit" href="https://lager.bogshoppen.dk/vare/@i.Id" target="_blank" rel="noopener">Ret i Lager</a></p> }
                 @if (i.ForShow) { <p class="bs-forshow">Kun til visning</p> }
                 else if (i.Assess) { <p class="bs-shop-noprice bs-assess">@ShopDeals.AssessText</p> }
                 else if (!Prices.On) { <p class="bs-shop-noprice">Prisen kommer løbende</p> }
