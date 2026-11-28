@@ -727,7 +727,7 @@
             <div class="bs-shop-pic">
                 @if (i.HasPhoto) { <a class="bs-shop-zoom" href="/varer/foto/@i.Id" target="_blank" rel="noopener" title="Se billedet stort"><img src="/varer/foto/@i.Id" alt="@i.Title" loading="lazy" /></a> }
                 else { <span class="bs-shop-nopic">@Kinds.Label(i.Kind)</span> }
-                @if (i.Badge != "") { <span class="bs-shop-badge">@ITMartinHjem.Server.Services.NoEmoji.Strip(i.Badge)</span> }
+                @* Platin/Guld/Sølv/Bronze removed from the customers' view (user 2026-11-28) - Lager and Priser still use them. *@
             </div>
             @* More photos of the same thing (2026-11-10): small ones under the big one, each opens large. *@
             @if (i.Photos > 1)
