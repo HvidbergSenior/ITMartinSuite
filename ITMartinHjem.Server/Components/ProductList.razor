@@ -99,8 +99,10 @@
        people know it"). Same promise as before: see/try first, a swap instead of money back, the law line stays (B2C). *@
     <p class="bs-seeit" role="note"><b>Se det, før du køber</b> – kom forbi, eller se det live på min stream. Er det ikke, som du ville have det, får du en anden ting i stedet. <span class="k-help">Dine rettigheder efter loven gælder altid.</span></p>
 
-    <form class="bs-search" @onsubmit="Search" @onsubmit:preventDefault>
-        <input class="k-input" type="search" aria-label="Søg efter en titel" placeholder="@(Family is null ? "Søg i alle butikker, fx Barnaby" : $"Søg i {Family.Name}")" @bind="_text" />
+    @* 2026-11-28 ("searching takes long"): also a plain GET ?q= - a Søg pressed before the live connection is up searches at once
+       (server-rendered, ~0.2 s) instead of waiting for it. Once live, Search runs as before. *@
+    <form class="bs-search" method="get" action="@(new Uri(Nav.Uri).AbsolutePath)" @onsubmit="Search" @onsubmit:preventDefault>
+        <input class="k-input" type="search" name="q" aria-label="Søg efter en titel" placeholder="@(Family is null ? "Søg i alle butikker, fx Barnaby" : $"Søg i {Family.Name}")" @bind="_text" />
         <button class="k-btn k-btn-primary" type="submit">Søg</button>
     </form>
 
