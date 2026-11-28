@@ -191,7 +191,7 @@ public static class ShopDeals
     // the better ones (a sure book priced BookPlusFromKr+) 2 for 100. 75 kr+ keeps its own price (interesting).
     public static readonly ShopDeal BookPack = new("Bøger", [Kinds.Bog], [new(4, 100)], EveryPrice: true, OwnFromKr: 75, PackSizes: [4], PackWord: "bøger");
     public static readonly ShopDeal BookPlusPack = new("Gode bøger", [Kinds.Bog], [new(2, 100)], EveryPrice: true, OwnFromKr: 75, PackSizes: [2], PackWord: "gode bøger");
-    public const int BookPlusFromKr = 40;
+    public const int BookPlusFromKr = 30;   // 40 -> 30 same day (only 13 books were 40+; most have the 25 kr standard)
     public static readonly ShopDeal JumboPack = new("Jumbobøger", [Kinds.Jumbobog], [new(5, 100)], EveryPrice: true, OwnFromKr: 75, PackSizes: [5], PackWord: "Jumbobøger");
     public static readonly ShopDeal BladePack = new("Blade", [Kinds.Tegneserie, Kinds.Superhelte, Kinds.Magasin], [new(10, 100)], EveryPrice: true, OwnFromKr: 50, PackSizes: [10], PackWord: "blade");
 
