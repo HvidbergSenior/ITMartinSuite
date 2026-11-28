@@ -189,7 +189,8 @@ public static class ShopDeals
     public static readonly ShopDeal FilmPack = new("Film", [Kinds.Dvd, Kinds.BluRay, Kinds.Vhs], [new(10, 100)], EveryPrice: true, OwnFromKr: 50, PackSizes: [10], PackWord: "film");
     // Books in two packs (user 2026-11-28: "books are average 50 kr... two packages 4 100 kr and 2 100"): ordinary 4 for 100,
     // the better ones (a sure book priced BookPlusFromKr+) 2 for 100. 75 kr+ keeps its own price (interesting).
-    public static readonly ShopDeal BookPack = new("Bøger", [Kinds.Bog], [new(4, 100)], EveryPrice: true, OwnFromKr: 75, PackSizes: [4], PackWord: "bøger");
+    // Same evening: "well 3 for 100 ... instead of 4" - the ordinary pack 3 for 100; Gode bøger stays 2 for 100.
+    public static readonly ShopDeal BookPack = new("Bøger", [Kinds.Bog], [new(3, 100)], EveryPrice: true, OwnFromKr: 75, PackSizes: [3], PackWord: "bøger");
     public static readonly ShopDeal BookPlusPack = new("Gode bøger", [Kinds.Bog], [new(2, 100)], EveryPrice: true, OwnFromKr: 75, PackSizes: [2], PackWord: "gode bøger");
     public const int BookPlusFromKr = 30;   // 40 -> 30 same day (only 13 books were 40+; most have the 25 kr standard)
     public static readonly ShopDeal JumboPack = new("Jumbobøger", [Kinds.Jumbobog], [new(5, 100)], EveryPrice: true, OwnFromKr: 75, PackSizes: [5], PackWord: "Jumbobøger");

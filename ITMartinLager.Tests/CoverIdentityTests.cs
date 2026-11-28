@@ -74,13 +74,13 @@ public class SeasonBoxTests
 public class BookPackTests
 {
     [Test]
-    public void Ordinary_books_4_for_100_better_ones_2_for_100_interesting_keep_their_price()
+    public void Ordinary_books_3_for_100_better_ones_2_for_100_interesting_keep_their_price()
     {
         var now = DateTime.UtcNow;
-        Shop.DealFor(new Item { Kind = Kinds.Bog, Title = "A", Confidence = 1, PriceHint = 25, PricesAt = now }, []).Should().Be("Bøger: 4 for 100 kr", "the 25 kr standard stays in the 4 for 100");
+        Shop.DealFor(new Item { Kind = Kinds.Bog, Title = "A", Confidence = 1, PriceHint = 25, PricesAt = now }, []).Should().Be("Bøger: 3 for 100 kr");
         Shop.DealFor(new Item { Kind = Kinds.Bog, Title = "B", Confidence = 1, PriceHint = 50, PricesAt = now }, []).Should().Be("Gode bøger: 2 for 100 kr");
-        Shop.DealFor(new Item { Kind = Kinds.Bog, Title = "C", Confidence = 0.3, PriceHint = 50, PricesAt = now }, []).Should().Be("Bøger: 4 for 100 kr");
+        Shop.DealFor(new Item { Kind = Kinds.Bog, Title = "C", Confidence = 0.3, PriceHint = 50, PricesAt = now }, []).Should().Be("Bøger: 3 for 100 kr");
         Shop.DealFor(new Item { Kind = Kinds.Bog, Title = "D", Confidence = 1, PriceHint = 90, PricesAt = now }, []).Should().Be("");
-        ShopDeals.BookPlusPack.PieceKr.Should().Be(50);
+        ShopDeals.BookPack.PieceKr.Should().Be(33);
     }
 }
