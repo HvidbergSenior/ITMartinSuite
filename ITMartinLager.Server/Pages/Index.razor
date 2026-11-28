@@ -11,6 +11,15 @@
 @* Fewer, simpler (user 2026-11-28: "remove unnecessary features ... Hurtig gennemgang, Ret de svære en af gangen, Tjek bladenes
    billeder, fotoliste, stikprøve, værktøjer"): the top card is only new photos (Send nu) and the hopeless/retake lists, when there
    are any. The pages still exist by address, without links. *@
+@* Back the same day (user 2026-11-28: "Now I need to get the correct products... 1 by one"): the one way to fix them. *@
+@if (_unsure.Count > 0)
+{
+    <section class="k-card">
+        <h1 class="k-card-title">Ret varerne</h1>
+        <p>@Dk(_unsure.Count) ting, hvor AI'en var usikker. Se på billedet, ret det, der er forkert, og tryk <b>Gem og næste</b>.</p>
+        <a class="k-btn k-btn-primary lg-big" href="/vare/@_unsure[0]?ret=1">Ret én ad gangen (@Dk(_unsure.Count))</a>
+    </section>
+}
 @if (_waiting.NotSent + _waiting.Sent > 0 || _hopeless.Count > 0 || _discarded.Count > 0 || _unreadable.Count > 0 || _sendMsg is not null)
 {
 <section class="k-card">
