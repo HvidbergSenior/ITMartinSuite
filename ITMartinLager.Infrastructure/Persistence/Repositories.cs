@@ -285,12 +285,23 @@ public sealed class ItemRepository(IDbContextFactory<LagerDb> dbf) : IItemReposi
             .Select(x => (x.Kind, x.HintAtSale!.Value, (int)Math.Round(x.SoldPrice!.Value))).ToList();
     }
 
-    public async Task<List<int>> UnsureIdsAsync(int max, CancellationToken ct)
+    public async Task<List<int>> UnsureIdsAsync(int max, CancellationToken ct, string? kind = null)
     {
         await using var db = await dbf.CreateDbContextAsync(ct);
-        return await db.Items.Where(i => i.Confidence < Pricing.MinConfidence && (i.Status == Statuses.Lager || i.Status == Statuses.TilSalg))
-            .OrderBy(i => i.Confidence).ThenBy(i => i.Id).Select(i => i.Id).Take(max).ToListAsync(ct);
+        var q = Unsure(db);
+        if (!string.IsNullOrEmpty(kind)) q = q.Where(i => i.Kind == kind);
+        return await q.OrderBy(i => i.Confidence).ThenBy(i => i.Id).Select(i => i.Id).Take(max).ToListAsync(ct);
     }
+
+    public async Task<List<(string Kind, int Count)>> UnsureKindsAsync(CancellationToken ct)
+    {
+        await using var db = await dbf.CreateDbContextAsync(ct);
+        var rows = await Unsure(db).GroupBy(i => i.Kind).Select(g => new { g.Key, N = g.Count() }).ToListAsync(ct);
+        return rows.OrderByDescending(r => r.N).Select(r => (r.Key, r.N)).ToList();
+    }
+
+    private static IQueryable<Item> Unsure(LagerDb db) =>
+        db.Items.Where(i => i.Confidence < Pricing.MinConfidence && (i.Status == Statuses.Lager || i.Status == Statuses.TilSalg));
 
     private static IQueryable<Item> Sure(LagerDb db) => OnPage(db).Where(i => i.Confidence >= Pricing.MinConfidence || i.Deal == BladeDeal);
 

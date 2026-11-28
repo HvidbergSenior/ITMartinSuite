@@ -238,6 +238,9 @@ else
     // ?ret=1 = going through "Ret de svære" one at a time (2026-11-15).
     [SupplyParameterFromQuery(Name = "ret")] public int? Ret { get; set; }
     private bool Fixing => Ret == 1;
+    // ?slags=CD = only that kind in the one-by-one round (2026-11-28).
+    [SupplyParameterFromQuery(Name = "slags")] public string? Slags { get; set; }
+    private string RetUrl(int id) => $"/vare/{id}?ret=1" + (string.IsNullOrEmpty(Slags) ? "" : "&slags=" + Uri.EscapeDataString(Slags));
     private Item? _item;
     private string? _box, _boxLabel, _msg, _err;
     private List<AuctionSessionInfo>? _sessions;
@@ -337,8 +340,8 @@ else
     // Gem sets the confidence to 1 (ItemUseCases.SaveAsync), so it leaves the list; Næste = the next difficult one, or Søg when done.
     private async Task GoNext()
     {
-        var next = await Items.NextUnsureAsync(Id);
-        Nav.NavigateTo(next is { } n && n != Id ? $"/vare/{n}?ret=1" : "/");
+        var next = await Items.NextUnsureAsync(Id, default, Slags);
+        Nav.NavigateTo(next is { } n && n != Id ? RetUrl(n) : "/");
     }
 
     private async Task SavePhoto(InputFileChangeEventArgs e)

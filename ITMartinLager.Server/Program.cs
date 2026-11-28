@@ -208,6 +208,11 @@ app.MapPost("/api/priser/fast", async (PriceHuntUseCases hunt, CancellationToken
 app.MapPost("/api/varer/type", async (KindChange body, ItemUseCases items, CancellationToken ct) =>
     Results.Ok(new { aendret = await items.SetKindAsync(body.Ids ?? [], body.Kind ?? "", ct) })).DisableAntiforgery();
 
+// "Én slags ad gangen" (user 2026-11-28): the worst unsure thing of that kind, then Gem og næste stays in the kind.
+app.MapGet("/vare/ret-slags", async (string? slags, ItemUseCases items) =>
+    (await items.UnsureAsync(default, slags)).FirstOrDefault() is var first and > 0
+        ? Results.Redirect($"/vare/{first}?ret=1&slags={Uri.EscapeDataString(slags ?? "")}") : Results.Redirect("/"));
+
 app.MapGet("/api/eksport.csv", async (ExportUseCases export) =>
     Results.File(await export.ItemsCsvAsync(), "text/csv", $"bogshoppen-lager-{DateTime.Now:yyyy-MM-dd}.csv"));
 // Item photos as a zip: all, or one box (?kasse=K0001). Built in a temp file that deletes itself when sent - all photos

@@ -49,7 +49,10 @@ public sealed class ItemUseCases(IItemRepository items, IPriceRepository prices,
     /// <summary>Lager's job (user 2026-11-15: "correct ones that are a little difficult"): the things the AI was unsure of.
     /// Gem sets the confidence to 1, so a fixed thing leaves the list by itself.</summary>
     // Worst first, and the real count (2026-11-16: it said 500 - the cap - while there were 586).
-    public Task<List<int>> UnsureAsync(CancellationToken ct = default) => items.UnsureIdsAsync(10_000, ct);
+    public Task<List<int>> UnsureAsync(CancellationToken ct = default, string? kind = null) => items.UnsureIdsAsync(10_000, ct, kind);
+
+    /// <summary>Unsure things per kind, most first - one kind at a time (user 2026-11-28).</summary>
+    public Task<List<(string Kind, int Count)>> UnsureKindsAsync(CancellationToken ct = default) => items.UnsureKindsAsync(ct);
 
     /// <summary>Many things at once (Hurtig gennemgang, 2026-11-21).</summary>
     public Task<List<Item>> ByIdsAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default) => items.ByIdsAsync(ids.ToList(), ct);
@@ -69,10 +72,11 @@ public sealed class ItemUseCases(IItemRepository items, IPriceRepository prices,
     }
 
     /// <summary>The next difficult one after this id (round again from the start), or null when there are none left but this one.</summary>
-    public async Task<int?> NextUnsureAsync(int afterId, CancellationToken ct = default)
+    public async Task<int?> NextUnsureAsync(int afterId, CancellationToken ct = default, string? kind = null)
     {
         // The next on the list (worst first since 2026-11-16) - not the next number. Saved ones have left the list: the first one.
-        var ids = await UnsureAsync(ct);
+        // With a kind (2026-11-28): only that kind, so CDs are done before DVDs.
+        var ids = await UnsureAsync(ct, kind);
         var at = ids.IndexOf(afterId);
         return at >= 0 && at + 1 < ids.Count ? ids[at + 1] : ids.FirstOrDefault(i => i != afterId) is var first and > 0 ? first : null;
     }

@@ -38,7 +38,9 @@ public interface IItemRepository
     /// <summary>Every word must be in the item's search text; with its box.</summary>
     Task<List<Item>> SearchAsync(string text, string? kind, string? valuation, int max, CancellationToken ct, ItemScope? scope = null);
     /// <summary>"Ret de svære" (2026-11-15): ours (På lager / Til salg) and the AI was unsure (below Pricing.MinConfidence), oldest first.</summary>
-    Task<List<int>> UnsureIdsAsync(int max, CancellationToken ct);
+    Task<List<int>> UnsureIdsAsync(int max, CancellationToken ct, string? kind = null);
+    /// <summary>How many unsure things of each kind (Ret varerne one kind at a time, 2026-11-28).</summary>
+    Task<List<(string Kind, int Count)>> UnsureKindsAsync(CancellationToken ct);
     /// <summary>Sold things with the suggestion they had (SalesCalibration).</summary>
     Task<List<(string Kind, int Hint, int Sold)>> SalesWithHintAsync(CancellationToken ct);
     /// <summary>Things whose own photo was never measured, or changed after the last measure.</summary>

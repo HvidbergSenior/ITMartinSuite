@@ -17,7 +17,13 @@
     <section class="k-card">
         <h1 class="k-card-title">Ret varerne</h1>
         <p>@Dk(_unsure.Count) ting, hvor AI'en var usikker. Se på billedet, ret det, der er forkert, og tryk <b>Gem og næste</b>.</p>
-        <a class="k-btn k-btn-primary lg-big" href="/vare/@_unsure[0]?ret=1">Ret én ad gangen (@Dk(_unsure.Count))</a>
+        <p class="kr-label">Én slags ad gangen</p>
+        <div class="lg-chips">
+            @foreach (var (kind, n) in _unsureKinds)
+            {
+                <a class="k-btn k-btn-secondary" href="/vare/ret-slags?slags=@Uri.EscapeDataString(kind)">@Kinds.Icon(kind) @kind (@Dk(n))</a>
+            }
+        </div>
     </section>
 }
 @if (_waiting.NotSent + _waiting.Sent > 0 || _hopeless.Count > 0 || _discarded.Count > 0 || _unreadable.Count > 0 || _sendMsg is not null)
@@ -228,6 +234,7 @@
         await Items.UndoRemoveAsync(i.Id, status);
     }
     private List<int> _unsure = [];
+    private List<(string Kind, int Count)> _unsureKinds = [];
     private (int NotSent, int Sent) _waiting;
     private bool _sending;
     private string? _sendMsg;
@@ -261,6 +268,7 @@
         _discarded = await Items.RemoveManyAsync(_hopeless.Select(h => h.Id).ToList());
         _hopeless = await Items.HopelessAsync();
         _unsure = await Items.UnsureAsync();
+        _unsureKinds = await Items.UnsureKindsAsync();
     }
 
     private async Task UndoHopeless()
@@ -269,12 +277,14 @@
         _discarded = [];
         _hopeless = await Items.HopelessAsync();
         _unsure = await Items.UnsureAsync();
+        _unsureKinds = await Items.UnsureKindsAsync();
     }
 
     protected override async Task OnInitializedAsync()
     {
         (_units, _boxes) = await Boxes.StockAsync();
         _unsure = await Items.UnsureAsync();
+        _unsureKinds = await Items.UnsureKindsAsync();
         _waiting = await Intake.WaitingAsync();
         _unreadable = await Intake.UnreadableAsync();
         _hopeless = await Items.HopelessAsync();
