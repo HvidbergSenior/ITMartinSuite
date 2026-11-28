@@ -20,6 +20,7 @@ public static class ShortLinks
         // OPEN rooms and galleries only (user 2026-11-27): private ones (family, cases, password galleries) keep their long
         // secret link, sent as a button - a short word is easy to guess. Martin + Claude add words here; no self-service.
         ["aadalen"] = "https://snak.itmartin.dk/aadalen",   // "AI på Ådalen" - open course room (name only)
+        ["rainbow"] = "https://snak.itmartin.dk/rainbow",   // Rainbow (2026-11-28, user asked; the room door holds each name to one phone)
     };
 
     public static string? Target(string? word, IEnumerable<AppLink> apps)
