@@ -5,6 +5,7 @@
 @inject VareinfoLinks Vareinfo
 @inject GoldUseCases Gold
 @inject NavigationManager Nav
+@inject ITMartinLager.Server.CoverIdentifyRunner CoverRun
 
 <PageTitle>Søg – Bogshoppen Lager</PageTitle>
 
@@ -17,6 +18,13 @@
     <section class="k-card">
         <h1 class="k-card-title">Ret varerne</h1>
         <p>@Dk(_unsure.Count) ting, hvor AI'en var usikker. Se på billedet, ret det, der er forkert, og tryk <b>Gem og næste</b>.</p>
+        @* Free and first (2026-11-28): the catalogue covers confirm what they can; the rest get a note and wait for a person. *@
+        <p class="k-small">Tryk først <b>Tjek med omslaget</b> (gratis, ingen AI): CD'er, film og bøger sammenlignes med omslagene i MusicBrainz, TMDb og Open Library. Passer omslaget, rettes varen af sig selv.</p>
+        <button class="k-btn k-btn-secondary" disabled="@CoverRun.Running" @onclick="CheckCovers">@(CoverRun.Running ? "Tjekker omslagene …" : "Tjek med omslaget")</button>
+        @if (CoverRun.Last is { } run)
+        {
+            <p class="k-small" role="status">@(CoverRun.Running ? "I gang" : "Færdig"): @run.Tried tjekket – @run.Confirmed rettet af omslaget, @run.NoMatch passer ikke@(run.Left > 0 ? $", {run.Left} tilbage" : "").@(CoverRun.Running ? " Opdatér siden for at se, hvor langt den er." : "")</p>
+        }
         <p class="kr-label">Én slags ad gangen</p>
         <div class="lg-chips">
             @foreach (var (kind, n) in _unsureKinds)
@@ -211,6 +219,8 @@
 }
 
 @code {
+    private void CheckCovers() => CoverRun.Start(null);
+
     // "Flere valg" stays open while a filter is chosen, so it is clear why the list is shorter.
     private bool FiltersOn => _scopeKey != "alle" || _category is not null || _language is not null || _valuation is not null;
 

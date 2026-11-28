@@ -12,6 +12,7 @@ public static class DependencyInjection
         services.AddScoped<ItemUseCases>();
         services.AddScoped<ItemPhotoUseCases>();
         services.AddScoped<CoverMatchUseCases>();
+        services.AddScoped<CoverIdentifyUseCases>();
         services.AddScoped<ItemCheckUseCases>();
         services.AddScoped<FundUseCases>();
         services.AddScoped<ThingDescriptionUseCases>();

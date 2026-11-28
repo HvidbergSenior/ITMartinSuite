@@ -56,6 +56,7 @@ builder.Services.AddKolibri(k =>
 var dataDir = ITMartinLager.Infrastructure.DependencyInjection.DataDir(builder.Configuration);
 builder.Services.AddLagerInfrastructure(builder.Configuration);
 builder.Services.AddLagerApplication();
+builder.Services.AddSingleton<ITMartinLager.Server.CoverIdentifyRunner>();
 builder.Services.AddHostedService<PriceHunterJob>();
 builder.Services.AddHostedService<AuctionSyncJob>();
 builder.Services.AddHostedService<PhotoCheckJob>();
