@@ -29,6 +29,20 @@ public class StoreTests
     [TearDown]
     public void Close() => _conn.Dispose();
 
+    // Optælling (2026-11-28): 656 CDs counted over 10 photos were saved as 96 - a counted lot adds up; one thing seen again does not.
+    [Test]
+    public async Task A_counted_lot_from_two_photos_adds_up_while_one_thing_seen_again_stays_one_copy()
+    {
+        var box = await Boxes.AddNextAsync("Marianne", default);
+        Found Lot(int n) => new(Kinds.Cd, "Blandede CD'er – se billedet", "", "", "", null, "", "God", n, 1, "");
+        Found One() => new(Kinds.Cd, "Moondance", "Van Morrison", "", "", null, "", "God", 1, 1, "");
+        await Registration.SaveAsync(box.Id, 1, [Lot(96), One()]);
+        await Registration.SaveAsync(box.Id, 2, [Lot(80), One()]);
+        var all = await Items.AllListedAsync(default);
+        all.Single(i => i.Title.StartsWith("Blandede")).Quantity.Should().Be(176);
+        all.Single(i => i.Title == "Moondance").Quantity.Should().Be(1);
+    }
+
     private static Found Aa(string nr, int year, string cond = "God", int qty = 1) =>
         new(Kinds.AndersAnd, "Anders And & Co.", "", "Anders And & Co.", nr, year, "", cond, qty, 0.9, "");
 

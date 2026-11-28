@@ -58,3 +58,4 @@ public class LotCountTests
         LotCount.IsHint(LotCount.HintFor(null)).Should().BeFalse();
     }
 }
+

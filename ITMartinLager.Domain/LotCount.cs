@@ -23,5 +23,9 @@ public static class LotCount
     /// <summary>The reader's hint for a box: Optælling's own, else the capture button's.</summary>
     public static string HintFor(string? boxKind) => boxKind == Kind ? Hint : ITMartinVarer.Contracts.CaptureKinds.HintFor(boxKind);
 
+    /// <summary>A counted lot ("Blandede ..."): its counts from different photos ADD UP - each photo shows other copies
+    /// (2026-11-28: 656 CDs counted over 10 photos were saved as 96, the most in one photo).</summary>
+    public static bool IsLot(string title) => title.StartsWith("Blandede ", StringComparison.OrdinalIgnoreCase);
+
     public static bool IsHint(string hint) => hint.StartsWith("OPTÆLLING", StringComparison.Ordinal);
 }

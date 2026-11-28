@@ -31,7 +31,7 @@ public sealed class RegistrationUseCases(IItemRepository items)
             if (same is not null && same.ItemPhoto == "" && f.Area is not null) placed?.Add((same, f));
             if (same is not null)
             {
-                if (before.Contains(same))
+                if (before.Contains(same) && !LotCount.IsLot(same.Title))
                 {
                     // User 2026-10-24 ("took pictures of the same item 3 times... it says increment"): in a box, seeing it
                     // again in another photo is the same copy. Only more copies in one photo than we have raise the amount.
