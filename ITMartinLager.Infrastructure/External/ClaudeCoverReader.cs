@@ -1,3 +1,4 @@
+using ITMartinLager.Domain;
 using System.Text.Json;
 using Anthropic;
 using Anthropic.Models.Messages;
@@ -203,15 +204,16 @@ public sealed class ClaudeCoverReader(IConfiguration cfg, IDbContextFactory<Lage
     // The photo, its close-ups and the ask - the same for a read at once and for a batch.
     private static List<ContentBlockParam> PileContent(byte[] jpeg, IReadOnlyList<byte[]> closeUps, string hint)
     {
-        var text = "Registrér alle varer på billedet." + (string.IsNullOrWhiteSpace(hint) ? "" : $" Det er mest: {hint}.")
+        var counting = LotCount.IsHint(hint);
+        var text = (counting ? hint : "Registrér alle varer på billedet." + (string.IsNullOrWhiteSpace(hint) ? "" : $" Det er mest: {hint}."))
             + (closeUps.Count == 0 ? "" :
                 $" Billede 1 er hele bunken. Billede 2-{closeUps.Count + 1} er nærbilleder af SAMME bunke i høj opløsning"
                 + " (øverst til venstre, øverst til højre, nederst til venstre, nederst til højre - de overlapper lidt)."
                 + " Brug hele billedet til at tælle varerne og nærbillederne til at læse titel, forfatter og nummer bogstav for bogstav."
                 + " En vare, der ses på flere billeder, er stadig ÉN vare.")
             // 2026-11-28: a floor of ~79 CDs gave 21 things; counting first gave 78 (test on Marianne's DJFG2443).
-            + " Tæl FØRST hvert enkelt cover, etui og blad på hele billedet, række for række. Skriv derefter præcis én vare for hvert"
-            + " af dem - spring ingen over, også de svære (sæt lav confidence). Samme titel flere gange = én vare med quantity.";
+            + (counting ? "" : " Tæl FØRST hvert enkelt cover, etui og blad på hele billedet, række for række. Skriv derefter præcis én vare for hvert"
+            + " af dem - spring ingen over, også de svære (sæt lav confidence). Samme titel flere gange = én vare med quantity.");
         var content = new List<ContentBlockParam>
         {
             new ImageBlockParam { Source = new Base64ImageSource { Data = Convert.ToBase64String(jpeg), MediaType = "image/jpeg" } },

@@ -90,7 +90,7 @@ public sealed class IntakeUseCases(IVareinfoGateway vareinfo, IIntakeRepository 
                 if (await vareinfo.PhotoAsync(shot.VareinfoId, n, ct) is { } t) closeUps.Add(t);
             // What the pile mostly is - the button the photo was taken under (2026-11-10); "" = the reader decides per thing.
             if (!hints.TryGetValue(shot.BoxCode, out var hint))
-                hints[shot.BoxCode] = hint = CaptureKinds.HintFor((await boxes.GetOrAddAsync(shot.BoxCode, ct))?.Kind);
+                hints[shot.BoxCode] = hint = LotCount.HintFor((await boxes.GetOrAddAsync(shot.BoxCode, ct))?.Kind);
             var reading = await reader.ReadPileAsync(jpeg, closeUps, hint, ct);
             var found = reading.Usable;
             if (found.Count > 0) await SaveInBoxAsync(shot.BoxCode, shot.VareinfoId, found, ct, jpeg);
@@ -123,7 +123,7 @@ public sealed class IntakeUseCases(IVareinfoGateway vareinfo, IIntakeRepository 
             for (var n = 0; n < shot.Tiles; n++)
                 if (await vareinfo.PhotoAsync(shot.VareinfoId, n, ct) is { } t) closeUps.Add(t);
             if (!hints.TryGetValue(shot.BoxCode, out var hint))
-                hints[shot.BoxCode] = hint = CaptureKinds.HintFor((await boxes.GetOrAddAsync(shot.BoxCode, ct))?.Kind);
+                hints[shot.BoxCode] = hint = LotCount.HintFor((await boxes.GetOrAddAsync(shot.BoxCode, ct))?.Kind);
             piles.Add(new PileRequest(shot.Id.ToString(), jpeg, closeUps, hint));
             sent.Add(shot);
         }

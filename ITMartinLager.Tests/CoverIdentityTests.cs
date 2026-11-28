@@ -46,3 +46,15 @@ public class CdPackTests
         ShopDeals.CdPerPiece.Packs(23).Single().Should().Be(new ShopPack("Pakke: 10 blandede CD'er – CD", 10, 100, 2, ShopDeals.CdPerPiece.Kinds));
     }
 }
+
+// Optælling (2026-11-28): a box marked Optælling gets the counting hint; other boxes their capture button's.
+public class LotCountTests
+{
+    [Test]
+    public void Only_an_Optaelling_box_is_read_as_counted_lots()
+    {
+        LotCount.IsHint(LotCount.HintFor(LotCount.Kind)).Should().BeTrue();
+        LotCount.HintFor("Film").Should().Be(CaptureKinds.HintFor("Film"));
+        LotCount.IsHint(LotCount.HintFor(null)).Should().BeFalse();
+    }
+}
