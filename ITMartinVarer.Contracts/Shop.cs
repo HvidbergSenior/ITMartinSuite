@@ -187,7 +187,11 @@ public static class ShopDeals
     // marked rare, or a sure reading whose copies cost OwnFromKr or more - those keep their own price and their mark.
     // Not in packs: vinyl, games, Magic, rollespil, Strik, Ting (their prices differ too much).
     public static readonly ShopDeal FilmPack = new("Film", [Kinds.Dvd, Kinds.BluRay, Kinds.Vhs], [new(10, 100)], EveryPrice: true, OwnFromKr: 50, PackSizes: [10], PackWord: "film");
-    public static readonly ShopDeal BookPack = new("Bøger", [Kinds.Bog], [new(5, 100)], EveryPrice: true, OwnFromKr: 75, PackSizes: [5], PackWord: "bøger");
+    // Books in two packs (user 2026-11-28: "books are average 50 kr... two packages 4 100 kr and 2 100"): ordinary 4 for 100,
+    // the better ones (a sure book priced BookPlusFromKr+) 2 for 100. 75 kr+ keeps its own price (interesting).
+    public static readonly ShopDeal BookPack = new("Bøger", [Kinds.Bog], [new(4, 100)], EveryPrice: true, OwnFromKr: 75, PackSizes: [4], PackWord: "bøger");
+    public static readonly ShopDeal BookPlusPack = new("Gode bøger", [Kinds.Bog], [new(2, 100)], EveryPrice: true, OwnFromKr: 75, PackSizes: [2], PackWord: "gode bøger");
+    public const int BookPlusFromKr = 40;
     public static readonly ShopDeal JumboPack = new("Jumbobøger", [Kinds.Jumbobog], [new(5, 100)], EveryPrice: true, OwnFromKr: 75, PackSizes: [5], PackWord: "Jumbobøger");
     public static readonly ShopDeal BladePack = new("Blade", [Kinds.Tegneserie, Kinds.Superhelte, Kinds.Magasin], [new(10, 100)], EveryPrice: true, OwnFromKr: 50, PackSizes: [10], PackWord: "blade");
 
@@ -196,7 +200,7 @@ public static class ShopDeals
     public const int MaxRareAndersAndOnPage = 20;
 
     /// <summary>Every deal there is (PerPiece + All) - for names and the category chips.</summary>
-    public static readonly IReadOnlyList<ShopDeal> Known = [PerPiece, VhsPerPiece, CdPerPiece, FilmPack, BookPack, JumboPack, BladePack, .. All];
+    public static readonly IReadOnlyList<ShopDeal> Known = [PerPiece, VhsPerPiece, CdPerPiece, FilmPack, BookPack, BookPlusPack, JumboPack, BladePack, .. All];
 
     /// <summary>The deals in use: only PerPiece since 2026-11-02 (the 4 for 50 deals went 2026-10-31: "the 4 for 50 and so
     /// should be removed" - every thing its own price); All stays so they can come back by listing them here.</summary>
@@ -204,7 +208,7 @@ public static class ShopDeals
     // box set priced over MaxSingleKr (12 kr) stays out and is sold one by one (Lager Shop.DealFor).
     // VhsPerPiece out 2026-11-21 ("remove vhs"). CD (4 for 50) + Bøger (2 for 50) on 2026-11-21 (user "yes"): 829 CDs and 296 books had
     // only the standard price - a deal is the honest loppemarked price; one priced over MaxSingleKr (CD 12, bog 25 kr) keeps its own.
-    public static readonly IReadOnlyList<ShopDeal> Active = [PerPiece, CdPerPiece, FilmPack, BookPack, JumboPack, BladePack];   // 100 kr packs 2026-11-28
+    public static readonly IReadOnlyList<ShopDeal> Active = [PerPiece, CdPerPiece, FilmPack, BookPack, BookPlusPack, JumboPack, BladePack];   // 100 kr packs 2026-11-28
 
     /// <summary>The deal for things of this kind among these deals (default Active), or null.</summary>
     public static ShopDeal? For(string kind, IReadOnlyList<ShopDeal>? deals = null) => For(kind, null, deals);

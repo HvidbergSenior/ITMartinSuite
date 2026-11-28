@@ -94,6 +94,11 @@ public static class Shop
         var deal = ShopDeals.For(i.Kind, i.Series, deals);
         // A season/box set is not a single DVD (user 2026-11-28: "DVD box sets are not single dvds") - never in the 10 for 100 pack.
         if (deal == ShopDeals.FilmPack && Films.IsSeason(i.Kind, i.Title)) return "";
+        // A sure book priced 40-74 kr is in the 2 for 100 pack (2026-11-28, "books are average 50 kr") - before the marks, which
+        // start at 50 kr; 75 kr+ keeps its own price (interesting).
+        if (deal == ShopDeals.BookPack && deals.Contains(ShopDeals.BookPlusPack) && i.Confidence >= Pricing.MinConfidence
+            && (i.Price ?? i.PriceHint) is { } bookKr && bookKr >= ShopDeals.BookPlusFromKr && bookKr < ShopDeals.BookPlusPack.OwnFromKr)
+            return ShopDeals.BookPlusPack.Name;
         // An unsure reading's price says nothing (a Platin mark from it would lift it out of the 3 kr bin).
         if (deal is { EveryPrice: true } && i.Confidence < Pricing.MinConfidence) return deal.Name;
         if (Badge(gold, i) != "") return "";
