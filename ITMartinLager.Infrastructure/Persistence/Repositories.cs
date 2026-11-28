@@ -248,6 +248,19 @@ public sealed class ItemRepository(IDbContextFactory<LagerDb> dbf) : IItemReposi
     private static readonly System.Linq.Expressions.Expression<Func<Item, bool>> NoPriceShown = System.Linq.Expressions.Expression.Lambda<Func<Item, bool>>(
         System.Linq.Expressions.Expression.AndAlso(NoKr.Body, System.Linq.Expressions.Expression.Not(ForSellerBody)), HasKr.Parameters);
 
+    // Listed on the shop pages: a thing in a 100 kr pack, or a sure thing with its own price and no deal (SingleShown).
+    private static readonly System.Linq.Expressions.Expression<Func<Item, bool>> PackOrSingle = BuildPackOrSingle();
+    private static System.Linq.Expressions.Expression<Func<Item, bool>> BuildPackOrSingle()
+    {
+        var p = SingleShown.Parameters[0];
+        System.Linq.Expressions.Expression<Func<Item, bool>> pack = i => PackOnlyDeals.Contains(i.Deal);
+        System.Linq.Expressions.Expression<Func<Item, bool>> single = i => i.Deal == "" && i.Confidence >= Pricing.MinConfidence;
+        var packBody = Microsoft.EntityFrameworkCore.Query.ReplacingExpressionVisitor.Replace(pack.Parameters[0], p, pack.Body);
+        var singleBody = Microsoft.EntityFrameworkCore.Query.ReplacingExpressionVisitor.Replace(single.Parameters[0], p, single.Body);
+        return System.Linq.Expressions.Expression.Lambda<Func<Item, bool>>(
+            System.Linq.Expressions.Expression.OrElse(packBody, System.Linq.Expressions.Expression.AndAlso(singleBody, SingleShown.Body)), p);
+    }
+
     // A price band: shop price (no deal) from kr up to under below.
     private static IQueryable<Item> Priced(IQueryable<Item> q, decimal from, decimal? below)
     {
@@ -313,7 +326,8 @@ public sealed class ItemRepository(IDbContextFactory<LagerDb> dbf) : IItemReposi
     private static IQueryable<Item> Listed(LagerDb db, string? band) => band switch
     {
         null => Listed(db),
-        ShopDeals.Single => Sure(db).Where(i => i.Deal == "").Where(SingleShown),
+        // 2026-11-28: the 100 kr pack things are listed too (books page showed 11) - picked one by one, also unsure ones.
+        ShopDeals.Single => OnPage(db).Where(PackOrSingle),
         ShopDeals.NoPrice => Sure(db).Where(i => i.Deal == "").Where(NoPriceShown),
         ShopDeals.Unsure => OnPage(db).Where(i => i.Confidence < Pricing.MinConfidence && i.Deal == ""),
         _ when ShopDeals.PriceBand(band) is { } p => Priced(Sure(db), p.From, p.Below),

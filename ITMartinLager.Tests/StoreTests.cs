@@ -43,6 +43,22 @@ public class StoreTests
         all.Single(i => i.Title == "Moondance").Quantity.Should().Be(1);
     }
 
+    // 2026-11-28: bogshoppen.dk/boeger showed 11 books - the pack things were left out of the shop lists.
+    [Test]
+    public async Task Pack_things_are_listed_on_the_shop_pages_also_unsure_ones()
+    {
+        var box = await Boxes.AddNextAsync("Bøger", default);
+        await Registration.SaveAsync(box.Id, null, [
+            new(Kinds.Bog, "Kristin Lavransdatter", "Sigrid Undset", "", "", 1950, "", "God", 1, 1, ""),
+            new(Kinds.Bog, "Ukendt roman", "", "", "", null, "", "God", 1, 0.3, "")]);
+        var all = await Items.AllListedAsync(default);
+        foreach (var i in all) { i.PricesAt = DateTime.UtcNow; i.Deal = Shop.DealFor(i, []); }
+        await Items.UpdateAsync(all, default);
+        all.Should().OnlyContain(i => i.Deal == ShopDeals.BookPack.Name);
+        var (page, total) = await Items.ListedAsync(null, null, "", ShopSorts.Dearest, 0, 50, default, ShopDeals.Single);
+        total.Should().Be(2);
+    }
+
     private static Found Aa(string nr, int year, string cond = "God", int qty = 1) =>
         new(Kinds.AndersAnd, "Anders And & Co.", "", "Anders And & Co.", nr, year, "", cond, qty, 0.9, "");
 
