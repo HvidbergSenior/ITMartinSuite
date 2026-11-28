@@ -61,12 +61,12 @@ public class StockForSaleTests
     }
 
     [Test]
-    public void Anders_And_and_Basserne_are_3_kr_a_piece_unless_rare()
+    public void Anders_And_and_Basserne_are_25_for_100_kr_unless_rare()
     {
         var now = DateTime.UtcNow;
-        ShopDeals.PerPiece.Name.Should().Be("Anders And og Basserne: 3 kr stk.");
+        ShopDeals.PerPiece.Name.Should().Be("Anders And og Basserne: 25 for 100 kr");
         Shop.DealFor(new Item { Kind = Kinds.AndersAnd, Title = "Anders And", Number = "12", Year = 1985, Confidence = 1, PriceHint = 18, PricesAt = now }, [])
-            .Should().Be(ShopDeals.PerPiece.Name, "under 25 kr = the 3 kr bin");
+            .Should().Be(ShopDeals.PerPiece.Name, "under 25 kr = the 100 kr pack");
         Shop.DealFor(new Item { Kind = Kinds.AndersAnd, Title = "Anders And", Number = "1", Year = 1949, Confidence = 1, PriceHint = 25, PricesAt = now }, [])
             .Should().Be("", "exact copies cost 25+ = own price, on the page");
         Shop.DealFor(new Item { Kind = Kinds.AndersAnd, Title = "Anders And", Confidence = 0.3, PriceHint = 60, PricesAt = now }, [])
@@ -75,20 +75,17 @@ public class StockForSaleTests
         Shop.DealFor(new Item { Kind = Kinds.Tegneserie, Title = "Rødøje", Series = "Basserne", Number = "612", Confidence = 1, PriceHint = 20, PricesAt = now }, [])
             .Should().Be(ShopDeals.PerPiece.Name);
         Shop.DealFor(new Item { Kind = Kinds.Tegneserie, Title = "Asterix og Kleopatra", Series = "Asterix", Confidence = 1, PriceHint = 25, PricesAt = now }, [])
-            .Should().Be("", "other comics keep their own price");
+            .Should().Be(ShopDeals.BladePack.Name, "other comics are in the 10 for 100 kr pack since 2026-11-28");
         Shop.DealFor(new Item { Kind = Kinds.AndersAnd, Title = "Anders And", Confidence = 1, PriceHint = 150, PricesAt = now }, [])
             .Should().Be("", "rare (bronze and up) keeps its own price and links");
     }
 
     [Test]
-    public void The_3_kr_bin_is_sold_online_in_packs_of_10_and_25()
+    public void Anders_And_is_a_pack_of_25_for_100_kr_4_kr_a_piece()
     {
-        ShopDeals.PerPiece.Packs(180).Should().BeEquivalentTo(new[]
-        {
-            new ShopPack("Pakke: 10 blandede blade – Anders And og Basserne", 10, 30, 18),
-            new ShopPack("Pakke: 25 blandede blade – Anders And og Basserne", 25, 75, 7),
-        });
-        ShopDeals.PerPiece.Packs(12).Select(p => p.Count).Should().Equal(10);
+        ShopDeals.PerPiece.Packs(180).Single().Should().Be(new ShopPack("Pakke: 25 blandede blade – Anders And og Basserne", 25, 100, 7, ShopDeals.PerPiece.Kinds));
+        ShopDeals.PerPiece.PieceKr.Should().Be(4);
+        ShopDeals.PerPiece.Packs(12).Should().BeEmpty();
         ShopDeals.PerPiece.Packs(0).Should().BeEmpty();
     }
 

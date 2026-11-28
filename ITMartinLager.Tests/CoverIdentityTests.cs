@@ -40,9 +40,9 @@ public class CdPackTests
     {
         var unsure = new Item { Kind = Kinds.Cd, Title = "Dark cover (unknown)", Confidence = 0.3 };
         var dear = new Item { Kind = Kinds.Cd, Title = "Moondance", Confidence = 1, PriceHint = 60, PricesAt = DateTime.UtcNow };
-        Shop.DealFor(unsure, []).Should().Be("CD: 10 kr stk.");
+        Shop.DealFor(unsure, []).Should().Be("CD: 10 for 100 kr");
         Shop.DealFor(dear, []).Should().Be("", "a sure CD worth 50 kr or more is gold/silver/bronze and keeps its own price");
         Shop.DealFor(new Item { Kind = Kinds.Cd, Title = "x", Rare = true }, []).Should().Be("");
-        ShopDeals.CdPerPiece.Packs(23).Single().Should().Be(new ShopPack("Pakke: 10 blandede CD'er – CD", 10, 100, 2));
+        ShopDeals.CdPerPiece.Packs(23).Single().Should().Be(new ShopPack("Pakke: 10 blandede CD'er – CD", 10, 100, 2, ShopDeals.CdPerPiece.Kinds));
     }
 }

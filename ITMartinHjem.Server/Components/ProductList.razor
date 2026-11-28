@@ -185,7 +185,7 @@
                     <button class="k-btn k-btn-sm @(_sort == key ? "is-on" : "")" aria-pressed="@(_sort == key)" @onclick="() => Sort(key)">@name</button>
                 }
             </div>
-            @if (ShowPacks) { @Packs(_market.Packs) }
+            @if (ShowPacks) { @Packs(FamilyPacks(_market.Packs)) }
             <p class="bs-count" role="status">@ResultText</p>
             <ul class="bs-shop-grid">
                 @* Batches (user 2026-11-03: "there is one for each product. there should be batches for instance same type of Anders
@@ -487,7 +487,10 @@
         : _sub is not null ? $"{_sub.Name} ({_market?.Total})" : $"Alt i {Family?.Name} ({_market?.Total})";
 
     // The 3 kr packs go with the blade: the whole Tegneserieshoppen or its Serieblade.
-    private bool ShowPacks => _query == "" && _batch is null && Family == ShopFamilies.Tegneserier && (_sub is null || _sub.Category == ProductTypes.Serieblade);
+    // Every shop shows its own 100 kr packs (2026-11-28: CDs, film, books ... are only sold as packs) - the packs whose kinds are its kinds.
+    private bool ShowPacks => _query == "" && _batch is null && Family is not null;
+    private List<ShopPack>? FamilyPacks(List<ShopPack>? packs) => Family is null ? packs
+        : packs?.Where(p => p.Kinds is null || p.Kinds.Any(k => Family.Types.SelectMany(ProductTypes.KindsOf).Contains(k))).ToList();
 
     private static readonly (string Key, string Name)[] SortNames =
         [(ShopSorts.Title, "A–Å"), (ShopSorts.Cheapest, "Billigst"), (ShopSorts.Dearest, "Dyrest"), (ShopSorts.Newest, "Nyeste")];
@@ -700,7 +703,7 @@
             .Take(6).ToList();
     }
 
-    // The 3 kr bin online as packs (user 2026-11-02, fixed packs) - with the blade. Not a webshop: you write to us for a pack.
+    // The packs (2026-11-02 the 3 kr bin; 2026-11-28 a 100 kr pack per kind). Not a webshop: you write to us for a pack.
     private RenderFragment Packs(List<ShopPack>? packs) => __builder =>
     {
         if (packs is not { Count: > 0 }) return;
@@ -710,10 +713,10 @@
                 <div class="bs-pack">
                     <h3>@p.Name</h3>
                     @if (Prices.On) { <p class="bs-shop-price"><b>@p.Kr kr</b></p> }
-                    <p class="k-help">Blandet fra vores kasse – vi har til @p.Left @(p.Left == 1 ? "pakke" : "pakker").</p>
+                    <p class="k-help">Vælg selv @p.Count nedenfor og læg dem i kurven – så koster de @p.Kr kr tilsammen.</p>
                 </div>
             }
-            <div class="bs-packs-ask"><a class="k-btn k-btn-primary bs-btn" href="@BogshoppenHome.AskUrl">Vil du have en pakke? Skriv til os</a></div>
+
         </div>
     };
 

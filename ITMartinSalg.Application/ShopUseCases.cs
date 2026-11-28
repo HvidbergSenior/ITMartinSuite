@@ -284,7 +284,9 @@ public sealed class ShopUseCases(IStockGateway stock, IOrderRepository orders, I
             var assess = !i.ForShow && ShopDeals.Assess(i.PriceKr, i.HintKr, i.Badge);
             var day = buyNow is { } kr ? Campaigns.DayPrice(i.Kind, i.Usage, kr, offers, Today) : null;
             var dayOffer = day is null ? "" : Campaigns.DayOffer(i.Kind, i.Usage, offers, Today)!.Text;
-            return new ShopItem(i.Id, i.Kind, i.Line, i.Title, i.Interest, i.Condition, i.Year, buyNow, i.HintKr is > 0 && !unsure && !assess ? i.HintKr : null,
+            // Unsure but in a pack (2026-11-28): sold as what the photo shows.
+            var line = unsure && buyNow is not null ? $"{i.Line} – se billedet" : i.Line;
+            return new ShopItem(i.Id, i.Kind, line, i.Title, i.Interest, i.Condition, i.Year, buyNow, i.HintKr is > 0 && !unsure && !assess ? i.HintKr : null,
                 Math.Max(0, i.Quantity - reserved.GetValueOrDefault(i.Id)), i.HasPhoto,
                 ProductTypes.For(i.Kind), day, dayOffer, i.Badge, i.Usage, i.ForShow, marked.GetValueOrDefault(i.Id), unsure || assess ? null : i.Reference, i.Deal, assess, i.Seller, i.Photos, unsure ? null : i.NewReference);
         }).ToList();

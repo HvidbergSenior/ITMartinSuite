@@ -10,7 +10,8 @@ public class QuantityRabatTests
 {
     private static (PricedBasket, List<BasketLine>) Basket(int books, int vhs = 0)
     {
-        var lines = Enumerable.Range(1, books).Select(n => new BasketLine(n, Kinds.Bog, 25))
+        // Games: not a 100 kr pack kind (books are, since 2026-11-28 - the pack is their rabat).
+        var lines = Enumerable.Range(1, books).Select(n => new BasketLine(n, Kinds.Konsolspil, 25))
             .Concat(Enumerable.Range(1000, vhs).Select(n => new BasketLine(n, Kinds.Vhs, 5))).ToList();
         return (new PricedBasket(lines.Select(l => new PricedLine(l.ItemId, l.Kr, l.Kr, "")).ToList()), lines);
     }

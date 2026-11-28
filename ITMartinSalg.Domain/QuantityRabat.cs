@@ -9,7 +9,9 @@ public static class QuantityRabat
     public static IReadOnlyList<(int From, int Percent)> Steps => ITMartinVarer.Contracts.RabatRules.Steps;
 
     /// <summary>The kinds whose price is a fixed bin price (ShopDeals with one price per piece) - counted, never discounted.</summary>
-    public static readonly string[] BinKinds = [ITMartinVarer.Contracts.Kinds.AndersAnd, ITMartinVarer.Contracts.Kinds.Vhs];
+    // The pack kinds (2026-11-28): 10 CDs are 100 kr - the pack IS the rabat.
+    public static readonly string[] BinKinds = ITMartinVarer.Contracts.ShopDeals.Active.Where(d => d.EveryPrice).SelectMany(d => d.Kinds)
+        .Append(ITMartinVarer.Contracts.Kinds.Vhs).Distinct().ToArray();
 
     public static int PercentFor(int count) => ITMartinVarer.Contracts.RabatRules.PercentFor(count);
 

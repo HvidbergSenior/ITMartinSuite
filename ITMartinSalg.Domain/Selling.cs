@@ -19,6 +19,8 @@ public static class Shop
     public static int? BuyNowKr(StockItem i, int autoMaxKr)
     {
         if (i.ForShow) return null;   // a test box: only for show, never sold (user 2026-10-24)
+        // A 100 kr pack (2026-11-28, "user should be able to pick which cds/books/dvds to be in package"): each piece its share.
+        if (ITMartinVarer.Contracts.ShopDeals.Named(i.Deal) is { EveryPrice: true } pack) return pack.PieceKr;
         if (i.PriceKr is > 0) return i.PriceKr;
         if (i.Badge != "") return null;   // a mark (Guld, Sølv ...) = a person looks first
         if (i.HintKr is > 0 && i.HintKr < autoMaxKr && i.Confidence >= MinConfidence) return i.HintKr;

@@ -93,7 +93,7 @@ public class PriceAnalysisTests
         Shop.DealFor(vhs, [], [ShopDeals.VhsPerPiece]).Should().Be("VHS: 5 kr stk.");
         Shop.DealFor(new Item { Kind = Kinds.Vhs, Title = "Sjælden", Confidence = 0.9, Rare = true }, []).Should().BeEmpty();
         ShopDeals.VhsPerPiece.Packs(23).Single().Name.Should().Be("Pakke: 10 blandede VHS-film – VHS");
-        ShopDeals.PerPiece.Packs(10).Single().Name.Should().Be("Pakke: 10 blandede blade – Anders And og Basserne");
+        ShopDeals.PerPiece.Packs(25).Single().Name.Should().Be("Pakke: 25 blandede blade – Anders And og Basserne");
     }
 
     // The margin around a cut-out is the thing's own, not the whole photo's - a CD spine no longer brings its neighbours.

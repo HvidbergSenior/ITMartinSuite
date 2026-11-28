@@ -85,7 +85,7 @@ public class StoreTests
     }
 
     [Test]
-    public async Task The_3_kr_bin_is_not_on_the_page_and_only_the_dearest_rare_blade_are()
+    public async Task The_pack_blade_are_on_the_page_to_pick_and_only_the_dearest_rare_blade_with_their_own_price()
     {
         var box = await Boxes.AddNextAsync("Loppemarked", default);
         // 24 blade at 25-48 kr (own price) + one at 10 kr (the 3 kr bin).
@@ -95,8 +95,8 @@ public class StoreTests
         foreach (var i in all) { i.PricesAt = DateTime.UtcNow; i.Deal = Shop.DealFor(i, []); }
         await Items.UpdateAsync(all, default);
         var (page, total) = await Items.ListedAsync(null, null, "", ShopSorts.Dearest, 0, 50, default);
-        total.Should().Be(ShopDeals.MaxRareAndersAndOnPage);
-        page.Select(i => i.Number).Should().NotContain("99", "the 3 kr bin is not on the page").And.NotContain(["1", "2", "3", "4"], "only the dearest 20");
+        total.Should().Be(ShopDeals.MaxRareAndersAndOnPage + 1, "the 20 dearest with their own price + the pack blad (2026-11-28: picked one by one)");
+        page.Select(i => i.Number).Should().Contain("99").And.NotContain(["1", "2", "3", "4"], "only the dearest 20");
         (await Items.ListedPerDealAsync(default)).Should().BeEquivalentTo(new Dictionary<string, int> { [ShopDeals.PerPiece.Name] = 1 },
             "the bin is counted for the online packs");
     }
