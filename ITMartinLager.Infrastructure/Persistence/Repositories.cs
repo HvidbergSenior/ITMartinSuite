@@ -267,7 +267,8 @@ public sealed class ItemRepository(IDbContextFactory<LagerDb> dbf) : IItemReposi
             .OrderByDescending(i => i.Price ?? i.PriceHint).ThenBy(i => i.Id).Take(ShopDeals.MaxRareAndersAndOnPage).Select(i => i.Id);
         // ... and not the unsure readings until a person has checked them (user 2026-11-02: "hide until checked").
         // 2026-11-28: the pack things are picked one by one - shown also when unsure (with their photo, "se billedet").
-        return ForSale(db).Where(i => (i.Confidence >= Pricing.MinConfidence || PackOnlyDeals.Contains(i.Deal))
+        // Vinyl hidden (user 2026-11-28: "hide vinyls") - kept in Lager, not on bogshoppen.dk.
+        return ForSale(db).Where(i => i.Kind != Kinds.Vinyl && (i.Confidence >= Pricing.MinConfidence || PackOnlyDeals.Contains(i.Deal))
             && (i.Kind != Kinds.AndersAnd || i.Deal != "" || rare.Contains(i.Id)));
     }
 

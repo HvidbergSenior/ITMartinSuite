@@ -303,8 +303,9 @@ public static class ShopFamilies
         [ProductTypes.Film], [new(Kinds.Dvd, Kind: Kinds.Dvd), new(Kinds.BluRay, Kind: Kinds.BluRay)],
         [new("Kolibri Mine skiver", "Tag et billede af dine film – så ved du, hvad du har.")]);
 
-    public static readonly ShopFamily Musik = new("Musikshoppen", "musik", "Musik på CD, vinyl og kassettebånd.",
-        [ProductTypes.Musik], [new(Kinds.Cd, Kind: Kinds.Cd), new(Kinds.Vinyl, Kind: Kinds.Vinyl), new("Kassettebånd", Kind: Kinds.Kassette)],
+    // Vinyl hidden 2026-11-28 ("hide vinyls").
+    public static readonly ShopFamily Musik = new("Musikshoppen", "musik", "Musik på CD og kassettebånd.",
+        [ProductTypes.Musik], [new(Kinds.Cd, Kind: Kinds.Cd), new("Kassettebånd", Kind: Kinds.Kassette)],
         [new("Kolibri Mine skiver", "Tag et billede af dine cd'er og plader – så ved du, hvad du har."),
          new("Rip CD", "Læg dine cd'er over på computeren eller telefonen.")]);
 
