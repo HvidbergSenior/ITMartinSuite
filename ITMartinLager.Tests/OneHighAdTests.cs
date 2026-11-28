@@ -71,7 +71,7 @@ public class FilmBoxTests
     public void A_single_dvd_and_cheap_ads_stay_on_the_standard()
     {
         Pricing.FromAds(new Item { Kind = Kinds.Dvd, Title = "Gladiator" }, [Ad(200)]).Should().BeNull();
-        Pricing.FromAds(new Item { Kind = Kinds.Dvd, Title = "Bones sæson 2" }, [Ad(20)]).Should().Be(20);   // never under standard 20
+        Pricing.FromAds(new Item { Kind = Kinds.Dvd, Title = "Bones sæson 2" }, [Ad(20)]).Should().Be(Shop.SeasonKr);   // a season box: never under 30 (2026-11-28)
     }
 }
 

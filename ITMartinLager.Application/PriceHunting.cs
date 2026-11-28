@@ -77,7 +77,7 @@ public sealed class PriceHuntUseCases(IItemRepository items, IPriceRepository pr
         var links = Shop.Proof(result.Finds, 6).Select(Shop.ProofView).ToList();
         var newShop = Shop.NewReference(result.Finds);
         return new PriceQuote(item.PriceHint is > 0 ? (int)item.PriceHint.Value : null, result.Normal, Shop.Badge(gold, item),
-            Shop.StandardFor(item.Kind, item.Category), links, newShop, result.Answered);
+            Shop.StandardFor(item), links, newShop, result.Answered);
     }
 
     private async Task<(List<SourceAnswer> Answers, List<SourceAnswer>? Similar)> SearchAsync(Item item, CancellationToken ct)

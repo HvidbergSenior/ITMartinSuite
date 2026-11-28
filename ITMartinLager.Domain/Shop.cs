@@ -129,6 +129,12 @@ public static class Shop
     };
 
     /// <summary>The standard kr for a kind and category: the kind's own, else the category's, else null.</summary>
+    /// <summary>A season box when the price search found nothing (user 2026-11-28: "30 kr").</summary>
+    public const int SeasonKr = 30;
+
+    /// <summary>The standard kr for this thing: a season box SeasonKr, else its kind's/category's.</summary>
+    public static int? StandardFor(Item i) => Films.IsSeason(i.Kind, i.Title) ? SeasonKr : StandardFor(i.Kind, i.Category);
+
     public static int? StandardFor(string kind, string category) =>
         StandardKrByKind.TryGetValue(kind, out var k) ? k : StandardKr.TryGetValue(category, out var c) ? c : null;
 

@@ -40,7 +40,7 @@ public static partial class Pricing
         if (!FromAdsKind(i)) return null;
         var ads = finds.Where(f => !f.Similar && !f.IsNew && f.Kr > 0 && ClassifiedAds.Contains(f.Source)).Select(f => (f.Source, f.Kr)).ToList();
         if (Realistic(ads) is not { } middle) return null;
-        return Math.Max(OnStep(middle * AdsFactor), Shop.StandardFor(i.Kind, i.Category) ?? MinimumKr);
+        return Math.Max(OnStep(middle * AdsFactor), Shop.StandardFor(i) ?? MinimumKr);
     }
     public static int? AsNewPrice(int? newKr) => newKr is > 0 ? (int)(Math.Floor(newKr.Value * AsNewFactor / 5) * 5) : null;
 
@@ -709,7 +709,7 @@ public static partial class Pricing
     {
         if (i.PriceHint is not > 0 || i.Price is > 0 || i.Rare || i.Deal != "") return false;
         var counted = finds.Where(f => !f.Similar && !f.IsNew && f.Kr > 0 && Counts(f.Source, i.Kind)).ToList();
-        return counted.Count == 1 && counted[0].Kr >= 2 * (Shop.StandardFor(i.Kind, i.Category) ?? MinimumKr);
+        return counted.Count == 1 && counted[0].Kr >= 2 * (Shop.StandardFor(i) ?? MinimumKr);
     }
 
     /// <summary>Whether a site's asking prices count in our price for this kind.</summary>

@@ -27,7 +27,7 @@ public static class FixedPrice
         !i.Rare && i.Kind != Kinds.Magic && i.Kind != Kinds.Ting && StandardOf(i) is not null;
 
     /// <summary>The kind's fixed price; an Anders And-blad is the 3 kr bin.</summary>
-    public static int? StandardOf(Item i) => i.Kind == Kinds.AndersAnd ? 3 : Shop.StandardFor(i.Kind, i.Category);
+    public static int? StandardOf(Item i) => i.Kind == Kinds.AndersAnd ? 3 : Shop.StandardFor(i);
 
     /// <summary>The typical (middle) used price found: the other sources first, DBA only when they found nothing. Null = nothing found.</summary>
     public static int? Typical(IEnumerable<PriceFind> finds, Item? i = null)
