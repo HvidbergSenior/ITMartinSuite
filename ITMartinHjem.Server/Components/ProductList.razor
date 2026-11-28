@@ -787,7 +787,7 @@
     private RenderFragment MyPack => __builder =>
     {
         if (_picks.Count == 0 && _packMsg == "") return;
-        <section class="bs-packs bs-mypack" aria-label="Din pakke">
+        <section class="k-card bs-mypack" aria-label="Din pakke">
             <h3>Din pakke</h3>
             @foreach (var p in PackPicks.Progress(_picks))
             {

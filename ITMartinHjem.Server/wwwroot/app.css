@@ -1187,3 +1187,11 @@ button.hj-tile { font: inherit; text-align: left; cursor: pointer; width: 100%; 
 .bs-seeit { margin: 10px 0 14px; padding: 10px 14px; border-left: 4px solid var(--k-accent, #c8102e); background: var(--k-surface-2, rgba(0,0,0,.03)); border-radius: 8px; line-height: 1.45; }
 .bs-seeit .k-help { display: inline; }
 .bs-wishbox .bs-mywishes > h3.bs-status-h:first-child { display: none; }
+/* Din pakke (2026-11-28): one column, top to bottom - not the packs' 2-column grid. */
+.bs-mypack{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.bs-mypack h3{margin:0}
+.bs-mypack ul{margin:0 0 4px;padding-left:1.2em;display:grid;gap:4px}
+.bs-mypack li{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bs-mypack p{margin:4px 0 0}
+.bs-mypack .k-input{width:100%;max-width:420px}
+.bs-mypack > .k-btn{align-self:flex-start}
