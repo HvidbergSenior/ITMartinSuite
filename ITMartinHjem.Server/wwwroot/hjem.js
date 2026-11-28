@@ -27,6 +27,9 @@ window.hjem = (function () {
             var el = document.getElementById(id);
             if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' });
         },
+        // "Læg i pakke" (2026-11-28): the picked things in this browser only.
+        pakkeGet: function () { try { return localStorage.getItem('bs-pakke') || '[]'; } catch (e) { return '[]'; } },
+        pakkeSet: function (v) { try { localStorage.setItem('bs-pakke', v); } catch (e) { } },
         setAddress: function (url) {
             try { history.replaceState(history.state, '', url); } catch (e) { }
         },

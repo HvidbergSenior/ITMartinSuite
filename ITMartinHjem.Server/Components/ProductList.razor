@@ -6,6 +6,7 @@
 @inject IJSRuntime JS
 @inject PersistentComponentState State
 @inject NavigationManager Nav
+@inject PackOrderUseCases PackOrders
 @implements IDisposable
 
 @* The products from Lager on bogshoppen.dk (not a webshop: no basket, no buy button). The shops since 2026-11-03 (user: "User
@@ -188,6 +189,7 @@
                 }
             </div>
             @if (ShowPacks) { @Packs(FamilyPacks(_market.Packs)) }
+            @MyPack
             <p class="bs-count" role="status">@ResultText</p>
             <ul class="bs-shop-grid">
                 @* Batches (user 2026-11-03: "there is one for each product. there should be batches for instance same type of Anders
@@ -719,11 +721,81 @@
                 <div class="bs-pack">
                     <h3>@p.Name</h3>
                     @if (Prices.On) { <p class="bs-shop-price"><b>@p.Kr kr</b></p> }
-                    <p class="k-help">Vælg selv @p.Count nedenfor, og skriv til os, hvilke du vil have – så koster de @p.Kr kr tilsammen.</p>
+                    <p class="k-help">Tryk »Læg i pakke« på @p.Count af dem nedenfor – så koster de @p.Kr kr tilsammen.</p>
                 </div>
             }
-            <div class="bs-packs-ask"><a class="k-btn k-btn-primary bs-btn" href="@BogshoppenHome.AskUrl">Skriv til os, hvilke du vil have</a></div>
+
         </div>
+    };
+
+    // ── Din pakke (2026-11-28, "they should be able to click and add to the packages") ──
+    private List<PackPick> _picks = [];
+    private string _packName = "", _packContact = "", _packMsg = "";
+    private bool _packLoaded;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _packLoaded) return;
+        _packLoaded = true;
+        try
+        {
+            var json = await JS.InvokeAsync<string>("hjem.pakkeGet");
+            _picks = System.Text.Json.JsonSerializer.Deserialize<List<PackPick>>(json) ?? [];
+            if (_picks.Count > 0) StateHasChanged();
+        }
+        catch (Exception ex) when (ex is JSException or System.Text.Json.JsonException or InvalidOperationException) { }
+    }
+
+    private async Task SavePicks()
+    {
+        try { await JS.InvokeVoidAsync("hjem.pakkeSet", System.Text.Json.JsonSerializer.Serialize(_picks)); }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException) { }
+    }
+
+    private async Task TogglePick(ShopItem i)
+    {
+        _packMsg = "";
+        if (_picks.RemoveAll(p => p.Id == i.Id) == 0 && _picks.Count < PackPicks.Max) _picks.Add(new PackPick(i.Id, i.Line, i.Deal));
+        await SavePicks();
+    }
+
+    private async Task RemovePick(int id) { _picks.RemoveAll(p => p.Id == id); await SavePicks(); }
+
+    private async Task SendPack()
+    {
+        string key;
+        try { key = await JS.InvokeAsync<string>("hjem.visitorKey"); } catch (Exception ex) when (ex is JSException or InvalidOperationException) { key = Guid.NewGuid().ToString("N"); }
+        var error = await PackOrders.SendAsync(key, _packName, _packContact, _picks);
+        if (error is not null) { _packMsg = error; return; }
+        _picks.Clear();
+        await SavePicks();
+        _packMsg = "Tak! Vi har fået din pakke og skriver til dig, når den er pakket.";
+    }
+
+    private RenderFragment MyPack => __builder =>
+    {
+        if (_picks.Count == 0 && _packMsg == "") return;
+        <section class="bs-packs bs-mypack" aria-label="Din pakke">
+            <h3>Din pakke</h3>
+            @foreach (var p in PackPicks.Progress(_picks))
+            {
+                <p><b>@p.Deal.Name</b> – @p.Picks.Count valgt@(p.Missing > 0 ? $", vælg {p.Missing} mere for en hel pakke" : "")@(Prices.On ? $" · {p.Kr} kr" : "")</p>
+                <ul class="k-small">
+                    @foreach (var x in p.Picks)
+                    {
+                        <li>@x.Line <button type="button" class="k-btn k-btn-sm k-btn-ghost" @onclick="() => RemovePick(x.Id)">Fjern</button></li>
+                    }
+                </ul>
+            }
+            @if (_picks.Count > 0)
+            {
+                <input class="k-input" @bind="_packName" placeholder="Dit navn" aria-label="Dit navn" />
+                <input class="k-input" @bind="_packContact" placeholder="Din mail eller dit telefonnummer" aria-label="Mail eller telefon" />
+                <button type="button" class="k-btn k-btn-primary" @onclick="SendPack">Send pakken til os</button>
+                <p class="k-help">Vi pakker den og skriver til dig om, hvordan du får den.</p>
+            }
+            @if (_packMsg != "") { <p role="status"><b>@_packMsg</b></p> }
+        </section>
     };
 
     // One thing (picture grid, user 2026-11-01): picture, title, price; the rest in ONE fold per card with its own memory.
@@ -750,6 +822,11 @@
             <div class="bs-shop-body">
                 <h3>@i.Line</h3>
                 @if (_owner) { <p class="k-small"><a class="bs-owner-edit" href="https://lager.bogshoppen.dk/vare/@i.Id" target="_blank" rel="noopener">Ret i Lager</a></p> }
+                @if (PackPicks.Pickable(i.Deal))
+                {
+                    var inPack = _picks.Any(p => p.Id == i.Id);
+                    <button type="button" class="k-btn k-btn-sm @(inPack ? "k-btn-primary" : "k-btn-secondary") bs-pick" @onclick="() => TogglePick(i)">@(inPack ? "✓ I pakken – fjern" : "Læg i pakke")</button>
+                }
                 @if (i.ForShow) { <p class="bs-forshow">Kun til visning</p> }
                 else if (i.Assess) { <p class="bs-shop-noprice bs-assess">@ShopDeals.AssessText</p> }
                 else if (!Prices.On) { <p class="bs-shop-noprice">Prisen kommer løbende</p> }
