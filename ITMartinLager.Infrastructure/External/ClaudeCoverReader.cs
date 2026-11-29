@@ -463,6 +463,11 @@ public sealed class ClaudeCoverReader(IConfiguration cfg, IDbContextFactory<Lage
         skrev, er udgangspunktet og kan være kun en del (fx kun serien). Find den RIGTIGE ting: læs titel, kunstner/forfatter,
         serie/blad, nummer og år af billedet, og brug din viden om danske udgivelser til at gøre navnet fuldt og rigtigt stavet.
         Er billedet en hel bunke, så find den ting, der passer til det skrevne, og læs kun den.
+        Billedet kan være klippet ud af en bunke, så kanterne af NABO-tingene ses også: læs kun den ting, der fylder midten. Et navn
+        eller en titel på en anden ting i kanten hører IKKE til denne - foreslå det aldrig. Passer det, du kan se midt i billedet, ikke
+        til det skrevne, så behold det skrevne og skriv det i note.
+        PRISMÆRKER: klistermærker og håndskrevne priser (fx "19,00", "25,-", "10 kr", "1900" på et mærke) er ALDRIG år, nummer eller
+        titel. År er kun et trykt udgivelsesår (fx "© 1987" eller årstallet i bladets hoved). Er du i tvivl, er år null.
         Kald report_thing. Gæt aldrig: et felt, du ikke kan se eller ikke ved, er tomt (år = null). Skriv kort i note, hvad du
         er usikker på. kind er en af: Bog, Tegneserie, Superhelteblad, Anders And-blad, Jumbobog, Magasin, CD, DVD, Blu-ray, VHS,
         Vinyl, Computerspil, Brætspil, Rollespil, Andet.
