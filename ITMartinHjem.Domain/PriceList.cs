@@ -64,6 +64,8 @@ public static class PriceList
     [
         new("Hjemmesider", "Din egen side – med dine billeder og ord.", "", "", "/din-hjemmeside"),
         new("Nyt liv til gamle pc'er", "Gør den gamle pc hurtig igen.", "", "", "/gamle-pcer"),
+        // Back to the shop (2026-11-30: "a connection from bogshoppen to ITMartin and back").
+        new("Bogshoppen.dk", "Min egen butik med brugte bøger, film og musik.", "", "", "https://bogshoppen.dk"),
     ];
 
     public static readonly IReadOnlyList<Offer> Offers =

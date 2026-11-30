@@ -69,6 +69,12 @@ else
     }
 </div></div>
 @if (_bs) { <WishNotice /> }   @* found wishes pop up on bogshoppen.dk (2026-11-19) *@
+@* The two sites point to each other (user 2026-11-30: "there should be a connection from bogshoppen to ITMartin and back... So that
+   people know that I made both"). *@
+@if (_bs)
+{
+    <p class="bs-made-by">Bogshoppen er lavet af <a href="https://itmartin.dk">ITMartin</a> – Martin Hvidberg. <a href="https://itmartin.dk">Se, hvad jeg ellers laver →</a></p>
+}
 <KolibriFooter />
 </div>
 

@@ -1365,3 +1365,5 @@ body:has(.k-jul) .hj-nav a{color:#fff}
 .bs-packs-line>summary::-webkit-details-marker{display:none}
 .bs-packs-line>summary::after{content:"BE";margin-left:auto;align-self:center;font-weight:800}
 .bs-packs-line[open]>summary::after{content:"B4"}
+.bs-made-by{text-align:center;margin:24px 16px 4px;font-size:.95rem}
+.bs-made-by a{font-weight:700}
