@@ -88,10 +88,13 @@ public static class Shop
     /// Deals = ShopDeals.Active unless given (none in use since 2026-10-31).</summary>
     public static string DealFor(Item i, IReadOnlyList<GoldEntry> gold, IReadOnlyList<ShopDeal>? deals = null)
     {
-        // Marked rare by a person (Item.Rare, 2026-11-16): sold one by one, never in a deal.
-        if (i.Rare) return "";
         deals ??= ShopDeals.Active;
         var deal = ShopDeals.For(i.Kind, i.Series, deals);
+        // Every CD in the packs (user 2026-11-30: "all the cds should just be in packages as well") - also a marked or
+        // gold/silver/bronze one: the readings through shining cases are not sure enough to sell a CD on its own.
+        if (deal == ShopDeals.CdPerPiece) return deal.Name;
+        // Marked rare by a person (Item.Rare, 2026-11-16): sold one by one, never in a deal.
+        if (i.Rare) return "";
         // A season/box set is not a single DVD (user 2026-11-28: "DVD box sets are not single dvds") - never in the 10 for 100 pack.
         if (deal == ShopDeals.FilmPack && Films.IsSeason(i.Kind, i.Title)) return "";
         // A sure book priced 30-74 kr is in the 2 for 100 pack (2026-11-28, "books are average 50 kr") - before the marks, which

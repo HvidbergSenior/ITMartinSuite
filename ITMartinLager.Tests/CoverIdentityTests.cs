@@ -36,13 +36,14 @@ public class CoverIdentityTests
 public class CdPackTests
 {
     [Test]
-    public void Every_cd_even_an_unsure_one_goes_in_the_10_kr_bin_sold_as_packs_of_10_but_a_valuable_sure_one_keeps_its_price()
+    public void Every_cd_goes_in_the_10_kr_bin_sold_as_packs_of_10_also_a_valuable_or_rare_one()
     {
+        // 2026-11-30 (user: "all the cds should just be in packages as well"): no CD keeps its own price any more.
         var unsure = new Item { Kind = Kinds.Cd, Title = "Dark cover (unknown)", Confidence = 0.3 };
         var dear = new Item { Kind = Kinds.Cd, Title = "Moondance", Confidence = 1, PriceHint = 60, PricesAt = DateTime.UtcNow };
         Shop.DealFor(unsure, []).Should().Be("CD: 10 for 100 kr");
-        Shop.DealFor(dear, []).Should().Be("", "a sure CD worth 50 kr or more is gold/silver/bronze and keeps its own price");
-        Shop.DealFor(new Item { Kind = Kinds.Cd, Title = "x", Rare = true }, []).Should().Be("");
+        Shop.DealFor(dear, []).Should().Be("CD: 10 for 100 kr");
+        Shop.DealFor(new Item { Kind = Kinds.Cd, Title = "x", Rare = true }, []).Should().Be("CD: 10 for 100 kr");
         ShopDeals.CdPerPiece.Packs(23).Single().Should().Be(new ShopPack("Pakke: 10 blandede CD'er – CD", 10, 100, 2, ShopDeals.CdPerPiece.Kinds));
     }
 }
