@@ -355,9 +355,13 @@ public sealed class Item
     /// <summary>Category from kind, series and year; a missing language is guessed from the title. True when something changed.</summary>
     public bool Classify()
     {
+        // A season box gets its series' name (user 2026-11-30: "On series there should be an easy way to get 1,2,3,4,5,6") - then
+        // the shop puts all seasons of one series on ONE card with "Læg hele serien i pakken".
+        var seasonSeries = Series.Trim() == "" && Films.IsSeason(Kind, Title) ? Films.SeriesOf(Title) : "";
+        if (seasonSeries != "") Series = seasonSeries;
         var category = ProductTypes.For(Kind, Series, Year);
         var language = Languages.Normalise(Language) is { Length: > 0 } l ? l : Languages.Guess(Title, Series);
-        if (category == Category && language == Language) return false;
+        if (category == Category && language == Language && seasonSeries == "") return false;
         (Category, Language) = (category, language);
         return true;
     }
@@ -370,6 +374,16 @@ public static partial class Films
     public const string SeasonWord = FilmShelves.SeasonWord;
 
     public static bool IsSeason(string kind, string title) => kind is Kinds.Dvd or Kinds.BluRay && SeasonRx().IsMatch(title);
+
+    /// <summary>The series a season box belongs to: the title before " – " / " - " ("How I Met Your Mother – Season 2" -> "How I
+    /// Met Your Mother", "24 - Season Seven DVD Collection" -> "24"); "" when there is no such dash.</summary>
+    public static string SeriesOf(string title)
+    {
+        var t = (title ?? "").Trim();
+        foreach (var dash in new[] { " – ", " - ", " — " })
+            if (t.IndexOf(dash, StringComparison.Ordinal) is > 0 and var at) return t[..at].Trim();
+        return "";
+    }
 
     /// <summary>The title without "Season 3" / "Kollektionen" words - what a film database knows it by.</summary>
     public static string SeasonWordsOut(string title) => System.Text.RegularExpressions.Regex.Replace(SeasonRx().Replace(title, " "), @"\s+", " ").Trim();

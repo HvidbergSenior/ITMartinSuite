@@ -358,10 +358,14 @@ public sealed class ItemRepository(IDbContextFactory<LagerDb> dbf) : IItemReposi
         if (kinds is not null) q = q.Where(i => kinds.Contains(i.Kind));
         q = InCategory(q, categories, language, genre);
         if (usage is not null) q = q.Where(i => i.Usage == usage);
-        foreach (var word in text.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(6))
+        // A word matches from the START of a word (user 2026-11-30: "how i met" found Benny Hill SHOW, Mick Øgendahl's "One Man SHOW").
+        // One-letter words ("i", "a") are left out when there are longer ones - they hit nearly everything.
+        var words = text.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(6).ToList();
+        if (words.Any(x => x.Length > 1)) words = words.Where(x => x.Length > 1).ToList();
+        foreach (var word in words)
         {
-            var w = word;
-            q = q.Where(i => i.Search.Contains(w));
+            var w = " " + word;
+            q = q.Where(i => (" " + i.Search.Replace("(", " ").Replace("\"", " ").Replace("–", " ").Replace("-", " ").Replace(":", " ")).Contains(w));
         }
         var total = await q.CountAsync(ct);
         // A-Å is Danish name order (NameOrder) - SQLite cannot do it, so in memory: the things for sale are about a thousand rows.

@@ -447,3 +447,26 @@ public class GeneralTitleGoldTests
         Gold.Match([nr1], Kinds.AndersAnd, "Anders And & Co.", "Anders And & Co.", "1", 1949).Should().NotBeNull();
     }
 }
+
+// 2026-11-30: all seasons of one series on one card.
+public class SeasonSeriesTests
+{
+    [TestCase("How I Met Your Mother – Season 2", "How I Met Your Mother")]
+    [TestCase("24 - Season Seven DVD Collection", "24")]
+    [TestCase("CSI: Miami – The Complete Third Season", "CSI: Miami")]
+    [TestCase("Klovn – 1. Sæson", "Klovn")]
+    [TestCase("Dexter Season 2", "")]
+    public void A_season_box_knows_its_series(string title, string series) => Films.SeriesOf(title).Should().Be(series);
+
+    [Test]
+    public void Classify_gives_a_season_its_series_but_keeps_one_set_by_hand()
+    {
+        var s = new Item { Kind = Kinds.Dvd, Title = "How I Met Your Mother – Season 2" };
+        s.Classify().Should().BeTrue();
+        s.Series.Should().Be("How I Met Your Mother");
+        var own = new Item { Kind = Kinds.Dvd, Title = "Mad Men – Sæson 3", Series = "Mad Men (svensk)" };
+        own.Classify();
+        own.Series.Should().Be("Mad Men (svensk)");
+        new Item { Kind = Kinds.Dvd, Title = "Chocolat" }.Series.Should().Be("");
+    }
+}
