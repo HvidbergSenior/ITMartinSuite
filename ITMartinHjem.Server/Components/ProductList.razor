@@ -196,6 +196,15 @@
                     </select>
                 </label>
             </div>
+            @* Big and plain (user 2026-11-30: "A BIG we have the things that can play your dvds and bluerays.. rent for 25"). *@
+            @if (Family == ShopFamilies.Film && _query == "" && _batch is null)
+            {
+                <div class="bs-player">
+                    <b>Har du ikke en afspiller?</b>
+                    <span>Lej en DVD- eller Blu-ray-afspiller hos os for <b>25 kr</b>.</span>
+                    <a class="k-btn k-btn-primary" href="https://itmartin.dk/chat-med-martin">Skriv til mig</a>
+                </div>
+            }
             @if (ShowPacks) { @Packs(FamilyPacks(_market.Packs)) }
             @* Genre packs (user 2026-11-28 "suggestions of package genre", 2026-11-30 "SUGGESTIONS ON PACKAGES LIKE 10 CRIME OR 10
                FANTASY"): one press fills Din pakke with a whole pack from that genre - the buyer can swap any of them. *@
@@ -666,6 +675,19 @@
         _sort = key;
         await Address(Here());
         await Load(reset: true);
+    }
+
+    private static string SeriesOf(string title)
+    {
+        foreach (var dash in new[] { " – ", " - ", " — " })
+            if (title.IndexOf(dash, StringComparison.Ordinal) is > 0 and var at) return title[..at].Trim();
+        return "";
+    }
+
+    private async Task FindSeries(string series)
+    {
+        _text = series;
+        await Search();
     }
 
     private bool _seasons;
@@ -1142,6 +1164,11 @@
                 {
                     @* The piece price under the button; the offer itself is the tag on the picture (2026-11-30). *@
                     <p class="bs-card-pack">@JulCalendar.PieceKr(packDeal, Today) kr stk. i pakken</p>
+                    @* The other seasons of the same series in one press (user 2026-11-30: "i need a Find other seasons of this"). *@
+                    @if (packDeal == ShopDeals.SeasonPack && SeriesOf(i.Title) is { Length: > 0 } series)
+                    {
+                        <button type="button" class="bs-link-btn bs-other-seasons" @onclick="() => FindSeries(series)">Find de andre sæsoner af @series →</button>
+                    }
                 }
                 else if (!Prices.On) { }
                 else if (ShopDeals.Named(i.Deal) is { } deal)
