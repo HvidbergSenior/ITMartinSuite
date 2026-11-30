@@ -618,11 +618,20 @@
                     @if (pic is not null) { <img src="/varer/foto/@pic.Id" alt="" loading="lazy" /> }
                     else { <span class="bs-shop-nopic">@b.Name</span> }
                     <span class="bs-batch-count">@b.Count stk.</span>
+                    @* A series card says its offer too (2026-11-30: "24 is a series", "series is what price?"). *@
+                    @if (_items.FirstOrDefault(i => BatchOf(i) == b.Name) is { } first && ShopDeals.Named(first.Deal) is { EveryPrice: true } bDeal)
+                    {
+                        <span class="bs-offer-tag">@bDeal.Group · @bDeal.Steps[0].Count for @bDeal.Steps[0].Kr kr</span>
+                    }
                 </span>
                 <span class="bs-shop-body">
                     <b class="bs-batch-name">@b.Name</b>
                     @if (Prices.On && FromKr(b.Name) is { } kr) { <span class="bs-shop-price"><b>fra @kr kr</b></span> }
-                    <span class="bs-family-go">Se alle @b.Count →</span>
+@if (_items.FirstOrDefault(i => BatchOf(i) == b.Name) is { } one && ShopDeals.Named(one.Deal) is { EveryPrice: true } d1)
+                    {
+                        <span class="bs-card-pack">@b.Count stk. = @(b.Count * d1.PieceKr) kr i pakken</span>
+                    }
+                                        <span class="bs-family-go">Se alle @b.Count →</span>
                 </span>
             </button>
         </li>

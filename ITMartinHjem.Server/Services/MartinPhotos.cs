@@ -40,7 +40,12 @@ public static class MartinPhotos
     ];
 
     /// <summary>The front-page photo now - changes every minute, same for prerender and live render.</summary>
-    public static Photo FrontNow => Front[(int)(DateTime.UtcNow.Ticks / TimeSpan.TicksPerMinute % Front.Count)];
+    public static Photo FrontNow => ITMartinHjem.Domain.JulRules.On(ITMartinHjem.Domain.Dk.Today) ? Jul
+        : Front[(int)(DateTime.UtcNow.Ticks / TimeSpan.TicksPerMinute % Front.Count)];
+
+    /// <summary>At Christmas the front shows this one (user 2026-11-30: "ITMartin can have a little christmas theme as well not too
+    /// much ... For instance the picture with Jeg tror på julemanden").</summary>
+    public static readonly Photo Jul = new("/martin/martin-20251220.jpg", "Jeg tror på julemanden");
 
     /// <summary>Personal photos only on Om mig and the Per pages (user 2026-11-23: "a little too personal ... in om mig instead").</summary>
     public static bool ShowOn(string? path)

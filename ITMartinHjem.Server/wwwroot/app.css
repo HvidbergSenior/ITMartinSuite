@@ -1285,3 +1285,10 @@ html[data-theme="dark"] .bs-jul-days{color:#7fd69a}
   filter:drop-shadow(0 0 1px rgba(120,120,140,.6))}
 @keyframes bs-snow{to{background-position:30px 120px,0 90px}}
 @media (prefers-reduced-motion:reduce){.bs-snow{animation:none}}
+/* Watercolour nisser (2026-11-30). */
+.bs-jul-nisser{width:150px;height:auto;flex:none}
+@media (max-width:520px){.bs-jul-nisser{width:120px}}
+/* itmartin.dk: a little Christmas - a red line under the head and the nisser in its corner. */
+.hj-head:has(.hj-jul-on){border-bottom:5px solid #b3121f}
+.hj-jul-nisser{position:absolute;right:12px;bottom:6px;width:120px;height:auto;pointer-events:none}
+@media (max-width:520px){.hj-jul-nisser{position:relative;right:auto;bottom:auto;display:block;width:110px;margin:8px 0 0 auto}}

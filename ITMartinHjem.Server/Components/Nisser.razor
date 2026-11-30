@@ -1,0 +1,44 @@
+@* Two small nisser, painted like watercolour (user 2026-11-30: "a couple of nisser", "not AI like", "vandfarveagtig"): plain
+   hand-made shapes - hat, face, beard, body - with a paper-and-water filter that makes the edges uneven and the colour bleed.
+   No picture files, no AI. Used in the Christmas banner on bogshoppen.dk and in the itmartin.dk head while JulRules.On. *@
+<svg class="@Class" viewBox="0 0 210 150" role="img" aria-label="To nisser" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+        <filter id="vandfarve-@Id" x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="7" result="bolger" />
+            <feDisplacementMap in="SourceGraphic" in2="bolger" scale="5" result="kanter" />
+            <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="papir" />
+            <feColorMatrix in="papir" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -0.9 0.95" result="korn" />
+            <feComposite in="kanter" in2="korn" operator="in" result="farve" />
+            <feGaussianBlur in="farve" stdDeviation="0.6" />
+        </filter>
+    </defs>
+    <g filter="url(#vandfarve-@Id)" opacity="0.92">
+        @* The big nisse *@
+        <path d="M30 138 Q28 100 60 92 Q92 100 90 138 Z" fill="#b7202c" />
+        <path d="M32 138 Q31 122 42 116 L78 116 Q89 122 88 138 Z" fill="#8a1620" opacity="0.5" />
+        <circle cx="60" cy="78" r="17" fill="#f3c9a6" />
+        <path d="M43 80 Q60 120 77 80 Q70 92 60 92 Q50 92 43 80 Z" fill="#f6f1ea" />
+        <circle cx="60" cy="82" r="4" fill="#e58f7a" />
+        <circle cx="53.5" cy="75" r="1.6" fill="#3a2a24" /><circle cx="66.5" cy="75" r="1.6" fill="#3a2a24" />
+        <path d="M40 70 Q44 34 70 20 Q96 12 104 30 Q92 26 84 40 Q78 56 80 70 Z" fill="#c1272d" />
+        <path d="M39 70 Q60 62 81 70 Q82 76 60 74 Q38 76 39 70 Z" fill="#f6f1ea" />
+        <circle cx="104" cy="31" r="7" fill="#f6f1ea" />
+        @* The small nisse *@
+        <path d="M128 140 Q127 112 152 106 Q177 112 176 140 Z" fill="#2e6b3f" />
+        <circle cx="152" cy="94" r="13" fill="#f3c9a6" />
+        <path d="M139 96 Q152 124 165 96 Q159 105 152 105 Q145 105 139 96 Z" fill="#f6f1ea" />
+        <circle cx="152" cy="97" r="3" fill="#e58f7a" />
+        <circle cx="147" cy="91" r="1.3" fill="#3a2a24" /><circle cx="157" cy="91" r="1.3" fill="#3a2a24" />
+        <path d="M137 88 Q138 58 160 48 Q180 44 186 60 Q176 56 170 66 Q166 78 167 88 Z" fill="#c1272d" />
+        <path d="M136 88 Q152 82 168 88 Q169 93 152 92 Q135 93 136 88 Z" fill="#f6f1ea" />
+        <circle cx="186" cy="61" r="5.5" fill="#f6f1ea" />
+        @* A little snow on the ground *@
+        <path d="M8 144 Q60 134 105 142 Q150 136 202 144 L202 150 L8 150 Z" fill="#eef3f7" />
+    </g>
+</svg>
+
+@code {
+    [Parameter] public string Class { get; set; } = "nisser";
+    /// <summary>Own filter id per use, so two on one page do not share one.</summary>
+    [Parameter] public string Id { get; set; } = "a";
+}

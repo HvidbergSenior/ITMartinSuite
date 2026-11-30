@@ -31,6 +31,8 @@
         <a class="k-btn" href="tel:+4531194730">Ring 31 19 47 30</a>
     </div>
     @if (_owner) { <a class="k-btn k-btn-sm @(_waiting > 0 ? "k-btn-primary" : "")" href="/admin">Min side@(_waiting > 0 ? $" ({_waiting} venter)" : "")</a> }
+    @* A little Christmas on itmartin.dk (2026-11-30, "not too much"): two watercolour nisser in the corner and a red line. *@
+    @if (ITMartinHjem.Domain.JulRules.On(ITMartinHjem.Domain.Dk.Today)) { <span class="hj-jul-on" hidden></span><Nisser Class="hj-jul-nisser" Id="hj" /> }
 </header>
 
 <CascadingValue Name="Plain" Value="true">
