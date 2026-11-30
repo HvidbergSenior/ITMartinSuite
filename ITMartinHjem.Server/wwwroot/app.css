@@ -1195,3 +1195,19 @@ button.hj-tile { font: inherit; text-align: left; cursor: pointer; width: 100%; 
 .bs-mypack p{margin:4px 0 0}
 .bs-mypack .k-input{width:100%;max-width:420px}
 .bs-mypack > .k-btn{align-self:flex-start}
+
+/* Simpler shops (user 2026-11-30: "make the bogshoppen shops intuitive and easy to use. Look at css and buttons... And searching"). */
+.bs-back-link{display:inline-block;margin:2px 0 8px;font-weight:700;color:var(--k-text)}
+.bs-genre-fold{margin:6px 0}
+.bs-genre-fold>summary{cursor:pointer;display:inline-block;padding:8px 14px;border:2px solid var(--k-text);border-radius:999px;font-weight:600;list-style:none}
+.bs-genre-fold>summary::-webkit-details-marker{display:none}
+.bs-genre-fold>summary::after{content:" \25BE"}
+.bs-genre-fold[open]>summary::after{content:" \25B4"}
+.bs-shelf-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 4px}
+.bs-shelf-row .bs-shelf{margin:0}
+.bs-sort-pick{display:flex;align-items:center;gap:6px;font-size:.9rem;font-weight:600}
+.bs-sort-pick select{width:auto;min-height:40px;padding:4px 8px}
+.bs-packs-line{margin:6px 0 10px;padding:10px 14px;border-left:4px solid var(--k-accent);background:var(--k-accent-soft);border-radius:8px}
+.bs-packs-line p{margin:2px 0}
+.bs-mypack>summary{cursor:pointer;padding:4px 0}
+.bs-mypack-go{text-decoration:underline}

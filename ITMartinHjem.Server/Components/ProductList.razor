@@ -45,7 +45,8 @@
         </div>
     }
     @* Shown with prices on too (user 2026-11-23: "priser kommer løbende"). *@
-    @if (_overview is not null)
+    @* Only on the front of all shops (user 2026-11-30: "make the bogshoppen shops intuitive and easy to use ... too complex"). *@
+    @if (_overview is not null && Family is null)
     {
         var shown = _overview.Copies is > 0 and var copies ? copies : _overview.Shelves.Sum(sh => sh.Count);   // copies (lots count every copy)
         <div class="bs-progress" role="status">
@@ -55,8 +56,8 @@
     }
     @if (Family is not null)
     {
-        <a class="k-btn k-btn-sm bs-back" href="/produkter">← Alle butikker</a>
-        <h2 class="bs-family-name">@Family.Name</h2>
+        <a class="bs-back-link" href="/produkter">← Alle butikker</a>
+        @* The shop's name and text are in the head box right above - not said twice (2026-11-30). *@
         @* Each shop's own invitation (2026-11-21) - not one box on top of all shops. *@
         @* HIDDEN 2026-11-23 (user: "all the ideas about klubber etc should be hidden"): invitations, console loan, Forfatter i fokus.
            Set ShowInvites = true to show them again. *@
@@ -70,7 +71,6 @@
                 @if (invite.Join) { <a class="k-btn k-btn-primary bs-btn" href="https://itmartin.dk/chat-med-martin">Vil du være med? Skriv til mig</a> }
             </details>
         }
-        <p class="k-help">@Family.About Tryk på et billede for at se det stort. Under <b>Mere om den</b> står @(Prices.On ? "stand og hvad lignende koster andre steder" : "mere om standen").</p>
         @* The free helpers for this shop (2026-11-03): a button when it is public, else the same button disabled with "Kommer snart" (user: "Let the be diabled but visible now"). *@
         @* HIDDEN 2026-11-21 (user: "On bogshoppen remove gratis snebold part... kommer snart"). Set ShowHelpers = true to show again. *@
         @if (ShowHelpers && Family.Helpers is { Length: > 0 } helpers)
@@ -98,12 +98,11 @@
        products live on my stream", "you see what it is and we find prices". The law line stays: ITMartin sells as a business. *@
     @* Not a box people must open, but one line everyone sees (user 2026-11-23: "Se det, før du køber not a box but a way to make
        people know it"). Same promise as before: see/try first, a swap instead of money back, the law line stays (B2C). *@
-    <p class="bs-seeit" role="note"><b>Se det, før du køber</b> – kom forbi, eller se det live på min stream. Er det ikke, som du ville have det, får du en anden ting i stedet. <span class="k-help">Dine rettigheder efter loven gælder altid.</span></p>
-
     @* 2026-11-28 ("searching takes long"): also a plain GET ?q= - a Søg pressed before the live connection is up searches at once
-       (server-rendered, ~0.2 s) instead of waiting for it. Once live, Search runs as before. *@
+       (server-rendered, ~0.2 s) instead of waiting for it. Once live, Search runs as before. 2026-11-30 ("searching ... too
+       complex"): it also searches while you type (a short pause after the last letter), so the button is only a fallback. *@
     <form class="bs-search" method="get" action="@(new Uri(Nav.Uri).AbsolutePath)" @onsubmit="Search" @onsubmit:preventDefault>
-        <input class="k-input" type="search" name="q" aria-label="Søg efter en titel" placeholder="@(Family is null ? "Søg i alle butikker, fx Barnaby" : $"Søg i {Family.Name}")" @bind="_text" />
+        <input class="k-input" type="search" name="q" aria-label="Søg efter en titel" placeholder="@(Family is null ? "Søg i alle butikker, fx Barnaby" : $"Søg i {Family.Name} – skriv en titel")" @bind="_text" @bind:event="oninput" @bind:after="Typed" />
         <button class="k-btn k-btn-primary" type="submit">Søg</button>
     </form>
 
@@ -157,13 +156,17 @@
         }
         @if (Family is not null && _query == "" && _batch is null && VisibleGenres.Count > 0)
         {
-            <div class="bs-filter bs-tabs bs-genres" role="group" aria-label="Genrer">
-                <button class="k-btn k-btn-sm @(_genre is null ? "is-on" : "")" aria-pressed="@(_genre is null)" @onclick="() => ChooseGenre(null)">Alle genrer</button>
-                @foreach (var (genre, n) in VisibleGenres)
-                {
-                    <button class="k-btn k-btn-sm @(_genre == genre ? "is-on" : "")" aria-pressed="@(_genre == genre)" @onclick="() => ChooseGenre(genre)">@genre (@n)</button>
-                }
-            </div>
+            @* Folded behind one button (2026-11-30: 19 genre buttons in a row were too much); open while a genre is chosen. *@
+            <details class="bs-genre-fold" open="@(_genre is not null)">
+                <summary>Genre: <b>@(_genre ?? "alle")</b></summary>
+                <div class="bs-filter bs-tabs bs-genres" role="group" aria-label="Genrer">
+                    <button class="k-btn k-btn-sm @(_genre is null ? "is-on" : "")" aria-pressed="@(_genre is null)" @onclick="() => ChooseGenre(null)">Alle genrer</button>
+                    @foreach (var (genre, n) in VisibleGenres)
+                    {
+                        <button class="k-btn k-btn-sm @(_genre == genre ? "is-on" : "")" aria-pressed="@(_genre == genre)" @onclick="() => ChooseGenre(genre)">@genre (@n)</button>
+                    }
+                </div>
+            </details>
         }
         @if (_batch is not null)
         {
@@ -179,18 +182,21 @@
         }
         else
         {
-            <h3 class="bs-shelf">@Heading</h3>
-            @* Sort order (user 2026-11-03: "there should be some kind of order", chose sort buttons): A-Å first, filled when chosen. *@
-            <div class="bs-filter bs-sort" role="group" aria-label="Sorter">
-                <span class="bs-filter-label">Sorter</span>
-                @foreach (var (key, name) in SortNames.Where(x => Prices.On || (x.Key != ShopSorts.Cheapest && x.Key != ShopSorts.Dearest)))
-                {
-                    <button class="k-btn k-btn-sm @(_sort == key ? "is-on" : "")" aria-pressed="@(_sort == key)" @onclick="() => Sort(key)">@name</button>
-                }
+            @* One row: what is shown + how many, and the order as a small list (2026-11-30: sort buttons -> a list, the count
+               said once instead of in the heading and again under the packs). *@
+            <div class="bs-shelf-row">
+                <h3 class="bs-shelf" role="status">@Heading</h3>
+                <label class="bs-sort-pick">Sortér
+                    <select class="k-input" value="@_sort" @onchange="e => Sort(e.Value?.ToString() ?? ShopSorts.Title)">
+                        @foreach (var (key, name) in SortNames.Where(x => Prices.On || (x.Key != ShopSorts.Cheapest && x.Key != ShopSorts.Dearest)))
+                        {
+                            <option value="@key">@name</option>
+                        }
+                    </select>
+                </label>
             </div>
             @if (ShowPacks) { @Packs(FamilyPacks(_market.Packs)) }
             @MyPack
-            <p class="bs-count" role="status">@ResultText</p>
             <ul class="bs-shop-grid">
                 @* Batches (user 2026-11-03: "there is one for each product. there should be batches for instance same type of Anders
                    And should be in one"): a series/artist with 2+ things is ONE card; pressing it shows only that series. *@
@@ -198,12 +204,15 @@
                    everything else"): Dyrest = its dearest, Billigst = its cheapest, A-Å = its first title. *@
                 @foreach (var row in Rows) { if (row.Batch is { } b) { @BatchCard(b) } else { @Card(row.Item!) } }
             </ul>
+            @if (_market.Total == 0) { <p class="bs-count" role="status">Ingen produkter passer. Prøv et andet ord – eller færre ord.</p> }
             @if (_items.Count < _market.Total)
             {
                 <button class="k-btn k-mt" @onclick="More" disabled="@_loading">@(_loading ? "Henter ..." : $"Vis flere ({_market.Total - _items.Count} til)")</button>
             }
         }
     }
+    @* Moved to the bottom (2026-11-30): the promise stays, but the products come first. *@
+    <p class="bs-seeit" role="note"><b>Se det, før du køber</b> – kom forbi, eller se det live på min stream. Er det ikke, som du ville have det, får du en anden ting i stedet. <span class="k-help">Dine rettigheder efter loven gælder altid.</span></p>
 </section>
 
 @code {
@@ -439,7 +448,7 @@
         if ((Family is not null || _query != "") && _error is null) await Load(reset: true);
     }
 
-    public void Dispose() => _persist.Dispose();
+    public void Dispose() { _persist.Dispose(); _typing?.Cancel(); }
 
     /// <summary>Where an old ?vis= link goes now: its shop, with the subcategory when it is one.</summary>
     private static string? OldLink(string vis)
@@ -493,7 +502,7 @@
     private List<ShopItem> Pictures(ShopFamily f) => (_overview?.Shelves ?? []).Where(s => f.Types.Contains(s.Type))
         .SelectMany(s => s.Items).Where(i => i.HasPhoto).OrderByDescending(i => i.BuyNowKr ?? i.ExpectKr ?? 0).Take(3).ToList();
 
-    private string Heading => _batch is not null ? $"{_batch} ({_market?.Total})" : _query != "" ? $"Søgning: {_query}"
+    private string Heading => _batch is not null ? $"{_batch} ({_market?.Total})" : _query != "" ? $"Søgning: {_query} ({_market?.Total})"
         : _genre is not null ? $"{(_sub is not null ? _sub.Name + " · " : "")}{_genre} ({_market?.Total})"
         : _sub is not null ? $"{_sub.Name} ({_market?.Total})" : $"Alt i {Family?.Name} ({_market?.Total})";
 
@@ -635,6 +644,20 @@
         await Load(reset: true);
     }
 
+    // Search while typing (2026-11-30): waits for a short pause after the last letter, so not every letter is a search.
+    private CancellationTokenSource? _typing;
+    private async Task Typed()
+    {
+        _typing?.Cancel();
+        var mine = _typing = new CancellationTokenSource();
+        try { await Task.Delay(TypePause, mine.Token); } catch (TaskCanceledException) { return; }
+        if (_text.Trim() == _query) return;
+        if (_text.Trim() != "" && _text.Trim().Length < MinTyped) return;
+        await Search();
+    }
+    private static readonly TimeSpan TypePause = TimeSpan.FromMilliseconds(400);
+    private const int MinTyped = 2;
+
     private async Task ClearSearch()
     {
         (_query, _text) = ("", "");
@@ -718,16 +741,12 @@
     private RenderFragment Packs(List<ShopPack>? packs) => __builder =>
     {
         if (packs is not { Count: > 0 }) return;
-        <div class="bs-packs">
+        @* One plain line per pack (2026-11-30, "too complex"): what it is and what to do. *@
+        <div class="bs-packs-line" role="note">
             @foreach (var p in packs)
             {
-                <div class="bs-pack">
-                    <h3>@p.Name</h3>
-                    @if (Prices.On) { <p class="bs-shop-price"><b>@p.Kr kr</b></p> }
-                    <p class="k-help">Tryk »Læg i pakke« på @p.Count af dem nedenfor – så koster de @p.Kr kr tilsammen.</p>
-                </div>
+                <p><b>@p.Count for @p.Kr kr.</b> Tryk <b>Læg i pakke</b> på de @p.Count, du vil have@(Prices.On ? "." : " – priserne på de enkelte kommer senere.")</p>
             }
-
         </div>
     };
 
@@ -790,8 +809,9 @@
     private RenderFragment MyPack => __builder =>
     {
         if (_picks.Count == 0 && _packMsg == "") return;
-        <section class="k-card bs-mypack" aria-label="Din pakke">
-            <h3>Din pakke</h3>
+        @* Folded, with the count in the button (2026-11-30): the list was a big box above the products. *@
+        <details class="k-card bs-mypack" aria-label="Din pakke" open="@(_packMsg != "")">
+            <summary><b>Din pakke</b> – @_picks.Sum(p => p.Count) valgt · <span class="bs-mypack-go">se og send</span></summary>
             @foreach (var p in PackPicks.Progress(_picks))
             {
                 <p><b>@p.Deal.Name</b> – @p.Pieces valgt@(p.Missing > 0 ? $", vælg {p.Missing} mere for en hel pakke" : "")@(Prices.On ? $" · {p.Kr} kr" : "")</p>
@@ -810,7 +830,7 @@
                 <p class="k-help">Vi pakker den og skriver til dig om, hvordan du får den.</p>
             }
             @if (_packMsg != "") { <p role="status"><b>@_packMsg</b></p> }
-        </section>
+        </details>
     };
 
     // One thing (picture grid, user 2026-11-01): picture, title, price; the rest in ONE fold per card with its own memory.
@@ -852,7 +872,7 @@
                 }
                 @if (i.ForShow) { <p class="bs-forshow">Kun til visning</p> }
                 else if (i.Assess) { <p class="bs-shop-noprice bs-assess">@ShopDeals.AssessText</p> }
-                else if (!Prices.On) { <p class="bs-shop-noprice">Prisen kommer løbende</p> }
+                else if (!Prices.On) { }   @* said once in the pack line, not on every card (2026-11-30) *@
                 else if (ShopDeals.Named(i.Deal) is { } deal)
                 {
                     @if (deal.Steps is [{ Count: 1 } one]) { <p class="bs-shop-price"><b>@one.Kr kr</b></p> }
