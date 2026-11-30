@@ -1259,3 +1259,29 @@ button.hj-tile { font: inherit; text-align: left; cursor: pointer; width: 100%; 
 /* The offer on the picture (2026-11-30). */
 .bs-shop-pic{position:relative}
 .bs-offer-tag{position:absolute;left:6px;top:6px;right:6px;width:max-content;max-width:calc(100% - 12px);padding:4px 9px;border-radius:999px;background:var(--k-accent);color:var(--k-accent-text);font-weight:800;font-size:.8rem;line-height:1.2;box-shadow:0 2px 6px rgba(0,0,0,.25);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Jul on bogshoppen.dk (2026-11-30: "red with snow and nisser but not AI like"). Only while JulTema renders its marker. */
+body:has(.bs-jul-on){--k-accent:#b3121f;--k-accent-dark:#7f0d16;--k-accent-soft:#fbe4e4;--k-accent-text:#fff}
+html[data-theme="dark"] body:has(.bs-jul-on){--k-accent:#ff6b6b;--k-accent-dark:#ff9a9a;--k-accent-soft:#3d1517;--k-accent-text:#1d0b0c}
+body:has(.bs-jul-on) .bs-head{background:linear-gradient(135deg,#b3121f 0%,#8c0f19 60%,#5e0a11 100%);color:#fff}
+body:has(.bs-jul-on) .bs-head h1, body:has(.bs-jul-on) .bs-head p, body:has(.bs-jul-on) .bs-head .hj-head-place{color:#fff}
+body:has(.bs-jul-on) .bs-head::after{background:rgba(255,255,255,.12)}
+.bs-jul-banner{display:flex;gap:16px;align-items:center;margin:0 0 16px;padding:16px 18px;border-radius:18px;
+  background:#fff;border:3px solid #b3121f;color:var(--k-text);box-shadow:var(--k-shadow);
+  background-image:repeating-linear-gradient(45deg,transparent 0 14px,rgba(179,18,31,.05) 14px 28px)}
+html[data-theme="dark"] .bs-jul-banner{background-color:var(--k-card)}
+.bs-jul-banner h2{margin:0 0 4px;color:#b3121f;font-size:1.3rem}
+html[data-theme="dark"] .bs-jul-banner h2{color:#ff8a8a}
+.bs-jul-banner p{margin:0 0 6px}
+.bs-jul-days{font-weight:800;color:#1f6b3a}
+html[data-theme="dark"] .bs-jul-days{color:#7fd69a}
+.bs-jul-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.bs-jul-nisse{width:120px;height:120px;object-fit:cover;border-radius:14px;flex:none;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+@media (max-width:520px){.bs-jul-banner{flex-direction:column;align-items:flex-start}}
+/* Snow: plain white dots, two layers, slow - no pictures. Still when the reader asks for less motion. */
+.bs-snow{position:fixed;inset:0;pointer-events:none;z-index:40;
+  background-image:radial-gradient(circle,rgba(255,255,255,.9) 1.5px,transparent 2.5px),radial-gradient(circle,rgba(255,255,255,.7) 1px,transparent 2px);
+  background-size:120px 120px,70px 70px;background-position:0 0,35px 20px;animation:bs-snow 18s linear infinite;opacity:.8;
+  filter:drop-shadow(0 0 1px rgba(120,120,140,.6))}
+@keyframes bs-snow{to{background-position:30px 120px,0 90px}}
+@media (prefers-reduced-motion:reduce){.bs-snow{animation:none}}

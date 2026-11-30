@@ -1,0 +1,33 @@
+@inject IWebHostEnvironment Env
+@inject NavigationManager Nav
+
+@* Christmas on bogshoppen.dk (user 2026-11-30: "christmas theme... Buy a package of books etc", "red with snow and nisser but not
+   AI like"): the marker turns the page red (app.css, body:has(.bs-jul-on)), plain dots fall as snow, and one banner says what to
+   give. Nisser only as a REAL photo (wwwroot/jul/nisse.jpg) - never drawn or AI-made; without the photo the banner has none. *@
+@if (BogshoppenHome.IsHost(new Uri(Nav.Uri).Host) && ITMartinHjem.Domain.JulRules.On(ITMartinHjem.Domain.Dk.Today))
+{
+    <span class="bs-jul-on" hidden></span>
+    <div class="bs-snow" aria-hidden="true"></div>
+    <section class="bs-jul-banner" aria-label="Jul hos Bogshoppen">
+        @if (_nisse) { <img class="bs-jul-nisse" src="/jul/nisse.jpg" alt="Nisser hos Bogshoppen" width="120" height="120" /> }
+        <div>
+            <h2>God jul fra Bogshoppen</h2>
+            <p>Mangler du en julegave? Giv en pakke: <b>3 bøger</b>, <b>10 film</b> eller <b>10 cd'er</b> – for <b>100 kr</b>. Vælg selv, eller tryk på et færdigt forslag i butikken.</p>
+            @if (ITMartinHjem.Domain.JulRules.DaysToEve(ITMartinHjem.Domain.Dk.Today) is { } days and > 0)
+            {
+                <p class="bs-jul-days">@days @(days == 1 ? "dag" : "dage") til juleaften</p>
+            }
+            <div class="bs-jul-btns">
+                <a class="k-btn" href="/boeger">Bøger</a>
+                <a class="k-btn" href="/film">Film</a>
+                <a class="k-btn" href="/musik">Musik</a>
+                <a class="k-btn" href="/tegneserier">Tegneserier</a>
+            </div>
+        </div>
+    </section>
+}
+
+@code {
+    private bool _nisse;
+    protected override void OnInitialized() => _nisse = Env.WebRootFileProvider.GetFileInfo("jul/nisse.jpg").Exists;
+}
