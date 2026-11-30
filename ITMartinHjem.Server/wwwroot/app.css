@@ -1292,3 +1292,5 @@ html[data-theme="dark"] .bs-jul-days{color:#7fd69a}
 .hj-head:has(.hj-jul-on){border-bottom:5px solid #b3121f}
 .hj-jul-nisser{position:absolute;right:12px;bottom:6px;width:120px;height:auto;pointer-events:none}
 @media (max-width:520px){.hj-jul-nisser{position:relative;right:auto;bottom:auto;display:block;width:110px;margin:8px 0 0 auto}}
+.bs-only-one{font-size:1.2rem;font-weight:700;margin:8px 0 2px !important;padding:8px 12px;border:2px dashed var(--k-text);border-radius:10px;background:var(--k-card)}
+.bs-only-one b{font-size:1.4rem;color:var(--k-accent-dark)}
