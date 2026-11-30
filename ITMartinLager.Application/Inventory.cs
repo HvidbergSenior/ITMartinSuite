@@ -103,7 +103,9 @@ public sealed class ItemUseCases(IItemRepository items, IPriceRepository prices,
             .Select(i => (Item: i, Note: Gold.Interesting(gold, i.Kind, i.Title, i.Series, i.Number, i.Year, i.Price ?? i.PriceHint, null, null, FixedPrice.OwnText(i))))
             // No "Måske" (user 2026-11-30: "DONT MÅSKE. I NEED TO GET SCANS"): a guess fills the list with ~1000 blade without a
             // number; only real marks (Super diamant .. Platin, Gold.LastShownRank) are interesting.
-            .Where(x => x.Note is not null && Gold.Rank(x.Note) <= Gold.InterestingUpTo).Select(x => (x.Item, x.Note!))
+            // Own price wins (user 2026-11-30, after "Anders And nr. 1 1949 - 25000??" was a 5 kr reprint): a price a person set under
+            // Bronze means the thing is not interesting, whatever the Guld list says.
+            .Where(x => x.Note is not null && Gold.Rank(x.Note) <= Gold.InterestingUpTo && !(x.Item.Price is { } own && own < Gold.BronzeFrom)).Select(x => (x.Item, x.Note!))
             .OrderBy(x => Gold.Rank(x.Item2)).ThenByDescending(x => x.Item.Price ?? x.Item.PriceHint ?? 0).ToList();
 
     /// <summary>Puts every item in its main category and language (Item.Classify) - plain rules, no AI; the job runs it every
