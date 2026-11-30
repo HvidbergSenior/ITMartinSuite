@@ -359,9 +359,17 @@ public sealed class Item
         // the shop puts all seasons of one series on ONE card with "Læg hele serien i pakken".
         var seasonSeries = Series.Trim() == "" && Films.IsSeason(Kind, Title) ? Films.SeriesOf(Title) : "";
         if (seasonSeries != "") Series = seasonSeries;
+        // One template for every season box (user 2026-11-30: "season 24: Use the way that is used for season 1 ... have a template"):
+        // "How I Met Your Mother – Sæson 2", number 2 - so the seasons read and sort alike.
+        var renamed = false;
+        if (Films.SeasonTemplate(Kind, Title, Number, Series) is { } tpl && (tpl.Title != Title || tpl.Number != Number))
+        {
+            (Title, Number, renamed) = (tpl.Title, tpl.Number, true);
+            Search = string.Join(' ', Title, Artist, Series, Number, Year?.ToString() ?? "", Platform, Kind, Note, Interest, Barcode, Edition, Publisher, EditionHint).ToLowerInvariant() + " " + Films.SeasonWord;
+        }
         var category = ProductTypes.For(Kind, Series, Year);
         var language = Languages.Normalise(Language) is { Length: > 0 } l ? l : Languages.Guess(Title, Series);
-        if (category == Category && language == Language && seasonSeries == "") return false;
+        if (category == Category && language == Language && seasonSeries == "" && !renamed) return false;
         (Category, Language) = (category, language);
         return true;
     }
@@ -374,6 +382,51 @@ public static partial class Films
     public const string SeasonWord = FilmShelves.SeasonWord;
 
     public static bool IsSeason(string kind, string title) => kind is Kinds.Dvd or Kinds.BluRay && SeasonRx().IsMatch(title);
+
+    /// <summary>"Serie – Sæson N" for a season box whose series and season number can be read; null otherwise (then nothing changes).
+    /// Boxes of several seasons ("Seasons 1-3", "The Complete Series") keep their own title.</summary>
+    public static (string Title, string Number)? SeasonTemplate(string kind, string title, string number, string series)
+    {
+        if (!IsSeason(kind, title)) return null;
+        var name = series.Trim() != "" ? series.Trim() : SeriesOf(title);
+        if (name == "" || SeveralRx().IsMatch(title)) return null;
+        var n = SeasonNumber(title) ?? SeasonNumber(number) ?? (int.TryParse(number.Trim(), out var plain) && plain is > 0 and < 40 ? plain : null);
+        return n is { } k ? ($"{name} – Sæson {k}", k.ToString()) : null;
+    }
+
+    /// <summary>The season number in a text: "Season 2", "Sæson 3", "1. sæson", "Season Seven", "Complete Third Season", "Säsong två".</summary>
+    public static int? SeasonNumber(string text)
+    {
+        var t = (text ?? "").ToLowerInvariant();
+        var m = NumberRx().Match(t);
+        if (m.Success) foreach (var g in new[] { m.Groups["a"], m.Groups["b"], m.Groups["c"] })
+            if (g.Success && Word(g.Value) is { } n) return n;
+        return null;
+    }
+
+    private static int? Word(string w)
+    {
+        if (int.TryParse(w, out var d)) return d is > 0 and < 40 ? d : null;
+        return w switch
+        {
+            "one" or "first" or "en" or "et" or "første" or "ett" or "första" => 1,
+            "two" or "second" or "to" or "anden" or "andra" or "två" => 2,
+            "three" or "third" or "tre" or "tredje" or "tredje" => 3,
+            "four" or "fourth" or "fire" or "fjerde" or "fyra" or "fjärde" => 4,
+            "five" or "fifth" or "fem" or "femte" => 5,
+            "six" or "sixth" or "seks" or "sjette" or "sex" or "sjätte" => 6,
+            "seven" or "seventh" or "syv" or "syvende" or "sju" or "sjunde" => 7,
+            "eight" or "eighth" or "otte" or "ottende" or "åtta" or "åttonde" => 8,
+            "nine" or "ninth" or "ni" or "niende" or "nio" or "nionde" => 9,
+            "ten" or "tenth" or "ti" or "tiende" or "tio" or "tionde" => 10,
+            _ => null,
+        };
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"(?:season|sæson|säsong|sesong|staffel|series)\s+(?<a>\d+|\p{L}+)|(?<b>\d+)\.?\s*(?:sæson|season|säsong)|complete\s+(?<c>\p{L}+)\s+(?:season|series)|hele\s+(?<c>\p{L}+)\s+sæson")]
+    private static partial System.Text.RegularExpressions.Regex NumberRx();
+    [System.Text.RegularExpressions.GeneratedRegex(@"seasons?\s*\d+\s*[-–&]\s*\d+|complete\s+series|hele\s+serien|kollektionen|komplet(te)?\s+serie|seasons?\s+\d+\s+(and|og|&)\s+\d+|first\s*&\s*second", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex SeveralRx();
 
     /// <summary>The series a season box belongs to: the title before " – " / " - " ("How I Met Your Mother – Season 2" -> "How I
     /// Met Your Mother", "24 - Season Seven DVD Collection" -> "24"); "" when there is no such dash.</summary>

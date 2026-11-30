@@ -470,3 +470,32 @@ public class SeasonSeriesTests
         new Item { Kind = Kinds.Dvd, Title = "Chocolat" }.Series.Should().Be("");
     }
 }
+
+// 2026-11-30: one template for every season box.
+public class SeasonTemplateTests
+{
+    [TestCase("How I Met Your Mother – Season 2", "", "How I Met Your Mother – Sæson 2")]
+    [TestCase("24 - Season Seven DVD Collection", "7", "24 – Sæson 7")]
+    [TestCase("CSI: Miami – The Complete Third Season", "", "CSI: Miami – Sæson 3")]
+    [TestCase("Klovn – 1. Sæson", "", "Klovn – Sæson 1")]
+    [TestCase("Mad Men – Säsong två", "", "Mad Men – Sæson 2")]
+    [TestCase("CSI: Crime Scene Investigation – Hele tredje sæson", "", "CSI: Crime Scene Investigation – Sæson 3")]
+    [TestCase("Alias – The Complete First Series", "", "Alias – Sæson 1")]
+    public void A_season_box_gets_the_template(string title, string number, string want) =>
+        Films.SeasonTemplate(Kinds.Dvd, title, number, "")!.Value.Title.Should().Be(want);
+
+    [TestCase("Game of Thrones – The Complete First & Second Seasons")]
+    [TestCase("Friends – The Complete Series")]
+    [TestCase("Chocolat")]
+    public void Several_seasons_or_a_film_keep_their_title(string title) =>
+        Films.SeasonTemplate(Kinds.Dvd, title, "", "").Should().BeNull();
+
+    [Test]
+    public void Classify_renames_a_season_once()
+    {
+        var i = new Item { Kind = Kinds.Dvd, Title = "How I Met Your Mother – Complete Season Three" };
+        i.Classify().Should().BeTrue();
+        (i.Title, i.Number, i.Series).Should().Be(("How I Met Your Mother – Sæson 3", "3", "How I Met Your Mother"));
+        i.Classify().Should().BeFalse("the second time nothing changes");
+    }
+}
