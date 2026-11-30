@@ -1216,3 +1216,6 @@ button.hj-tile { font: inherit; text-align: left; cursor: pointer; width: 100%; 
 .bs-genre-packs-label{font-weight:700;font-size:.9rem;margin-right:2px}
 .bs-genre-packs .k-btn{border:2px solid var(--k-accent);background:transparent;color:var(--k-text);font-weight:700}
 .bs-genre-packs .k-btn:hover{background:var(--k-accent-soft)}
+.bs-mypack-total{font-size:1.1rem;margin:10px 0 4px}
+.bs-howto{margin:4px 0 10px;padding-left:1.3em}
+.bs-howto li{margin:2px 0}
