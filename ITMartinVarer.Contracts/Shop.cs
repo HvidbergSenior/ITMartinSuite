@@ -200,7 +200,8 @@ public static class ShopDeals
     public static readonly ShopDeal JumboPack = new("Jumbobøger", [Kinds.Jumbobog], [new(5, 100)], EveryPrice: true, OwnFromKr: 75, PackSizes: [5], PackWord: "Jumbobøger");
     // Games (user 2026-11-30: "NO NEED FOR PRICES ACTUALLY? ONLY PACKAGES" -> chose "All into packs + new Spil pack"): console games and
     // Rollespil 5 for 100 kr.
-    public static readonly ShopDeal SpilPack = new("Spil", [Kinds.Konsolspil, Kinds.Rollespil], [new(5, 100)], EveryPrice: true, PackSizes: [5], PackWord: "spil");
+    // 3 for 100 since the same evening (user: "games should be 3 for 100").
+    public static readonly ShopDeal SpilPack = new("Spil", [Kinds.Konsolspil, Kinds.Rollespil], [new(3, 100)], EveryPrice: true, PackSizes: [3], PackWord: "spil");
     // TV seasons (user 2026-11-30: "seasons are 20 each", "so 5 for 100", "nah 4 for 100"): a season box is not a single film.
     // Same kinds as the film pack (one shop pack line), told apart by Films.IsSeason in Lager's DealFor.
     public static readonly ShopDeal SeasonPack = new("Sæsoner", [Kinds.Dvd, Kinds.BluRay, Kinds.Vhs], [new(4, 100)], EveryPrice: true, PackSizes: [4], PackWord: "sæsoner");
