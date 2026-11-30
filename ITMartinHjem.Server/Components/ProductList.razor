@@ -798,7 +798,9 @@
     private bool _filling;
 
     /// <summary>The pack size when the shop has one pack (Film 10, Bøger 3, Musik 10, Spil 5) - genre packs only make sense then.</summary>
-    private int? GenrePackSize => FamilyPacks(_market?.Packs) is [{ Count: > 1 } one] ? one.Count : null;
+    // Two packs of the same things (Bøger 3 for 100 + Gode bøger 2 for 100) count as one shop pack: the bigger one is the suggestion.
+    private int? GenrePackSize => FamilyPacks(_market?.Packs) is { Count: > 0 } ps && ps.Select(p => string.Join(",", p.Kinds ?? [])).Distinct().Count() == 1
+        && ps.Max(p => p.Count) is > 1 and var n ? n : null;
 
     /// <summary>The biggest genres that can fill a whole pack, at most MaxGenrePacks.</summary>
     private List<(string Genre, int Count)> GenreSuggestions(int size) =>
@@ -962,6 +964,8 @@
             <div class="bs-shop-pic">
                 @if (i.HasPhoto) { <a class="bs-shop-zoom" href="/varer/foto/@i.Id" target="_blank" rel="noopener" title="Se billedet stort"><img src="/varer/foto/@i.Id" alt="@i.Title" loading="lazy" /></a> }
                 else { <span class="bs-shop-nopic">@Kinds.Label(i.Kind)</span> }
+                @* The offer on the picture itself (2026-11-30: "write which offer each product is part of"). *@
+                @if (ShopDeals.Named(i.Deal) is { EveryPrice: true } tagDeal) { <span class="bs-offer-tag">@tagDeal.Group · @tagDeal.Steps[0].Count for @tagDeal.Steps[0].Kr kr</span> }
                 @* Platin/Guld/Sølv/Bronze removed from the customers' view (user 2026-11-28) - Lager and Priser still use them. *@
                 @* Only for Martin (2026-11-28, "can i rotate via bogshoppen.dk?"): straight to the item in Lager - Drej, Ret skævheden. *@
             </div>
@@ -996,8 +1000,8 @@
                 else if (i.Assess) { <p class="bs-shop-noprice bs-assess">@ShopDeals.AssessText</p> }
                 else if (ShopDeals.Named(i.Deal) is { EveryPrice: true } packDeal)
                 {
-                    @* Every card says its pack and the piece price (2026-11-30, "need to understand the prices"). *@
-                    <p class="bs-card-pack"><b>@packDeal.Group</b> · @packDeal.Steps[0].Count for @packDeal.Steps[0].Kr kr <span>(@packDeal.PieceKr kr stk.)</span></p>
+                    @* The piece price under the button; the offer itself is the tag on the picture (2026-11-30). *@
+                    <p class="bs-card-pack">@packDeal.PieceKr kr stk. i pakken</p>
                 }
                 else if (!Prices.On) { }
                 else if (ShopDeals.Named(i.Deal) is { } deal)

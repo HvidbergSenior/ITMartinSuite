@@ -79,9 +79,9 @@ public class BookPackTests
     {
         var now = DateTime.UtcNow;
         Shop.DealFor(new Item { Kind = Kinds.Bog, Title = "A", Confidence = 1, PriceHint = 25, PricesAt = now }, []).Should().Be("Bøger: 3 for 100 kr");
-        Shop.DealFor(new Item { Kind = Kinds.Bog, Title = "B", Confidence = 1, PriceHint = 50, PricesAt = now }, []).Should().Be("Bøger: 3 for 100 kr");   // only 3 for 100 since 2026-11-30
+        Shop.DealFor(new Item { Kind = Kinds.Bog, Title = "B", Confidence = 1, PriceHint = 50, PricesAt = now }, []).Should().Be("Gode bøger: 2 for 100 kr");
         Shop.DealFor(new Item { Kind = Kinds.Bog, Title = "C", Confidence = 0.3, PriceHint = 50, PricesAt = now }, []).Should().Be("Bøger: 3 for 100 kr");
-        Shop.DealFor(new Item { Kind = Kinds.Bog, Title = "D", Confidence = 1, PriceHint = 90, PricesAt = now }, []).Should().Be("Bøger: 3 for 100 kr");  // ONLY PACKAGES 2026-11-30
+        Shop.DealFor(new Item { Kind = Kinds.Bog, Title = "D", Confidence = 1, PriceHint = 90, PricesAt = now }, []).Should().Be("Gode bøger: 2 for 100 kr");  // ONLY PACKAGES 2026-11-30
         ShopDeals.BookPack.PieceKr.Should().Be(33);
     }
 }

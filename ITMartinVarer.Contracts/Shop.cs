@@ -216,8 +216,8 @@ public static class ShopDeals
     // box set priced over MaxSingleKr (12 kr) stays out and is sold one by one (Lager Shop.DealFor).
     // VhsPerPiece out 2026-11-21 ("remove vhs"). CD (4 for 50) + Bøger (2 for 50) on 2026-11-21 (user "yes"): 829 CDs and 296 books had
     // only the standard price - a deal is the honest loppemarked price; one priced over MaxSingleKr (CD 12, bog 25 kr) keeps its own.
-    // Gode bøger out 2026-11-30 (user: "ONLY 3 FOR 100 FOR BOOKS") - every book 3 for 100 kr.
-    public static readonly IReadOnlyList<ShopDeal> Active = [PerPiece, CdPerPiece, FilmPack, BookPack, JumboPack, BladePack, SpilPack];   // Spil 2026-11-30   // 100 kr packs 2026-11-28
+    // Gode bøger out 2026-11-30 ("ONLY 3 FOR 100 FOR BOOKS") and back the same evening ("Also on books again 2 for 100").
+    public static readonly IReadOnlyList<ShopDeal> Active = [PerPiece, CdPerPiece, FilmPack, BookPack, BookPlusPack, JumboPack, BladePack, SpilPack];   // Spil 2026-11-30   // 100 kr packs 2026-11-28
 
     /// <summary>The deal for things of this kind among these deals (default Active), or null.</summary>
     public static ShopDeal? For(string kind, IReadOnlyList<ShopDeal>? deals = null) => For(kind, null, deals);
