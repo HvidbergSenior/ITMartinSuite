@@ -855,55 +855,99 @@
     private RenderFragment MyPack => __builder =>
     {
         if (_picks.Count == 0 && _packMsg == "") return;
-        @* Folded, with the count in the button (2026-11-30): the list was a big box above the products. *@
-        <details class="k-card bs-mypack" aria-label="Din pakke" open="@(_packMsg != "" || !string.IsNullOrEmpty(MarkedFejl))">
-            <summary><b>Din pakke</b> – @_picks.Sum(p => p.Count) valgt · @PackPicks.Progress(_picks).Sum(p => p.Kr) kr · <span class="bs-mypack-go">se og bestil</span></summary>
-            @foreach (var p in PackPicks.Progress(_picks))
+        var packs = PackPicks.Progress(_picks);
+        var total = packs.Sum(p => p.Kr);
+        var open = _packOpen || _packMsg != "" || (!_fejlSeen && !string.IsNullOrEmpty(MarkedFejl));
+        @* "MORE NICENESS OVER THE PACKAGE VIEW AND THE ORDER" (2026-11-30): a card per pack with a bar, small pictures with a little x,
+           one big total, the order in its own box - and a bar at the bottom of the screen that always shows the pack. *@
+        <section class="k-card bs-mypack @(open ? "is-open" : "")" id="din-pakke" aria-label="Din pakke">
+            <button type="button" class="bs-mypack-head" aria-expanded="@open" @onclick="() => TogglePack(open)">
+                <span class="bs-mypack-title">Din pakke</span>
+                <span class="bs-mypack-sum">@_picks.Sum(p => p.Count) valgt · <b>@total kr</b></span>
+                <span class="bs-mypack-chev" aria-hidden="true">@(open ? "▴" : "▾")</span>
+            </button>
+            @if (open)
             {
-                @* The pack price always (2026-11-30, "prices and how to order as user"): only packages are sold, so it is the real price. *@
-                <p><b>@p.Deal.Name</b> – @p.Pieces valgt = <b>@p.Kr kr</b>@(p.Missing > 0 ? $" · vælg {p.Missing} mere, så er pakken fuld" : "")</p>
-                <ul class="k-small">
-                    @foreach (var x in p.Picks)
-                    {
-                        <li>@x.Line@(x.Count > 1 ? $" × {x.Count}" : "") <button type="button" class="k-btn k-btn-sm k-btn-ghost" @onclick="() => RemovePick(x.Id)">Fjern</button></li>
-                    }
-                </ul>
-            }
-            @if (_picks.Count > 0)
-            {
-                <p class="bs-mypack-total">I alt: <b>@PackPicks.Progress(_picks).Sum(p => p.Kr) kr</b></p>
-                @* How to order, said plainly (2026-11-30). *@
-                <ol class="bs-howto">
-                    <li>Log ind med dit nummer (8 cifre) – det står i mailen fra os.</li>
-                    <li>Tryk <b>Send pakken til os</b>.</li>
-                    <li>Vi pakker den og skriver til dig om, hvordan du får den. Du betaler bagefter: kort eller MobilePay via linket i mailen – eller bankoverførsel.</li>
-                </ol>
-                @* Only with the customer number (2026-11-30). The picks live in this browser, so they are still here after the log-in. *@
-                @if (Customer == "")
+                @foreach (var p in packs)
                 {
-                    <form method="post" action="/marked/ind" class="bs-market-login">
-                        <input type="hidden" name="tilbage" value="@BackPath" />
-                        <span class="bs-market-row">
-                            <input class="k-input" name="kode" inputmode="numeric" placeholder="Dit nummer (8 cifre)" aria-label="Dit nummer" required />
-                            <button class="k-btn k-btn-primary" type="submit">Log ind for at bestille</button>
-                        </span>
-                        @if (!string.IsNullOrEmpty(MarkedFejl)) { <span class="bs-market-err" role="alert">@MarkedFejl</span> }
-                        <span class="k-help">Har du ikke et nummer? <a href="/skriv-dig-op">Skriv dig op</a> – det er gratis.</span>
-                    </form>
+                    var inLast = p.Pieces % p.Size == 0 ? p.Size : p.Pieces % p.Size;
+                    <div class="bs-pk">
+                        <div class="bs-pk-head">
+                            <b>@p.Deal.Group</b> <span class="bs-pk-deal">@p.Size for @p.Deal.Steps[0].Kr kr</span>
+                            <span class="bs-pk-kr">@p.Kr kr</span>
+                        </div>
+                        <div class="bs-pk-bar" role="progressbar" aria-valuemin="0" aria-valuemax="@p.Size" aria-valuenow="@inLast"><span style="width:@(inLast * 100 / p.Size)%"></span></div>
+                        <p class="bs-pk-state">@(p.Missing > 0 ? $"{inLast} af {p.Size} – vælg {p.Missing} mere, så er pakken fuld" : p.Full == 1 ? "Pakken er fuld ✓" : $"{p.Full} fulde pakker ✓")</p>
+                        <ul class="bs-pk-list">
+                            @foreach (var x in p.Picks)
+                            {
+                                <li>
+                                    <img src="/varer/foto/@x.Id" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />
+                                    <span class="bs-pk-line">@x.Line@(x.Count > 1 ? $" × {x.Count}" : "")</span>
+                                    <button type="button" class="bs-pk-x" aria-label="Fjern @x.Line" title="Fjern" @onclick="() => RemovePick(x.Id)">×</button>
+                                </li>
+                            }
+                        </ul>
+                    </div>
                 }
-                else
+                @if (_picks.Count > 0)
                 {
-                    <p>Du bestiller som nummer <b>@ShowCode(Customer)</b>.</p>
-                    <input class="k-input" @bind="_packContact" placeholder="Din mail eller dit telefonnummer (kan springes over)" aria-label="Mail eller telefon" />
-                    <button type="button" class="k-btn k-btn-primary" @onclick="SendPack">Send pakken til os</button>
+                    <div class="bs-pk-total"><span>I alt</span><b>@total kr</b></div>
+                    <div class="bs-order">
+                        <h4>Bestil pakken</h4>
+                        <ol class="bs-howto">
+                            <li class="@(Customer != "" ? "is-done" : "")">Log ind med dit nummer (8 cifre) – det står i mailen fra os.</li>
+                            <li>Tryk <b>Send pakken til os</b>.</li>
+                            <li>Vi pakker den og skriver til dig om, hvordan du får den. Du betaler bagefter: kort eller MobilePay via linket i mailen – eller bankoverførsel.</li>
+                        </ol>
+                        @* Only with the customer number (2026-11-30). The picks live in this browser, so they are still here after the log-in. *@
+                        @if (Customer == "")
+                        {
+                            <form method="post" action="/marked/ind" class="bs-market-login">
+                                <input type="hidden" name="tilbage" value="@BackPath" />
+                                <span class="bs-market-row">
+                                    <input class="k-input" name="kode" inputmode="numeric" placeholder="Dit nummer (8 cifre)" aria-label="Dit nummer" required />
+                                    <button class="k-btn k-btn-primary" type="submit">Log ind</button>
+                                </span>
+                                @if (!string.IsNullOrEmpty(MarkedFejl)) { <span class="bs-market-err" role="alert">@MarkedFejl</span> }
+                                <span class="k-help">Har du ikke et nummer? <a href="/skriv-dig-op">Skriv dig op</a> – det er gratis.</span>
+                            </form>
+                        }
+                        else
+                        {
+                            <p class="bs-order-who">Du bestiller som nummer <b>@ShowCode(Customer)</b></p>
+                            <input class="k-input" @bind="_packContact" placeholder="Din mail eller dit telefonnummer (kan springes over)" aria-label="Mail eller telefon" />
+                            <button type="button" class="k-btn k-btn-primary bs-order-send" @onclick="SendPack">Send pakken til os · @total kr</button>
+                        }
+                    </div>
+                    @* Start over (user 2026-11-30: "some way of clearing the packages"): two presses, so one slip does not empty it. *@
+                    <div class="bs-pk-clear">
+                        @if (_clearAsk) { <span>Tøm hele pakken?</span> <button type="button" class="k-btn k-btn-sm" @onclick="ClearPicks">Ja, tøm den</button> <button type="button" class="k-btn k-btn-sm k-btn-ghost" @onclick="() => _clearAsk = false">Nej</button> }
+                        else { <button type="button" class="bs-link-btn" @onclick="() => _clearAsk = true">Tøm pakken</button> }
+                    </div>
                 }
-                @* Start over (user 2026-11-30: "some way of clearing the packages"): two presses, so one slip does not empty it. *@
-                @if (_clearAsk) { <button type="button" class="k-btn k-btn-sm" @onclick="ClearPicks">Ja, tøm den</button> <button type="button" class="k-btn k-btn-sm k-btn-ghost" @onclick="() => _clearAsk = false">Nej</button> }
-                else { <button type="button" class="k-btn k-btn-sm k-btn-ghost" @onclick="() => _clearAsk = true">Tøm pakken</button> }
             }
-            @if (_packMsg != "") { <p role="status"><b>@_packMsg</b></p> }
-        </details>
+            @if (_packMsg != "") { <p class="bs-pk-msg" role="status">@_packMsg</p> }
+        </section>
+        @* Always in sight on the phone while there is something in the pack. *@
+        @if (_picks.Count > 0 && !open)
+        {
+            <button type="button" class="bs-pk-float" @onclick="OpenPack"><span>Din pakke · @_picks.Sum(p => p.Count) · <b>@total kr</b></span><span class="bs-pk-float-go">Se og bestil →</span></button>
+        }
     };
+
+    private bool _packOpen, _fejlSeen;
+    // Closing also lets go of the message and a log-in error, else they would keep it open.
+    private void TogglePack(bool open)
+    {
+        if (open) { _packOpen = false; _packMsg = ""; _fejlSeen = true; }
+        else _packOpen = true;
+    }
+    private async Task OpenPack()
+    {
+        _packOpen = true;
+        try { await JS.InvokeVoidAsync("hjem.scrollToId", "din-pakke"); } catch (Exception ex) when (ex is JSException or InvalidOperationException) { }
+    }
 
     // One thing (picture grid, user 2026-11-01): picture, title, price; the rest in ONE fold per card with its own memory.
     private RenderFragment Card(ShopItem i) => __builder =>
