@@ -92,6 +92,8 @@ public static class Shop
         var deal = ShopDeals.For(i.Kind, i.Series, deals);
         // ONLY PACKAGES (user 2026-11-30: "NO NEED FOR PRICES ACTUALLY? ONLY PACKAGES", chose "All into packs"): everything with a
         // pack is in it - rare, gold/silver/bronze, season boxes and dear ones too. Books priced 30 kr+ go in Gode bøger (2 for 100).
+        // A TV season is in its own pack, 4 for 100 kr (2026-11-30).
+        if (deal == ShopDeals.FilmPack && deals.Contains(ShopDeals.SeasonPack) && Films.IsSeason(i.Kind, i.Title)) return ShopDeals.SeasonPack.Name;
         if (deal is { EveryPrice: true })
             return deal == ShopDeals.BookPack && deals.Contains(ShopDeals.BookPlusPack) && i.Confidence >= Pricing.MinConfidence
                 && (i.Price ?? i.PriceHint) is { } plusKr && plusKr >= ShopDeals.BookPlusFromKr ? ShopDeals.BookPlusPack.Name : deal.Name;

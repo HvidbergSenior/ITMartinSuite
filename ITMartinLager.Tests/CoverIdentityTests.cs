@@ -66,8 +66,8 @@ public class SeasonBoxTests
     [Test]
     public void A_season_box_is_not_in_the_film_pack_a_single_dvd_is()
     {
-        Shop.DealFor(new Item { Kind = Kinds.Dvd, Title = "Dexter – Season 1", Confidence = 1 }, []).Should().Be(ShopDeals.FilmPack.Name);  // ONLY PACKAGES 2026-11-30
-        Shop.DealFor(new Item { Kind = Kinds.Dvd, Title = "CSI: NY – The Complete First Series", Confidence = 0.4 }, []).Should().Be(ShopDeals.FilmPack.Name);
+        Shop.DealFor(new Item { Kind = Kinds.Dvd, Title = "Dexter – Season 1", Confidence = 1 }, []).Should().Be(ShopDeals.SeasonPack.Name);   // 4 for 100 since 2026-11-30  // ONLY PACKAGES 2026-11-30
+        Shop.DealFor(new Item { Kind = Kinds.Dvd, Title = "CSI: NY – The Complete First Series", Confidence = 0.4 }, []).Should().Be(ShopDeals.SeasonPack.Name);
         Shop.DealFor(new Item { Kind = Kinds.Dvd, Title = "Chocolat", Confidence = 1 }, []).Should().Be(ShopDeals.FilmPack.Name);
     }
 }

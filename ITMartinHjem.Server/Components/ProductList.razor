@@ -826,7 +826,7 @@
             var (market, _) = await Shop.MarketAsync(null, _sub?.Kind, null, "", ShopSorts.Newest, 0, categories: cats, genre: genre);
             var taken = _picks.Select(p => p.Id).ToHashSet();
             // Things with a picture first, then a little shuffle so two buyers do not get the same ten.
-            var pick = (market?.Items ?? []).Where(i => PackPicks.Pickable(i.Deal) && !i.ForShow && i.Available > 0 && !taken.Contains(i.Id))
+            var pick = (market?.Items ?? []).Where(i => PackPicks.Pickable(i.Deal) && ShopDeals.Named(i.Deal)!.Steps[0].Count == size && !i.ForShow && i.Available > 0 && !taken.Contains(i.Id))
                 .OrderByDescending(i => i.HasPhoto).ThenBy(_ => Random.Shared.Next()).Take(Math.Min(size, PackPicks.Max - _picks.Count)).ToList();
             foreach (var i in pick) _picks.Add(new PackPick(i.Id, i.Line, i.Deal));
             await SavePicks();
