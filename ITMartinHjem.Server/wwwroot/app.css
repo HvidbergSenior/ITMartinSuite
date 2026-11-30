@@ -1211,3 +1211,8 @@ button.hj-tile { font: inherit; text-align: left; cursor: pointer; width: 100%; 
 .bs-packs-line p{margin:2px 0}
 .bs-mypack>summary{cursor:pointer;padding:4px 0}
 .bs-mypack-go{text-decoration:underline}
+/* Genre packs (2026-11-30): "10 krimi" suggestions under the pack line. */
+.bs-genre-packs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px}
+.bs-genre-packs-label{font-weight:700;font-size:.9rem;margin-right:2px}
+.bs-genre-packs .k-btn{border:2px solid var(--k-accent);background:transparent;color:var(--k-text);font-weight:700}
+.bs-genre-packs .k-btn:hover{background:var(--k-accent-soft)}
