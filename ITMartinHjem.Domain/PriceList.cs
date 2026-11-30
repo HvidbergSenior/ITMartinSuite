@@ -44,6 +44,28 @@ public static class PriceList
     // User 2026-11-20: "remove all about prices also on my homepage" - no kr, no price terms on itmartin.dk until further notice.
     public const string SharedTerms = "Også i weekenden – vi bliver ved, til du er tilfreds.";
 
+    /// <summary>The front of itmartin.dk shows ONLY these three (user 2026-11-30: "on itmartin I need to only show that I sell
+    /// elpriser, Cloud and undervisning").</summary>
+    public static readonly IReadOnlyList<Offer> Main =
+    [
+        new("ElPriser – se, hvornår strømmen er billigst",
+            "Dagens og morgendagens elpris time for time – og med MinElpris kan du se, hvad det koster at vaske, lade bilen eller tænde ovnen.",
+            "", "Se ElPriser", "https://elpriser.itmartin.dk/om"),
+        new("Cloud – alle jeres billeder og film samlet ét sted",
+            "Facebook, iPhone, Google, gamle harddiske – fra hele familien. Sorteret efter år i ét galleri, uanset hvor mange der er.",
+            "", "Sådan gør vi", "/billeder-fra-skyen"),
+        new("Undervisning i AI og IT",
+            "Jeg underviser hold, foreninger og arbejdspladser – roligt og i jeres tempo. Ingen forkundskaber.",
+            "", "Sådan gør vi", "/undervisning"),
+    ];
+
+    /// <summary>"Jeg kan også" under the three (user 2026-11-30: "hjemmeside og gamle pcere should be extra like And I can also").</summary>
+    public static readonly IReadOnlyList<Offer> Also =
+    [
+        new("Hjemmesider", "", "", "", "/din-hjemmeside"),
+        new("Nyt liv til gamle pc'er", "", "", "", "/gamle-pcer"),
+    ];
+
     public static readonly IReadOnlyList<Offer> Offers =
     [
         new("Hjælp til din pc",

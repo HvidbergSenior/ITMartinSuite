@@ -1314,3 +1314,6 @@ body:has(.k-jul) .hj-nav a{color:#fff}
 .bs-offer-tag.is-today{background:#1f6b3a}
 .bs-jul-today{font-size:1.1rem;margin:2px 0 8px !important}
 .bs-jul-today span{display:inline-block;padding:2px 10px;border-radius:999px;background:#1f6b3a;color:#fff;font-weight:800;font-size:.85rem;margin-right:6px}
+.hj-also{margin:12px 0 0;font-size:1.05rem}
+.hj-also a{font-weight:700}
+.bs-only-one-note{display:block;font-size:.85rem;font-weight:400;margin-top:4px;opacity:.85}
