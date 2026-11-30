@@ -761,7 +761,7 @@
 
     /// <summary>The pack's own name ("Anders And og Basserne", "Blade") - the deal with the same kinds.</summary>
     private static string PackGroup(ShopPack p) =>
-        ShopDeals.Active.FirstOrDefault(d => p.Kinds is not null && d.Kinds.SequenceEqual(p.Kinds))?.Group ?? p.Name;
+        ShopDeals.Active.FirstOrDefault(d => p.Kinds is not null && d.Kinds.SequenceEqual(p.Kinds) && d.Steps[0].Count == p.Count)?.Group ?? p.Name;   // same kinds: the size tells Bøger 3 from Gode bøger 2
 
     // ── Din pakke (2026-11-28, "they should be able to click and add to the packages") ──
     private List<PackPick> _picks = [];
