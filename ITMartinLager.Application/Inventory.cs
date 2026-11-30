@@ -100,7 +100,9 @@ public sealed class ItemUseCases(IItemRepository items, IPriceRepository prices,
     public async Task<List<(Item Item, string Note)>> InterestingAsync(IReadOnlyList<GoldEntry> gold, CancellationToken ct = default, ItemScope? scope = null) =>
         (await items.AllAsync(ct)).Where(i => i.Status != Statuses.Solgt && Statuses.Ours(i.Status) && (scope ?? ItemScope.All).Holds(i))
             .Select(i => (Item: i, Note: Gold.Interesting(gold, i.Kind, i.Title, i.Series, i.Number, i.Year, i.Price ?? i.PriceHint, i.Want, i.Have, FixedPrice.OwnText(i))))
-            .Where(x => x.Note is not null).Select(x => (x.Item, x.Note!))
+            // No "Måske" (user 2026-11-30: "DONT MÅSKE. I NEED TO GET SCANS"): a guess fills the list with ~1000 blade without a
+            // number; only real marks (Super diamant .. Platin, Gold.LastShownRank) are interesting.
+            .Where(x => x.Note is not null && Gold.Rank(x.Note) <= Gold.LastShownRank).Select(x => (x.Item, x.Note!))
             .OrderBy(x => Gold.Rank(x.Item2)).ThenByDescending(x => x.Item.Price ?? x.Item.PriceHint ?? 0).ToList();
 
     /// <summary>Puts every item in its main category and language (Item.Classify) - plain rules, no AI; the job runs it every
