@@ -1340,3 +1340,19 @@ body:has(.k-jul) .hj-nav a{color:#fff}
 .bs-player{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:8px 0 12px;padding:14px 18px;border-radius:14px;border:3px solid var(--k-accent);background:var(--k-card);font-size:1.15rem}
 .bs-player > b{font-size:1.25rem}
 .bs-player .k-btn{margin-left:auto}
+/* Phone: products nearer the top (2026-11-30: first product was 2.3-2.8 screens down). */
+.bs-jul-strip{margin:0 0 12px;padding:8px 14px;border-radius:12px;background:#b3121f;color:#fff;font-size:.95rem}
+.bs-jul-strip b{color:#fff}
+.bs-genre-packs-all>summary{cursor:pointer;display:inline-block;padding:8px 14px;border:2px solid var(--k-accent);border-radius:999px;font-weight:800;list-style:none;margin:0 0 6px}
+.bs-genre-packs-all>summary::-webkit-details-marker{display:none}
+.bs-genre-packs-all>summary::after{content:" \25BE"}
+.bs-genre-packs-all[open]>summary::after{content:" \25B4"}
+@media (max-width:520px){
+  .bs-head .hj-head-photo{display:none}
+  .bs-head.bs-head-me{padding:14px 16px}
+  .bs-player{font-size:1rem;padding:10px 12px;gap:6px}
+  .bs-player > b{font-size:1.05rem}
+  .bs-only-one{font-size:1rem}
+  .bs-only-one b{font-size:1.15rem}
+  .bs-jul-strip-offer{display:block}
+}

@@ -212,8 +212,9 @@
                when the shop has genres, and always "N tilfældige". *@
             @if (ShowPacks && _genre is null && SuggestionDeals is { Count: > 0 } sDeals)
             {
-                <div class="bs-genre-packs-all">
-                    <span class="bs-genre-packs-label">Færdige forslag:</span>
+                @* Folded (2026-11-30, phone: the products came far down). *@
+                <details class="bs-genre-packs-all">
+                    <summary class="bs-genre-packs-label">Færdige forslag – tryk og få en hel pakke</summary>
                     @foreach (var sd in sDeals)
                     {
                         var n = CountToday(sd);
@@ -226,7 +227,7 @@
                             <button type="button" class="k-btn k-btn-sm" disabled="@_filling" @onclick="() => FillFrom(sd, null)">@n tilfældige</button>
                         </div>
                     }
-                </div>
+                </details>
             }
             @MyPack
             <ul class="bs-shop-grid">
@@ -825,7 +826,7 @@
                     <p><b>@PackGroup(p): @p.Count for @p.Kr kr</b> <span class="bs-packs-piece">(@(p.Kr / p.Count) kr stk.)</span></p>
                 }
             }
-            <p class="bs-packs-how">Tryk <b>Læg i pakke</b> på dem, du vil have. Hver ting viser, hvilken pakke den hører til.</p>
+            <p class="bs-packs-how">Tryk <b>Læg i pakke</b> på dem, du vil have. Hver ting viser, hvilken pakke den hører til. Ingen moms – prisen er det, du betaler.</p>
             @* Big and plain (user 2026-11-30: "in large. Something like no matter how many on the pictures it is only for ONE"). *@
             <p class="bs-only-one">Et billede kan vise flere ting – men du får kun <b>ÉN</b>: den, der står under billedet. <span class="bs-only-one-note">Med forbehold for, at titlen kan være læst forkert – så finder vi en løsning sammen.</span></p>
         </div>

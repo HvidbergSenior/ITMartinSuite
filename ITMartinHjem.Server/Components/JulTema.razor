@@ -8,6 +8,13 @@
 {
     <span class="bs-jul-on" hidden></span>
     <div class="bs-snow" aria-hidden="true"></div>
+    @if (Compact)
+    {
+        @* One thin line on the shop pages (2026-11-30: on a phone the first product came 2-3 screens down). *@
+        <p class="bs-jul-strip"><b>God jul fra Bogshoppen</b>@if (ITMartinHjem.Domain.JulRules.DaysToEve(ITMartinHjem.Domain.Dk.Today) is { } d && d > 0) { <span> · @d @(d == 1 ? "dag" : "dage") til juleaften</span> }@if (ITVarerToday() is { } o) { <span class="bs-jul-strip-offer"> · Dagens tilbud: <b>@o.Text</b></span> }</p>
+    }
+    else
+    {
     <section class="bs-jul-banner" aria-label="Jul hos Bogshoppen">
         @if (_nisse) { <img class="bs-jul-nisse" src="/jul/nisse.jpg" alt="Nisser hos Bogshoppen" width="120" height="120" /> }
         else { <Nisser Class="bs-jul-nisser" Id="bs" /> }
@@ -31,9 +38,12 @@
             </div>
         </div>
     </section>
+    }
 }
 
 @code {
+    /// <summary>The thin line instead of the banner (the shop pages).</summary>
+    [Parameter] public bool Compact { get; set; }
     private static ITMartinVarer.Contracts.JulCalendar.DayOffer? ITVarerToday() => ITMartinVarer.Contracts.JulCalendar.Today(ITMartinHjem.Domain.Dk.Today);
     private bool _nisse;
     protected override void OnInitialized() => _nisse = Env.WebRootFileProvider.GetFileInfo("jul/nisse.jpg").Exists;
