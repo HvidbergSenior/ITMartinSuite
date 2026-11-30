@@ -241,6 +241,9 @@ public static partial class Gold
     public static int Rank(string note) => note.StartsWith("💠") ? 0 : note.StartsWith("🏆") ? 1 : note.StartsWith("🥈") ? 2 : note.StartsWith("🥉") ? 3 : note.StartsWith("💎") ? 4 : 5;
     /// <summary>The highest Rank a mark buyers see can have (Måske is ours).</summary>
     public const int LastShownRank = 4;
+    /// <summary>Lager's "interessante" list goes only this far (user 2026-11-30, "INTERESSANTE PÅ LAGER IS WRONG" -> "Only 100 kr+ and
+    /// Guld-list"): Super diamant, Guld, Sølv, Bronze - no Platin (50-99 kr) and no Discogs demand on its own.</summary>
+    public const int InterestingUpTo = 3;
     /// <summary>The kinds of "interesting", in order, for buttons: Guld, Sølv, Bronze, Platin, Måske (user 2026-10-12, Platin 2026-11-02).</summary>
     public static readonly string[] InterestingKinds = ["💠 Super diamant", "🏆 Guld", "🥈 Sølv", "🥉 Bronze", "💎 Platin", "🔎 Måske"];
 
@@ -270,10 +273,22 @@ public static partial class Gold
     private static bool TitleIn(string listing, string title)
     {
         var want = ListingParse.Words(title);
-        if (want.Count == 0 || (want.Count == 1 && want[0].Length < 6)) return false;
+        // Words that say nothing about WHICH record or film it is (2026-11-30: Kasper Winding "The Collection" and John Denver "The
+        // Complete Collection" were Guld from a Pink Floyd "Complete Studio Recordings Collection" box at 1793 kr) - they must
+        // match, but they are not enough on their own.
+        var telling = want.Where(w => !GeneralWords.Contains(w)).ToList();
+        if (telling.Count == 0 || (telling.Count == 1 && telling[0].Length < 6)) return false;
         var have = ListingParse.Words(listing).ToHashSet();
         return want.All(have.Contains);
     }
+
+    private static readonly HashSet<string> GeneralWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "the", "a", "an", "of", "and", "og", "de", "det", "den", "collection", "complete", "collected", "greatest", "hits", "best",
+        "very", "essential", "ultimate", "definitive", "anthology", "edition", "limited", "deluxe", "box", "set", "boks", "vol",
+        "volume", "the", "music", "songs", "album", "albums", "studio", "recordings", "live", "gold", "platinum", "classics",
+        "season", "series", "sæson", "serie", "hele", "første", "anden", "tredje", "movie", "movies", "film", "samling", "bedste",
+    };
 
     [GeneratedRegex(@"(?:\bnr\.?|\bno\.?|#)\s*(\d{1,4})\b", RegexOptions.IgnoreCase)]
     private static partial Regex NumberRx();

@@ -425,3 +425,16 @@ public class BoxMergeTests
         others.Single().Box!.Code.Should().Be("K0002");
     }
 }
+
+// 2026-11-30: "The Collection" (Kasper Winding) was Guld from a Pink Floyd "Complete Studio Recordings Collection" box.
+public class GeneralTitleGoldTests
+{
+    [Test]
+    public void A_general_title_like_The_Collection_is_not_a_gold_match()
+    {
+        var box = new GoldEntry { Category = "CD", Kind = Kinds.Cd, Name = "Pink Floyd - Discovery BOX SET - The Complete Studio Recordings Collection", Kr = 1793 };
+        Gold.Match([box], Kinds.Cd, "The Collection", "", "", null).Should().BeNull();
+        Gold.Match([box], Kinds.Cd, "The Complete Collection", "", "", null).Should().BeNull();
+        Gold.Match([box], Kinds.Cd, "Discovery", "", "", null).Should().NotBeNull("a telling word still matches");
+    }
+}
