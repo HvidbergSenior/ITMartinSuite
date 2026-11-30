@@ -752,10 +752,16 @@
         <div class="bs-packs-line" role="note">
             @foreach (var p in packs)
             {
-                <p><b>@p.Count for @p.Kr kr.</b> Tryk <b>Læg i pakke</b> på de @p.Count, du vil have.</p>
+                @* Which things the pack is for (2026-11-30 "need to understand the prices": the comics shop showed 25/5/10 for 100 without saying what). *@
+                <p><b>@PackGroup(p): @p.Count for @p.Kr kr</b> <span class="bs-packs-piece">(@(p.Kr / p.Count) kr stk.)</span></p>
             }
+            <p class="bs-packs-how">Tryk <b>Læg i pakke</b> på dem, du vil have. Hver ting viser, hvilken pakke den hører til.</p>
         </div>
     };
+
+    /// <summary>The pack's own name ("Anders And og Basserne", "Blade") - the deal with the same kinds.</summary>
+    private static string PackGroup(ShopPack p) =>
+        ShopDeals.Active.FirstOrDefault(d => p.Kinds is not null && d.Kinds.SequenceEqual(p.Kinds))?.Group ?? p.Name;
 
     // ── Din pakke (2026-11-28, "they should be able to click and add to the packages") ──
     private List<PackPick> _picks = [];
@@ -988,7 +994,12 @@
                 }
                 @if (i.ForShow) { <p class="bs-forshow">Kun til visning</p> }
                 else if (i.Assess) { <p class="bs-shop-noprice bs-assess">@ShopDeals.AssessText</p> }
-                else if (!Prices.On) { }   @* said once in the pack line, not on every card (2026-11-30) *@
+                else if (ShopDeals.Named(i.Deal) is { EveryPrice: true } packDeal)
+                {
+                    @* Every card says its pack and the piece price (2026-11-30, "need to understand the prices"). *@
+                    <p class="bs-card-pack"><b>@packDeal.Group</b> · @packDeal.Steps[0].Count for @packDeal.Steps[0].Kr kr <span>(@packDeal.PieceKr kr stk.)</span></p>
+                }
+                else if (!Prices.On) { }
                 else if (ShopDeals.Named(i.Deal) is { } deal)
                 {
                     @if (deal.Steps is [{ Count: 1 } one]) { <p class="bs-shop-price"><b>@one.Kr kr</b></p> }
