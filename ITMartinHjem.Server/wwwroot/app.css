@@ -1356,3 +1356,8 @@ body:has(.k-jul) .hj-nav a{color:#fff}
   .bs-only-one b{font-size:1.15rem}
   .bs-jul-strip-offer{display:block}
 }
+/* Pack line as small tags (2026-11-30: "too much text"). */
+.bs-packs-tags{display:flex;flex-wrap:wrap;gap:6px}
+.bs-pack-tag{display:inline-block;padding:4px 10px;border-radius:999px;background:var(--k-accent);color:var(--k-accent-text);font-weight:800;font-size:.88rem}
+.bs-pack-tag.is-today{background:#1f6b3a;color:#fff}
+.bs-packs-line .bs-packs-how{margin:6px 0 0 !important;font-size:.95rem}
