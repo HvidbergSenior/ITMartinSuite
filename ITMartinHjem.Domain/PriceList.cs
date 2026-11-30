@@ -62,8 +62,8 @@ public static class PriceList
     /// <summary>"Jeg kan også" under the three (user 2026-11-30: "hjemmeside og gamle pcere should be extra like And I can also").</summary>
     public static readonly IReadOnlyList<Offer> Also =
     [
-        new("Hjemmesider", "", "", "", "/din-hjemmeside"),
-        new("Nyt liv til gamle pc'er", "", "", "", "/gamle-pcer"),
+        new("Hjemmesider", "Din egen side – med dine billeder og ord.", "", "", "/din-hjemmeside"),
+        new("Nyt liv til gamle pc'er", "Gør den gamle pc hurtig igen.", "", "", "/gamle-pcer"),
     ];
 
     public static readonly IReadOnlyList<Offer> Offers =

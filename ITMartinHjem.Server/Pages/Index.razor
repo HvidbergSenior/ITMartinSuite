@@ -58,7 +58,10 @@
             </a>
         }
     </div>
-    <p class="hj-also">Jeg kan også: @foreach (var (a, n) in PriceList.Also.Select((a, n) => (a, n))) { @(n > 0 ? " · " : "")<a href="@a.Href">@a.Title</a> }</p>
+    @* "Jeg kan også" as small boxes (2026-11-30). *@
+    <div class="hj-also"><span class="hj-also-label">Jeg kan også</span>
+        @foreach (var a in PriceList.Also) { <a class="hj-also-box" href="@a.Href"><b>@a.Title</b><span>@a.Text</span></a> }
+    </div>
     </details>
 
     @* Undervisning (user 2026-11-12: "i also make undervisning like AI --- show LOF and my 5 steps"): the LOF course and its

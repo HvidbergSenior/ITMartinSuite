@@ -115,8 +115,9 @@ public sealed record ShopMine(List<int> ItemIds);
 /// <summary>Sort orders for the marketplace.</summary>
 public static class ShopSorts
 {
-    public const string Newest = "nyeste", Cheapest = "billigst", Dearest = "dyrest", Title = "titel";
-    public static readonly string[] All = [Newest, Cheapest, Dearest, Title];
+    // Title = name order (author/artist first, the old "A-Å"); ByTitle = the title alone (user 2026-11-30: "order ... on title and or author").
+    public const string Newest = "nyeste", Cheapest = "billigst", Dearest = "dyrest", Title = "titel", ByTitle = "titlen";
+    public static readonly string[] All = [Newest, Cheapest, Dearest, Title, ByTitle];
 }
 
 /// <summary>One step of a deal: Count things for Kr kr in all.</summary>

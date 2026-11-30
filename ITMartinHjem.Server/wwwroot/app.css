@@ -1327,3 +1327,8 @@ body:has(.k-jul) .hj-nav a{color:#fff}
 .bs-series-add{margin:0 12px 12px}
 .bs-genre-packs-all{margin:0 0 10px}
 .bs-genre-packs-deal{font-weight:700;font-size:.88rem;margin-right:4px;min-width:150px}
+.hj-also{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px;margin:14px 0 0}
+.hj-also-label{flex-basis:100%;font-weight:800}
+.hj-also-box{flex:1 1 200px;max-width:320px;display:flex;flex-direction:column;gap:2px;padding:10px 14px;border:2px solid var(--k-text);border-radius:12px;background:var(--k-card);color:var(--k-text);text-decoration:none}
+.hj-also-box:hover{background:var(--k-accent-soft)}
+.hj-also-box span{font-size:.9rem;opacity:.85}

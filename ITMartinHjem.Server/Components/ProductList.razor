@@ -532,7 +532,7 @@
         : packs?.Where(p => p.Kinds is null || p.Kinds.Any(k => Family.Types.SelectMany(ProductTypes.KindsOf).Contains(k))).ToList();
 
     private static readonly (string Key, string Name)[] SortNames =
-        [(ShopSorts.Title, "A–Å"), (ShopSorts.Cheapest, "Billigst"), (ShopSorts.Dearest, "Dyrest"), (ShopSorts.Newest, "Nyeste")];
+        [(ShopSorts.Title, "Forfatter/kunstner A–Å"), (ShopSorts.ByTitle, "Titel A–Å"), (ShopSorts.Cheapest, "Billigst"), (ShopSorts.Dearest, "Dyrest"), (ShopSorts.Newest, "Nyeste")];
 
     /// <summary>?sort=billigst (a link can be shared); A-Å when missing.</summary>
     [SupplyParameterFromQuery(Name = "sort")] public string? SortParam { get; set; }
@@ -610,6 +610,8 @@
             // its card starts with (the first part of its line), in Danish order like Lager (NameOrder).
             if (_sort == ShopSorts.Title)
                 rows = rows.OrderBy(r => r.Item1?.Name ?? r.Item2!.Line.Split(" · ")[0], DanishOrder).ToList();
+            else if (_sort == ShopSorts.ByTitle)
+                rows = rows.OrderBy(r => r.Item1?.Name ?? r.Item2!.Title, DanishOrder).ToList();
             return rows;
         }
     }

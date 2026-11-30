@@ -348,6 +348,8 @@ public sealed class ItemRepository(IDbContextFactory<LagerDb> dbf) : IItemReposi
         return await ForSale(db).ToListAsync(ct);
     }
 
+    private static readonly StringComparer DanishTitles = StringComparer.Create(System.Globalization.CultureInfo.GetCultureInfo("da-DK"), System.Globalization.CompareOptions.IgnoreCase);
+
     public async Task<(List<Item> Page, int Total)> ListedAsync(IReadOnlyCollection<string>? kinds, string? usage, string text, string sort, int skip, int take, CancellationToken ct,
         string? band = null, IReadOnlyCollection<string>? categories = null, string? language = null, string? genre = null)
     {
@@ -365,6 +367,9 @@ public sealed class ItemRepository(IDbContextFactory<LagerDb> dbf) : IItemReposi
         // A-Å is Danish name order (NameOrder) - SQLite cannot do it, so in memory: the things for sale are about a thousand rows.
         if (sort == ShopSorts.Title)
             return ((await q.ToListAsync(ct)).Order(NameOrder.Instance).Skip(skip).Take(take).ToList(), total);
+        // The title alone, Danish order (2026-11-30).
+        if (sort == ShopSorts.ByTitle)
+            return ((await q.ToListAsync(ct)).OrderBy(i => i.Title.Trim(), DanishTitles).ThenBy(i => NameOrder.NumberOf(i)).Skip(skip).Take(take).ToList(), total);
         // The price a buyer sees: a person's price, else the suggested shop price; things without one last.
         q = sort switch
         {
