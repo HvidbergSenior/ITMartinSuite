@@ -437,4 +437,13 @@ public class GeneralTitleGoldTests
         Gold.Match([box], Kinds.Cd, "The Complete Collection", "", "", null).Should().BeNull();
         Gold.Match([box], Kinds.Cd, "Discovery", "", "", null).Should().NotBeNull("a telling word still matches");
     }
+
+    [Test]
+    public void A_saerudgave_is_never_the_valuable_original()
+    {
+        var nr1 = new GoldEntry { Category = "Anders And & Co.", Kind = Kinds.AndersAnd, Number = "1", Year = 1949, Name = "Anders And & Co. Nr.1 1949", Kr = 25000 };
+        Gold.Match([nr1], Kinds.AndersAnd, "Anders And & Co.", "Anders And & Co.", "1", 1949, "Genoptryk af nr. 1 fra 1949").Should().BeNull();
+        Gold.Match([nr1], Kinds.AndersAnd, "Anders And & Co. – Særudgave", "Anders And & Co.", "1", 1949).Should().BeNull();
+        Gold.Match([nr1], Kinds.AndersAnd, "Anders And & Co.", "Anders And & Co.", "1", 1949).Should().NotBeNull();
+    }
 }

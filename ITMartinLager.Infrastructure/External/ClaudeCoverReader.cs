@@ -110,6 +110,9 @@ public sealed class ClaudeCoverReader(IConfiguration cfg, IDbContextFactory<Lage
             (eller særudgavens navn, fx "Anders And Ekstra", "Påske-ekstra", "Sommerlæsning"). Teksterne på forsiden - nederst og i
             venstre side, fx "Dusørjagten – sidste nyt", "Ønskeseddel-konkurrencen", "96 sider" - er kun TILLÆG: skriv dem i note,
             ALDRIG i title. confidence handler om nummer og år: kan de ikke læses sikkert, så confidence højst 0.4.
+            Står der "SÆRUDGAVE" i øverste venstre hjørne, er det en særudgave - ALDRIG det originale blad: title = "Anders And &
+            Co. – Særudgave". Et nummer og år fra en tekst som "Udvalgte historier fra Anders And & Co. nr. 1 – 1949" er IKKE bladets
+            eget: skriv det kun i note.
           * "Jumbobog": KUN når der står "Jumbobog" på den. Nummer fra ryggen/forsiden.
           * "Superhelteblad": superheltehæfter - Marvel og DC (X-Men, Spider-Man, Batman, Superman ...), også de danske
             udgaver (Fantastic Four, Superman-bladet). Nummer fra forsiden.

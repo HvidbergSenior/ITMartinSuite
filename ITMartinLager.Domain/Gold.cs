@@ -251,6 +251,9 @@ public static partial class Gold
     /// issue: number when the entry has one, year when the entry has one.</summary>
     public static GoldEntry? Match(IReadOnlyList<GoldEntry> list, string kind, string title, string series, string number, int? year, string own = "")
     {
+        // A reprint is never the valuable original (user 2026-11-30: "SÆRUDGAVE IS IN THE TOP LEFT CORNER. IT WILL NEVER BE THERE IF
+        // SPECIAL" - an "Anders And nr. 1 1949" was a Særudgave with stories from nr. 1, priced 25000 kr from the original).
+        if (IsReprint($"{title} {own}")) return null;
         list = list.Where(e => !FixedPrice.SpecialVersion(e.Name, own == "" ? title : own)).ToList();
         var words = ListingParse.Words($"{title} {series}");
         var num = number.Trim().TrimStart('0');
@@ -268,6 +271,14 @@ public static partial class Gold
                       && (e.Year is not null || kind != Kinds.AndersAnd)))
             .MaxBy(e => e.Kr);
     }
+
+    /// <summary>Særudgave, genoptryk, faksimile, "udvalgte historier fra" - the thing is a later reprint, not the original issue.</summary>
+    public static bool IsReprint(string text)
+    {
+        var t = (text ?? "").ToLowerInvariant();
+        return ReprintWords.Any(t.Contains);
+    }
+    private static readonly string[] ReprintWords = ["særudgave", "genoptryk", "faksimile", "facsimile", "reprint", "udvalgte historier fra", "jubilæumsudgave"];
 
     // Every word of the item's title is in the listing's title. One short word ("Mort", "Heat") is too little to be sure.
     private static bool TitleIn(string listing, string title)
