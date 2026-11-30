@@ -1,76 +1,86 @@
 @page "/handelsbetingelser"
-@inject ShopUseCases Shop
 
-@* The terms for Køb nu on bogshoppen.dk (2026-10-15). Seller details come from Hjem__Shop* in magic.env - Køb nu is
-   hidden until company and CVR are set. Plain Danish consumer rules for online sales of used goods. *@
+@* The terms for bogshoppen.dk, rewritten 2026-11-30 for "only packages" (user: seller ITMartin CVR 46253442; pickup at Martin's, at
+   flea markets or an agreed meeting place; payment cash at the handover or bank transfer - no MobilePay (user: "so no mobilepay"); an order is held 7 days; player loan 50 kr). An order on the
+   site is a non-binding reservation - the purchase is made when the customer has seen the things and pays. Old Køb nu/Stripe text gone. *@
 <PageTitle>Handelsbetingelser · Bogshoppen</PageTitle>
 
 <header class="bs-head bs-head-varer bs-head-me">
     <BogshoppenPhoto />
     <span class="bs-tag">Når du køber</span>
     <h1>Handelsbetingelser</h1>
-    <p>Det gælder, når du køber en vare med Køb nu på bogshoppen.dk.</p>
+    <p>Sådan foregår det, når du bestiller en pakke på bogshoppen.dk.</p>
 </header>
 
 <section class="k-card bs-card">
     <h2>Hvem sælger</h2>
     <div>
-        @if (Shop.Seller.Complete)
-        {
-            <p><b>@Shop.Seller.Company</b>, CVR @Shop.Seller.Cvr@(Shop.Seller.Address != "" ? ", " + Shop.Seller.Address : "").</p>
-            <p>Bogshoppen er butikkens navn. Mail: @Shop.Seller.Email · Telefon: @Shop.Seller.Phone</p>
-        }
-        else
-        {
-            <p>Køb nu er ikke åbnet endnu. Skriv til @Shop.Seller.Email, hvis du vil købe noget.</p>
-        }
+        <p><b>ITMartin</b> v/ Martin Hvidberg, CVR 46253442, Aarhus N. Bogshoppen er butikkens navn.</p>
+        <p>Mail: <a href="mailto:ITMartin@Mensa.dk">ITMartin@Mensa.dk</a> · Telefon: <a href="tel:+4531194730">31 19 47 30</a></p>
+        <p>ITMartin er ikke momsregistreret. Der er ingen moms – prisen er det, du betaler.</p>
     </div>
 </section>
 
 <section class="k-card bs-card">
-    <h2>Varer og priser</h2>
+    <h2>Pakker og priser</h2>
     <div>
-        <p>Næsten alt er brugt. Standen står ved hver vare (Som ny, Meget god, God, Slidt, Defekt). Priserne er i danske kroner.</p>
-        <p>Fragt står på betalingssiden, før du betaler. Du kan også vælge at hente varen.</p>
+        <p>Alt sælges i pakker til 100 kr – fx 10 film, 10 cd'er, 3 bøger eller 4 tv-sæsoner. Hver vare viser, hvilken pakke den hører til.</p>
+        <p>Næsten alt er brugt. Standen står ved varen. Et billede kan vise flere ting – du får kun den ene, der står under billedet.</p>
+        <p>Titlerne er læst fra billederne. Er en titel læst forkert, finder vi en løsning sammen, når du ser varen.</p>
+        <p>I december er der et dagens tilbud. Tilbuddet gælder den dag, du sender din bestilling.</p>
+    </div>
+</section>
+
+<section class="k-card bs-card">
+    <h2>Sådan bestiller du</h2>
+    <div>
+        <p>Læg varerne i din pakke, log ind med dit kundenummer (8 cifre) og tryk <b>Send pakken til os</b>.</p>
+        <p>Din bestilling er en <b>reservation</b> – den binder dig ikke. Vi holder varerne til dig i 7 dage og skriver til dig, så vi kan aftale, hvor og hvornår du får dem.</p>
+        <p>Har vi ikke hørt fra dig inden for 7 dage, kommer varerne tilbage i butikken.</p>
+    </div>
+</section>
+
+<section class="k-card bs-card">
+    <h2>Sådan får du pakken</h2>
+    <div>
+        <p>Du henter den hos os, på et loppemarked, hvor vi står – eller på et mødested, vi aftaler sammen.</p>
+        <p>Vi sender ikke pakker med posten.</p>
     </div>
 </section>
 
 <section class="k-card bs-card">
     <h2>Betaling</h2>
     <div>
-        <p>Du betaler med kort eller MobilePay på Stripes sikre betalingsside. Vi ser aldrig dit kortnummer. Pengene trækkes, når du betaler, og du får en kvittering på mail.</p>
-        <p>Varen er holdt til dig i 30 minutter, mens du betaler. Betaler du ikke, er den til salg igen.</p>
-    </div>
-</section>
-
-<section class="k-card bs-card">
-    <h2>14 dages fortrydelsesret</h2>
-    <div>
-        <p>Du kan fortryde købet i 14 dage fra den dag, du har fået varen. Skriv til os inden da, og send eller aflever varen inden for 14 dage efter.</p>
-        <p>Du betaler selv for at sende den retur. Vi betaler hele købsprisen tilbage – også den almindelige fragt – senest 14 dage efter, at du har skrevet, og når vi har fået varen igen.</p>
-        <p>Varen skal komme tilbage i samme stand, som da du fik den.</p>
+        <p>Du betaler kontant, når du får pakken. Du kan også overføre pengene til vores bankkonto – kontonummeret står i mailen fra os.</p>
+        <p>Købet sker, når du har set varerne og betalt. Er noget ikke, som du troede, så lad være med at tage det – eller vælg noget andet i stedet.</p>
     </div>
 </section>
 
 <section class="k-card bs-card">
     <h2>Reklamation</h2>
     <div>
-        <p>Du har 2 års reklamationsret efter købeloven. Brugte varer bedømmes efter den stand, vi har beskrevet. Er der en fejl, vi ikke har nævnt, så skriv til os – så finder vi en løsning.</p>
+        <p>Du har 2 års reklamationsret efter købeloven. Brugte varer bedømmes efter den stand, de var i, da du fik dem. Er der en fejl, du ikke kunne se, så skriv til os – så finder vi en løsning.</p>
+    </div>
+</section>
+
+<section class="k-card bs-card">
+    <h2>Lån af afspiller</h2>
+    <div>
+        <p>Du kan låne en DVD- eller Blu-ray-afspiller for 50 kr pr. lån. Vi aftaler, hvornår du afleverer den igen.</p>
     </div>
 </section>
 
 <section class="k-card bs-card">
     <h2>Dine oplysninger</h2>
     <div>
-        <p>Vi bruger dit navn, din mail, telefon og adresse til at sende eller udlevere varen og til regnskabet. Vi sender ikke nyhedsbreve og deler ikke dine oplysninger med andre end Stripe (betalingen) og fragtfirmaet.</p>
+        <p>Vi bruger dit kundenummer, dit navn og din mail eller dit telefonnummer til at aftale og udlevere pakken – og til regnskabet. Vi sender ikke nyhedsbreve og deler ikke dine oplysninger med andre. Læs mere i <a href="/vilkaar">Vilkår &amp; privatliv</a>.</p>
     </div>
 </section>
 
 <section class="k-card bs-card">
     <h2>Klage</h2>
     <div>
-        <p>Skriv til os først. Kan vi ikke blive enige, kan du klage til Nævnenes Hus (naevneneshus.dk) eller via EU's klageportal (ec.europa.eu/odr).</p>
+        <p>Skriv til os først. Kan vi ikke blive enige, kan du klage til Nævnenes Hus (<a href="https://naevneneshus.dk" target="_blank" rel="noopener">naevneneshus.dk</a>).</p>
+        <p class="k-help">Senest opdateret: 30. november 2026.</p>
     </div>
 </section>
-
-<p class="k-center"><a class="k-btn k-btn-sm" href="/varer">Til varerne</a></p>
