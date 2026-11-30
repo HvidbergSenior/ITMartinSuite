@@ -17,7 +17,7 @@
             {
                 <p class="bs-jul-today"><span>Julekalender – @ITMartinHjem.Domain.Dk.Today.Day. december</span> <b>@offer.Text</b></p>
             }
-            <p>Mangler du en julegave? Giv en pakke: <b>3 bøger</b>, <b>10 film</b> eller <b>10 cd'er</b> – for <b>100 kr</b>. Vælg selv, eller tryk på et færdigt forslag i butikken.</p>
+            <p>Mangler du en julegave? Giv en pakke: <b>3 bøger</b>, <b>10 film</b>, <b>10 cd'er</b> eller <b>5 spil</b> – for <b>100 kr</b>. Vælg selv, eller tryk på et færdigt forslag i butikken.</p>
             @if (ITMartinHjem.Domain.JulRules.DaysToEve(ITMartinHjem.Domain.Dk.Today) is { } days and > 0)
             {
                 <p class="bs-jul-days">@days @(days == 1 ? "dag" : "dage") til juleaften</p>
@@ -27,6 +27,7 @@
                 <a class="k-btn" href="/film">Film</a>
                 <a class="k-btn" href="/musik">Musik</a>
                 <a class="k-btn" href="/tegneserier">Tegneserier</a>
+                <a class="k-btn" href="/spil">Spil</a>
             </div>
         </div>
     </section>
