@@ -1317,3 +1317,5 @@ body:has(.k-jul) .hj-nav a{color:#fff}
 .hj-also{margin:12px 0 0;font-size:1.05rem}
 .hj-also a{font-weight:700}
 .bs-only-one-note{display:block;font-size:.85rem;font-weight:400;margin-top:4px;opacity:.85}
+/* "Læg i pakke" in one line across the cards (2026-11-30): every title takes exactly two lines. */
+.bs-shop-card .bs-shop-body h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em;line-height:1.3}
