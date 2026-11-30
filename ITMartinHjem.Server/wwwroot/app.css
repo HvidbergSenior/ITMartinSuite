@@ -1361,3 +1361,7 @@ body:has(.k-jul) .hj-nav a{color:#fff}
 .bs-pack-tag{display:inline-block;padding:4px 10px;border-radius:999px;background:var(--k-accent);color:var(--k-accent-text);font-weight:800;font-size:.88rem}
 .bs-pack-tag.is-today{background:#1f6b3a;color:#fff}
 .bs-packs-line .bs-packs-how{margin:6px 0 0 !important;font-size:.95rem}
+.bs-packs-line>summary{cursor:pointer;list-style:none}
+.bs-packs-line>summary::-webkit-details-marker{display:none}
+.bs-packs-line>summary::after{content:"BE";margin-left:auto;align-self:center;font-weight:800}
+.bs-packs-line[open]>summary::after{content:"B4"}

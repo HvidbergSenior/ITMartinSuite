@@ -815,8 +815,9 @@
         @* One plain line per pack (2026-11-30, "too complex"): what it is and what to do. *@
         @* Short (user 2026-11-30: "the bøger: 3 for 100 and similar. Too much text"): the packs as small tags in one row and ONE
            short line - the rest (moms, wrong titles, how it works) is in the terms. *@
-        <div class="bs-packs-line" role="note">
-            <div class="bs-packs-tags">
+        @* Show/hide with memory (user 2026-11-30: "maybe show/hide box"); the price tags are the heading, so they show when closed too. *@
+        <details class="bs-packs-line" open data-remember="bs-pakker">
+            <summary class="bs-packs-tags">
                 @foreach (var p in packs)
                 {
                     @if (PackDeal(p) is { } pd && JulCalendar.OnOffer(pd, Today))
@@ -828,9 +829,9 @@
                         <span class="bs-pack-tag">@PackGroup(p) @p.Count for @p.Kr kr</span>
                     }
                 }
-            </div>
-            <p class="bs-packs-how">Du får kun <b>én</b> pr. billede. <a href="/handelsbetingelser">Sådan virker det</a></p>
-        </div>
+            </summary>
+            <p class="bs-packs-how">Tryk <b>Læg i pakke</b> på det, du vil have. Du får kun <b>én</b> pr. billede. <a href="/handelsbetingelser">Sådan virker det</a></p>
+        </details>
     };
 
     // Julekalenderen (2026-11-30): today's count and piece price for a pack.
