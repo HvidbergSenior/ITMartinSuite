@@ -143,10 +143,15 @@
         @if (Family is not null && _query == "" && _overview is not null && VisibleSubs.Count > 1)
         {
             <div class="bs-filter bs-tabs" role="group" aria-label="Underkategorier">
-                <button class="k-btn @(_sub is null ? "is-on" : "")" aria-pressed="@(_sub is null)" @onclick="() => Choose(null)">Alle (@Count(Family))</button>
+                <button class="k-btn @(_sub is null && !_seasons ? "is-on" : "")" aria-pressed="@(_sub is null && !_seasons)" @onclick="() => Choose(null)">Alle (@Count(Family))</button>
                 @foreach (var (sub, n) in VisibleSubs)
                 {
-                    <button class="k-btn @(_sub == sub ? "is-on" : "")" aria-pressed="@(_sub == sub)" @onclick="() => Choose(sub)">@sub.Name (@n)</button>
+                    <button class="k-btn @(_sub == sub && !_seasons ? "is-on" : "")" aria-pressed="@(_sub == sub && !_seasons)" @onclick="() => Choose(sub)">@sub.Name (@n)</button>
+                }
+                @* TV series on their own (user 2026-11-30: "i need Blu-ray, DVD and series as well to pick"). *@
+                @if (Family == ShopFamilies.Film)
+                {
+                    <button class="k-btn @(_seasons ? "is-on" : "")" aria-pressed="@_seasons" @onclick="ChooseSeasons">Serier</button>
                 }
             </div>
         }
@@ -521,7 +526,7 @@
     private List<ShopItem> Pictures(ShopFamily f) => (_overview?.Shelves ?? []).Where(s => f.Types.Contains(s.Type))
         .SelectMany(s => s.Items).Where(i => i.HasPhoto).OrderByDescending(i => i.BuyNowKr ?? i.ExpectKr ?? 0).Take(3).ToList();
 
-    private string Heading => _batch is not null ? $"{_batch} ({_market?.Total})" : _query != "" ? $"Søgning: {_query} ({_market?.Total})"
+    private string Heading => _seasons && _batch is null && _query == "" ? $"Serier ({_market?.Total})" : _batch is not null ? $"{_batch} ({_market?.Total})" : _query != "" ? $"Søgning: {_query} ({_market?.Total})"
         : _genre is not null ? $"{(_sub is not null ? _sub.Name + " · " : "")}{_genre} ({_market?.Total})"
         : _sub is not null ? $"{_sub.Name} ({_market?.Total})" : $"Alt i {Family?.Name} ({_market?.Total})";
 
@@ -663,9 +668,16 @@
         await Load(reset: true);
     }
 
+    private bool _seasons;
+    private async Task ChooseSeasons()
+    {
+        (_seasons, _sub, _query, _text, _batch, _genre) = (true, null, "", "", null, null);
+        await Load(reset: true);
+    }
+
     private async Task Choose(ShopSub? sub)
     {
-        (_sub, _query, _text, _batch) = (sub, "", "", null);
+        (_seasons, _sub, _query, _text, _batch) = (false, sub, "", "", null);
         await Address(Here());
         await Load(reset: true);
     }
@@ -723,13 +735,14 @@
         // A-Z (user 2026-10-31: "all products need to have alphateci order"); only the shop's categories, or the subcategory's.
         var rare = Family == ShopFamilies.Rare;
         IReadOnlyCollection<string>? cats = Family is null || rare ? null : _sub?.Category is { } c ? [c] : Family.Types;
-        var (market, error) = await Shop.MarketAsync(rare ? ShopDeals.RareName : null, _sub?.Kind, null, _batch is not null ? BatchWords(_batch) : _query, _sort, _page,
+        var (market, error) = await Shop.MarketAsync(rare ? ShopDeals.RareName : _seasons ? ShopDeals.SeasonPack.Name : null, _sub?.Kind, null, _batch is not null ? BatchWords(_batch) : _query, _sort, _page,
             price: cats is null && !rare ? ShopDeals.WithPrice : null, language: _sub?.Language, categories: cats, genre: _genre);
         _loading = false;
         _error = error;
         if (market is null) return;
         if (reset) _items.Clear();
-        _items.AddRange(market.Items);
+        // A series shows only its own things (2026-11-30: "24" also found "Brødrene Mortensens jul – Afsnit 13 til 24").
+        _items.AddRange(_batch is { } series ? market.Items.Where(i => InSeries(i, series)) : market.Items);
         _market = market;
         _verdicts = await Market.VerdictsAsync(_items.Select(i => i.Id).ToList());
     }
