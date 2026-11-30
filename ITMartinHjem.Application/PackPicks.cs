@@ -10,12 +10,14 @@ public sealed record PackPick(int Id, string Line, string Deal, int Count = 1);
 /// <summary>One package being filled: its deal, the things picked, and how far it is.</summary>
 public sealed record PackProgress(ShopDeal Deal, List<PackPick> Picks)
 {
-    public int Size => Deal.Steps[0].Count;
+    // Julekalenderen (2026-11-30): today's offer can put more in the pack for the same price.
+    public int Size => JulCalendar.Count(Deal, ITMartinHjem.Domain.Dk.Today);
     public int Pieces => Picks.Sum(p => Math.Max(1, p.Count));
     public int Full => Pieces / Size;
     public int Missing => Pieces % Size == 0 ? 0 : Size - Pieces % Size;
     /// <summary>Full packs at the pack price, the rest at the piece price.</summary>
-    public int Kr => Full * Deal.Steps[0].Kr + (Pieces % Size) * Deal.PieceKr;
+    public int Kr => Full * Deal.Steps[0].Kr + (Pieces % Size) * JulCalendar.PieceKr(Deal, ITMartinHjem.Domain.Dk.Today);
+    public bool OnOffer => JulCalendar.OnOffer(Deal, ITMartinHjem.Domain.Dk.Today);
 }
 
 // "Læg i pakke" (user 2026-11-28: "they should be able to click and add to the packages"): bogshoppen.dk is not a webshop
@@ -41,7 +43,7 @@ public static class PackPicks
         foreach (var p in Progress(picks))
         {
             lines.Add("");
-            lines.Add($"{p.Deal.Name} – {p.Pieces} stk. = {p.Kr} kr" + (p.Missing > 0 ? $" (mangler {p.Missing} for en hel pakke)" : ""));
+            lines.Add($"{p.Deal.Name}{(p.OnOffer ? $" – DAGENS TILBUD {p.Size} for {p.Deal.Steps[0].Kr} kr" : "")} – {p.Pieces} stk. = {p.Kr} kr" + (p.Missing > 0 ? $" (mangler {p.Missing} for en hel pakke)" : ""));
             lines.AddRange(p.Picks.Select(x => $"• {x.Line}{(x.Count > 1 ? $" × {x.Count}" : "")} (nr. {x.Id})"));
         }
         lines.Add("");

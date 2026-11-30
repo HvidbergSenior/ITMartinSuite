@@ -621,7 +621,7 @@
                     @* A series card says its offer too (2026-11-30: "24 is a series", "series is what price?"). *@
                     @if (_items.FirstOrDefault(i => BatchOf(i) == b.Name) is { } first && ShopDeals.Named(first.Deal) is { EveryPrice: true } bDeal)
                     {
-                        <span class="bs-offer-tag">@bDeal.Group · @bDeal.Steps[0].Count for @bDeal.Steps[0].Kr kr</span>
+                        <span class="bs-offer-tag @(JulCalendar.OnOffer(bDeal, Today) ? "is-today" : "")">@bDeal.Group · @OfferText(bDeal)</span>
                     }
                 </span>
                 <span class="bs-shop-body">
@@ -629,7 +629,7 @@
                     @if (Prices.On && FromKr(b.Name) is { } kr) { <span class="bs-shop-price"><b>fra @kr kr</b></span> }
 @if (_items.FirstOrDefault(i => BatchOf(i) == b.Name) is { } one && ShopDeals.Named(one.Deal) is { EveryPrice: true } d1)
                     {
-                        <span class="bs-card-pack">@b.Count stk. = @(b.Count * d1.PieceKr) kr i pakken</span>
+                        <span class="bs-card-pack">@b.Count stk. = @(b.Count * JulCalendar.PieceKr(d1, Today)) kr i pakken</span>
                     }
                                         <span class="bs-family-go">Se alle @b.Count →</span>
                 </span>
@@ -762,7 +762,14 @@
             @foreach (var p in packs)
             {
                 @* Which things the pack is for (2026-11-30 "need to understand the prices": the comics shop showed 25/5/10 for 100 without saying what). *@
-                <p><b>@PackGroup(p): @p.Count for @p.Kr kr</b> <span class="bs-packs-piece">(@(p.Kr / p.Count) kr stk.)</span></p>
+                @if (PackDeal(p) is { } pd && JulCalendar.OnOffer(pd, Today))
+                {
+                    <p class="bs-today"><span class="bs-today-tag">Dagens tilbud</span> <b>@pd.Group: @OfferText(pd)</b> <s>@p.Count for @p.Kr kr</s> <span class="bs-packs-piece">(@JulCalendar.PieceKr(pd, Today) kr stk.)</span></p>
+                }
+                else
+                {
+                    <p><b>@PackGroup(p): @p.Count for @p.Kr kr</b> <span class="bs-packs-piece">(@(p.Kr / p.Count) kr stk.)</span></p>
+                }
             }
             <p class="bs-packs-how">Tryk <b>Læg i pakke</b> på dem, du vil have. Hver ting viser, hvilken pakke den hører til.</p>
             @* Big and plain (user 2026-11-30: "in large. Something like no matter how many on the pictures it is only for ONE"). *@
@@ -770,7 +777,14 @@
         </div>
     };
 
+    // Julekalenderen (2026-11-30): today's count and piece price for a pack.
+    private static DateTime Today => ITMartinHjem.Domain.Dk.Today;
+    private static int CountToday(ShopDeal d) => JulCalendar.Count(d, Today);
+    private static string OfferText(ShopDeal d) => $"{CountToday(d)} for {d.Steps[0].Kr} kr";
+
     /// <summary>The pack's own name ("Anders And og Basserne", "Blade") - the deal with the same kinds.</summary>
+    private static ShopDeal? PackDeal(ShopPack p) =>
+        ShopDeals.Active.FirstOrDefault(d => p.Kinds is not null && d.Kinds.SequenceEqual(p.Kinds) && d.Steps[0].Count == p.Count);
     private static string PackGroup(ShopPack p) =>
         ShopDeals.Active.FirstOrDefault(d => p.Kinds is not null && d.Kinds.SequenceEqual(p.Kinds) && d.Steps[0].Count == p.Count)?.Group ?? p.Name;   // same kinds: the size tells Bøger 3 from Gode bøger 2
 
@@ -811,7 +825,7 @@
     /// <summary>The pack size when the shop has one pack (Film 10, Bøger 3, Musik 10, Spil 5) - genre packs only make sense then.</summary>
     // Two packs of the same things (Bøger 3 for 100 + Gode bøger 2 for 100) count as one shop pack: the bigger one is the suggestion.
     private int? GenrePackSize => FamilyPacks(_market?.Packs) is { Count: > 0 } ps && ps.Select(p => string.Join(",", p.Kinds ?? [])).Distinct().Count() == 1
-        && ps.Max(p => p.Count) is > 1 and var n ? n : null;
+        && ps.Max(p => p.Count) is > 1 and var n ? (PackDeal(ps.First(p => p.Count == n)) is { } gd ? CountToday(gd) : n) : null;
 
     /// <summary>The biggest genres that can fill a whole pack, at most MaxGenrePacks.</summary>
     private List<(string Genre, int Count)> GenreSuggestions(int size) =>
@@ -828,7 +842,7 @@
             var (market, _) = await Shop.MarketAsync(null, _sub?.Kind, null, "", ShopSorts.Newest, 0, categories: cats, genre: genre);
             var taken = _picks.Select(p => p.Id).ToHashSet();
             // Things with a picture first, then a little shuffle so two buyers do not get the same ten.
-            var pick = (market?.Items ?? []).Where(i => PackPicks.Pickable(i.Deal) && ShopDeals.Named(i.Deal)!.Steps[0].Count == size && !i.ForShow && i.Available > 0 && !taken.Contains(i.Id))
+            var pick = (market?.Items ?? []).Where(i => PackPicks.Pickable(i.Deal) && CountToday(ShopDeals.Named(i.Deal)!) == size && !i.ForShow && i.Available > 0 && !taken.Contains(i.Id))
                 .OrderByDescending(i => i.HasPhoto).ThenBy(_ => Random.Shared.Next()).Take(Math.Min(size, PackPicks.Max - _picks.Count)).ToList();
             foreach (var i in pick) _picks.Add(new PackPick(i.Id, i.Line, i.Deal));
             await SavePicks();
@@ -852,7 +866,7 @@
     private async Task AddPack(ShopItem i, ShopDeal deal)
     {
         _packMsg = "";
-        var size = deal.Steps[0].Count;
+        var size = CountToday(deal);
         var had = _picks.FirstOrDefault(p => p.Id == i.Id);
         var count = Math.Min((had?.Count ?? 0) + size, Math.Max(size, i.Available));
         _picks.RemoveAll(p => p.Id == i.Id);
@@ -892,7 +906,7 @@
                     var inLast = p.Pieces % p.Size == 0 ? p.Size : p.Pieces % p.Size;
                     <div class="bs-pk">
                         <div class="bs-pk-head">
-                            <b>@p.Deal.Group</b> <span class="bs-pk-deal">@p.Size for @p.Deal.Steps[0].Kr kr</span>
+                            <b>@p.Deal.Group</b> <span class="bs-pk-deal">@p.Size for @p.Deal.Steps[0].Kr kr@(p.OnOffer ? " · dagens tilbud" : "")</span>
                             <span class="bs-pk-kr">@p.Kr kr</span>
                         </div>
                         <div class="bs-pk-bar" role="progressbar" aria-valuemin="0" aria-valuemax="@p.Size" aria-valuenow="@inLast"><span style="width:@(inLast * 100 / p.Size)%"></span></div>
@@ -976,7 +990,7 @@
                 @if (i.HasPhoto) { <a class="bs-shop-zoom" href="/varer/foto/@i.Id" target="_blank" rel="noopener" title="Se billedet stort"><img src="/varer/foto/@i.Id" alt="@i.Title" loading="lazy" /></a> }
                 else { <span class="bs-shop-nopic">@Kinds.Label(i.Kind)</span> }
                 @* The offer on the picture itself (2026-11-30: "write which offer each product is part of"). *@
-                @if (ShopDeals.Named(i.Deal) is { EveryPrice: true } tagDeal) { <span class="bs-offer-tag">@tagDeal.Group · @tagDeal.Steps[0].Count for @tagDeal.Steps[0].Kr kr</span> }
+                @if (ShopDeals.Named(i.Deal) is { EveryPrice: true } tagDeal) { <span class="bs-offer-tag @(JulCalendar.OnOffer(tagDeal, Today) ? "is-today" : "")">@(JulCalendar.OnOffer(tagDeal, Today) ? "Dagens tilbud · " : "")@tagDeal.Group · @OfferText(tagDeal)</span> }
                 @* Platin/Guld/Sølv/Bronze removed from the customers' view (user 2026-11-28) - Lager and Priser still use them. *@
                 @* Only for Martin (2026-11-28, "can i rotate via bogshoppen.dk?"): straight to the item in Lager - Drej, Ret skævheden. *@
             </div>
@@ -1012,7 +1026,7 @@
                 else if (ShopDeals.Named(i.Deal) is { EveryPrice: true } packDeal)
                 {
                     @* The piece price under the button; the offer itself is the tag on the picture (2026-11-30). *@
-                    <p class="bs-card-pack">@packDeal.PieceKr kr stk. i pakken</p>
+                    <p class="bs-card-pack">@JulCalendar.PieceKr(packDeal, Today) kr stk. i pakken</p>
                 }
                 else if (!Prices.On) { }
                 else if (ShopDeals.Named(i.Deal) is { } deal)
