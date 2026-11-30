@@ -235,6 +235,8 @@
 @code {
     // ── Markedsplads (2026-11-05) ─────────────────────────────────────────────────
     [CascadingParameter(Name = "ShopCustomer")] public string Customer { get; set; } = "";
+    // Ordering a pack reads the number like Mine ønsker - the marketplace is closed, so Customer is "" even when logged in (2026-11-30).
+    [CascadingParameter(Name = "WishCustomer")] public string OrderCustomer { get; set; } = "";
     [SupplyParameterFromQuery(Name = "markedfejl")] public string? MarkedFejl { get; set; }
     private HashSet<int> _marked = [];
     private Dictionary<int, int> _myBids = [];
@@ -900,16 +902,21 @@
         try
         {
             var gone = _picks.Where(p => p.Deal == deal.Name && !p.Keep).ToList();
+            // Fill the pack up to full again (2026-11-30: "bland igen does not make 3 but only bland the two after i removed one").
+            var size = CountToday(deal);
+            var kept = _picks.Where(p => p.Deal == deal.Name && p.Keep).Sum(p => Math.Max(1, p.Count));
+            var before = kept + gone.Sum(p => Math.Max(1, p.Count));
+            var want = Math.Max(size, (before + size - 1) / size * size) - kept;
             var (first, _) = await Shop.MarketAsync(deal.Name, null, null, "", ShopSorts.Newest, 0);
-            if (first is null || gone.Count == 0) return;
+            if (first is null || want <= 0) return;
             var pages = Math.Max(1, (first.Total + Math.Max(1, first.Items.Count) - 1) / Math.Max(1, first.Items.Count));
             var page = Random.Shared.Next(pages);
             var market = page == 0 ? first : (await Shop.MarketAsync(deal.Name, null, null, "", ShopSorts.Newest, page)).Market ?? first;
             var taken = _picks.Select(p => p.Id).ToHashSet();
             var fresh = market.Items.Where(i => i.Deal == deal.Name && !i.ForShow && i.Available > 0 && !taken.Contains(i.Id))
-                .OrderByDescending(i => i.HasPhoto).ThenBy(_ => Random.Shared.Next()).Take(gone.Count).ToList();
+                .OrderByDescending(i => i.HasPhoto).ThenBy(_ => Random.Shared.Next()).Take(Math.Min(want, PackPicks.Max - (_picks.Count - gone.Count))).ToList();
             if (fresh.Count == 0) { _packMsg = "Der er ikke flere at blande med lige nu."; return; }
-            foreach (var g in gone.Take(fresh.Count)) _picks.Remove(g);
+            foreach (var g in gone) _picks.Remove(g);
             foreach (var i in fresh) _picks.Add(new PackPick(i.Id, i.Line, i.Deal));
             await SavePicks();
             _packMsg = $"{fresh.Count} nye er lagt i pakken. Tryk Behold på dem, du vil have, og Bland igen for resten.";
@@ -963,7 +970,7 @@
     {
         string key;
         try { key = await JS.InvokeAsync<string>("hjem.visitorKey"); } catch (Exception ex) when (ex is JSException or InvalidOperationException) { key = Guid.NewGuid().ToString("N"); }
-        var error = await PackOrders.SendAsync(key, Customer, _packName, _packContact, _picks);
+        var error = await PackOrders.SendAsync(key, OrderCustomer, _packName, _packContact, _picks);
         if (error is not null) { _packMsg = error; return; }
         _picks.Clear();
         await SavePicks();
@@ -996,7 +1003,7 @@
                         </div>
                         <div class="bs-pk-bar" role="progressbar" aria-valuemin="0" aria-valuemax="@p.Size" aria-valuenow="@inLast"><span style="width:@(inLast * 100 / p.Size)%"></span></div>
                         <p class="bs-pk-state">@(p.Missing > 0 ? $"{inLast} af {p.Size} – vælg {p.Missing} mere, så er pakken fuld" : p.Full == 1 ? "Pakken er fuld ✓" : $"{p.Full} fulde pakker ✓")</p>
-                        @if (p.Picks.Any(x => !x.Keep))
+                        @if (p.Picks.Any(x => !x.Keep) || p.Missing > 0)
                         {
                             <button type="button" class="k-btn k-btn-sm bs-pk-shuffle" disabled="@_filling" @onclick="() => Shuffle(p.Deal)">Bland igen@(p.Picks.Any(x => x.Keep) ? " – de beholdte bliver" : "")</button>
                         }
@@ -1018,13 +1025,16 @@
                     <div class="bs-pk-total"><span>I alt</span><b>@total kr</b></div>
                     <div class="bs-order">
                         <h4>Bestil pakken</h4>
+                        @if (OrderCustomer == "")
+                        {
                         <ol class="bs-howto">
-                            <li class="@(Customer != "" ? "is-done" : "")">Log ind med dit nummer (8 cifre) – det står i mailen fra os.</li>
+                            <li class="@(OrderCustomer != "" ? "is-done" : "")">Log ind med dit nummer (8 cifre) – det står i mailen fra os.</li>
                             <li>Tryk <b>Send pakken til os</b>.</li>
                             <li>Vi pakker den og skriver til dig om, hvordan du får den. Du betaler bagefter: kort eller MobilePay via linket i mailen – eller bankoverførsel.</li>
                         </ol>
+                        }
                         @* Only with the customer number (2026-11-30). The picks live in this browser, so they are still here after the log-in. *@
-                        @if (Customer == "")
+                        @if (OrderCustomer == "")
                         {
                             <form method="post" action="/marked/ind" class="bs-market-login">
                                 <input type="hidden" name="tilbage" value="@BackPath" />
@@ -1038,7 +1048,7 @@
                         }
                         else
                         {
-                            <p class="bs-order-who">Du bestiller som nummer <b>@ShowCode(Customer)</b></p>
+                            <p class="bs-order-who">Du bestiller som nummer <b>@ShowCode(OrderCustomer)</b></p>
                             <input class="k-input" @bind="_packContact" placeholder="Din mail eller dit telefonnummer (kan springes over)" aria-label="Mail eller telefon" />
                             <button type="button" class="k-btn k-btn-primary bs-order-send" @onclick="SendPack">Send pakken til os · @total kr</button>
                         }
