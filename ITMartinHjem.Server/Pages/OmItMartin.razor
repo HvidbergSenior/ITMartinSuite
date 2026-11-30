@@ -18,16 +18,7 @@
     </div>
 </PageHead>
 
-@* All of Martin's photos live here now - not on the other tabs (user 2026-11-23). *@
-<section class="k-card hj-page hj-sec">
-    <h2>Billeder af mig</h2>
-    <ul class="hj-me-gallery">
-        @foreach (var p in MartinPhotos.All)
-        {
-            <li><img src="@p.Src" alt="Martin Hvidberg@(p.Place.Length > 0 ? " – " + p.Place : "")" width="150" height="150" loading="lazy" />@if (p.Place.Length > 0) { <span>@p.Place</span> }</li>
-        }
-    </ul>
-</section>
+@* "Billeder af mig" REMOVED 2026-11-30 (user: "fjern billeder af mig"). MartinPhotos.All is kept in code. *@
 
 <CascadingValue Name="Plain" Value="true">
 @* Every part its own box again, like the boxes around them (user 2026-10-29: "all these should also be in the boxes over them");
@@ -37,9 +28,17 @@
 @if (_about is not null)
 {
     var (intro, parts) = Sections.Split(_about.Body);
-    @if (intro.Length > 0) { <section class="k-card hj-page">@TinyMarkdown.Render(intro)</section> }
+    @* "IT NØRD!" (the intro) and "Om Martin" in ONE box (user 2026-11-30: "IT nørd og om mig in same box"). *@
+    var omMartin = parts.FirstOrDefault(x => x.Title.Trim().Equals("Om Martin", StringComparison.OrdinalIgnoreCase));
+    @if (intro.Length > 0 || omMartin is not null)
+    {
+        <section class="k-card hj-page">
+            @if (intro.Length > 0) { @TinyMarkdown.Render(intro) }
+            @if (omMartin is not null) { <h3>@omMartin.Title</h3>@TinyMarkdown.Render(omMartin.Body) }
+        </section>
+    }
     @* "Kontakt mig" box hidden (2026-11-23) - the contact buttons are at the top. *@
-    <SectionBoxes Parts="@Relevant(parts)" FirstOpen="false" />
+    <SectionBoxes Parts="@Relevant(parts).Where(x => x != omMartin).ToList()" FirstOpen="false" />
 }
 
 @* WorkTiles ("Om mig og mit arbejde", "Mine andre sider") and the Bogshoppen box HIDDEN 2026-11-23 (user: "only relevant things"). *@

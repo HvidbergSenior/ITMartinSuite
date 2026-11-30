@@ -51,7 +51,8 @@ public static class MartinPhotos
     public static bool ShowOn(string? path)
     {
         var p = (path ?? "").Trim('/').ToLowerInvariant();
-        return p is "om-itmartin" or "per" || p.StartsWith("per/");
+        // Om mig without photos since 2026-11-30 (user: "fjern billeder af mig"); the Per pages keep the father picture.
+        return p is "per" || p.StartsWith("per/");
     }
 
     /// <summary>The Per pages always show the father picture (user 2026-10-30: "this picture should be there always (he knew my father)").</summary>
