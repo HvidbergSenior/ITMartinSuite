@@ -31,7 +31,8 @@
 @code {
     private ShopFamily _family = ShopFamilies.Boeger;
 
+    // /sjaeldne opens Bogshoppen too since 2026-11-30 (user: "REMOVE SJÆLDNE FUND FROM BOGSHOP").
     protected override void OnInitialized() =>
         // A hidden shop (kort, fantasy, strik, ting - 2026-11-19) opens Bogshoppen; old links keep working.
-        _family = ShopFamilies.BySlug(new Uri(Nav.Uri).AbsolutePath) is { } f && (ShopFamilies.Shown.Contains(f) || f == ShopFamilies.Rare) ? f : ShopFamilies.Boeger;
+        _family = ShopFamilies.BySlug(new Uri(Nav.Uri).AbsolutePath) is { } f && ShopFamilies.Shown.Contains(f) ? f : ShopFamilies.Boeger;
 }
