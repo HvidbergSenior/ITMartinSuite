@@ -845,7 +845,7 @@
     {
         string key;
         try { key = await JS.InvokeAsync<string>("hjem.visitorKey"); } catch (Exception ex) when (ex is JSException or InvalidOperationException) { key = Guid.NewGuid().ToString("N"); }
-        var error = await PackOrders.SendAsync(key, _packName, _packContact, _picks);
+        var error = await PackOrders.SendAsync(key, Customer, _packName, _packContact, _picks);
         if (error is not null) { _packMsg = error; return; }
         _picks.Clear();
         await SavePicks();
@@ -856,7 +856,7 @@
     {
         if (_picks.Count == 0 && _packMsg == "") return;
         @* Folded, with the count in the button (2026-11-30): the list was a big box above the products. *@
-        <details class="k-card bs-mypack" aria-label="Din pakke" open="@(_packMsg != "")">
+        <details class="k-card bs-mypack" aria-label="Din pakke" open="@(_packMsg != "" || !string.IsNullOrEmpty(MarkedFejl))">
             <summary><b>Din pakke</b> – @_picks.Sum(p => p.Count) valgt · @PackPicks.Progress(_picks).Sum(p => p.Kr) kr · <span class="bs-mypack-go">se og bestil</span></summary>
             @foreach (var p in PackPicks.Progress(_picks))
             {
@@ -874,13 +874,29 @@
                 <p class="bs-mypack-total">I alt: <b>@PackPicks.Progress(_picks).Sum(p => p.Kr) kr</b></p>
                 @* How to order, said plainly (2026-11-30). *@
                 <ol class="bs-howto">
-                    <li>Skriv dit navn og din mail eller dit telefonnummer.</li>
+                    <li>Log ind med dit nummer (8 cifre) – det står i mailen fra os.</li>
                     <li>Tryk <b>Send pakken til os</b>.</li>
                     <li>Vi pakker den og skriver til dig om, hvordan du får den. Du betaler bagefter: kort eller MobilePay via linket i mailen – eller bankoverførsel.</li>
                 </ol>
-                <input class="k-input" @bind="_packName" placeholder="Dit navn" aria-label="Dit navn" />
-                <input class="k-input" @bind="_packContact" placeholder="Din mail eller dit telefonnummer" aria-label="Mail eller telefon" />
-                <button type="button" class="k-btn k-btn-primary" @onclick="SendPack">Send pakken til os</button>
+                @* Only with the customer number (2026-11-30). The picks live in this browser, so they are still here after the log-in. *@
+                @if (Customer == "")
+                {
+                    <form method="post" action="/marked/ind" class="bs-market-login">
+                        <input type="hidden" name="tilbage" value="@BackPath" />
+                        <span class="bs-market-row">
+                            <input class="k-input" name="kode" inputmode="numeric" placeholder="Dit nummer (8 cifre)" aria-label="Dit nummer" required />
+                            <button class="k-btn k-btn-primary" type="submit">Log ind for at bestille</button>
+                        </span>
+                        @if (!string.IsNullOrEmpty(MarkedFejl)) { <span class="bs-market-err" role="alert">@MarkedFejl</span> }
+                        <span class="k-help">Har du ikke et nummer? <a href="/skriv-dig-op">Skriv dig op</a> – det er gratis.</span>
+                    </form>
+                }
+                else
+                {
+                    <p>Du bestiller som nummer <b>@ShowCode(Customer)</b>.</p>
+                    <input class="k-input" @bind="_packContact" placeholder="Din mail eller dit telefonnummer (kan springes over)" aria-label="Mail eller telefon" />
+                    <button type="button" class="k-btn k-btn-primary" @onclick="SendPack">Send pakken til os</button>
+                }
                 @* Start over (user 2026-11-30: "some way of clearing the packages"): two presses, so one slip does not empty it. *@
                 @if (_clearAsk) { <button type="button" class="k-btn k-btn-sm" @onclick="ClearPicks">Ja, tøm den</button> <button type="button" class="k-btn k-btn-sm k-btn-ghost" @onclick="() => _clearAsk = false">Nej</button> }
                 else { <button type="button" class="k-btn k-btn-sm k-btn-ghost" @onclick="() => _clearAsk = true">Tøm pakken</button> }

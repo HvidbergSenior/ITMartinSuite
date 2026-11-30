@@ -52,15 +52,17 @@ public static class PackPicks
 
 public sealed class PackOrderUseCases(ChatUseCases chat)
 {
-    /// <summary>Sends the package to Martin. Null when sent, else why not (in Danish, for the page).</summary>
-    public async Task<string?> SendAsync(string visitorKey, string name, string contact, IReadOnlyList<PackPick> picks)
+    /// <summary>Sends the package to Martin. Null when sent, else why not (in Danish, for the page). Only a logged-in customer
+    /// orders (user 2026-11-30: "they need to login with the 8 customernumbers ... to order") - the number says who it is in Kunder;
+    /// name and mail/phone are extra and may be left out.</summary>
+    public async Task<string?> SendAsync(string visitorKey, string customer, string name, string contact, IReadOnlyList<PackPick> picks)
     {
+        if (customer.Length != 8 || !customer.All(char.IsDigit)) return "Log ind med dit nummer (8 cifre) for at bestille.";
         var ok = picks.Where(p => PackPicks.Pickable(p.Deal)).Take(PackPicks.Max).ToList();
         if (ok.Count == 0) return "Læg mindst én ting i pakken først.";
-        if (string.IsNullOrWhiteSpace(name)) return "Skriv dit navn.";
-        if (string.IsNullOrWhiteSpace(contact)) return "Skriv din mail eller dit telefonnummer, så vi kan svare dig.";
-        await chat.VisitorWritesAsync(visitorKey, name.Trim(), PackPicks.Message(ok, contact.Trim()),
-            contact.Contains('@') ? contact.Trim() : "");
+        var who = string.IsNullOrWhiteSpace(name) ? $"Kunde {ITMartinHjem.Domain.SignUpRules.Show(customer)}" : name.Trim();
+        var reach = $"kundenummer {ITMartinHjem.Domain.SignUpRules.Show(customer)}" + (string.IsNullOrWhiteSpace(contact) ? "" : $", {contact.Trim()}");
+        await chat.VisitorWritesAsync(visitorKey, who, PackPicks.Message(ok, reach), contact.Contains('@') ? contact.Trim() : "");
         return null;
     }
 }
