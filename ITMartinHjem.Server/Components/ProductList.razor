@@ -194,13 +194,23 @@
             @if (ShowPacks) { @Packs(FamilyPacks(_market.Packs)) }
             @* Genre packs (user 2026-11-28 "suggestions of package genre", 2026-11-30 "SUGGESTIONS ON PACKAGES LIKE 10 CRIME OR 10
                FANTASY"): one press fills Din pakke with a whole pack from that genre - the buyer can swap any of them. *@
-            @if (ShowPacks && _genre is null && GenrePackSize is { } size && GenreSuggestions(size) is { Count: > 0 } suggestions)
+            @* One row per pack (2026-11-30: "færdige forslag should also be for the other categroies like 2 for books"): its genres
+               when the shop has genres, and always "N tilfældige". *@
+            @if (ShowPacks && _genre is null && SuggestionDeals is { Count: > 0 } sDeals)
             {
-                <div class="bs-genre-packs" role="group" aria-label="Forslag til pakker">
+                <div class="bs-genre-packs-all">
                     <span class="bs-genre-packs-label">Færdige forslag:</span>
-                    @foreach (var (genre, _) in suggestions)
+                    @foreach (var sd in sDeals)
                     {
-                        <button type="button" class="k-btn k-btn-sm" disabled="@_filling" @onclick="() => FillGenrePack(genre, size)">@size @genre.ToLowerInvariant()</button>
+                        var n = CountToday(sd);
+                        <div class="bs-genre-packs" role="group" aria-label="Forslag til @sd.Group">
+                            <span class="bs-genre-packs-deal">@sd.Group · @OfferText(sd)</span>
+                            @foreach (var (genre, _) in GenreSuggestions(n))
+                            {
+                                <button type="button" class="k-btn k-btn-sm" disabled="@_filling" @onclick="() => FillFrom(sd, genre)">@n @genre.ToLowerInvariant()</button>
+                            }
+                            <button type="button" class="k-btn k-btn-sm" disabled="@_filling" @onclick="() => FillFrom(sd, null)">@n tilfældige</button>
+                        </div>
                     }
                 </div>
             }
@@ -634,6 +644,11 @@
                                         <span class="bs-family-go">Se alle @b.Count →</span>
                 </span>
             </button>
+            @* The whole series in one press (user 2026-11-30: "show series like Elsebeth Egholm 1,2,3,4,5 also on dvds and series"). *@
+            @if (_items.FirstOrDefault(i => BatchOf(i) == b.Name) is { } sf && PackPicks.Pickable(sf.Deal))
+            {
+                <button type="button" class="k-btn k-btn-sm bs-series-add" disabled="@_filling" @onclick="() => AddSeries(b.Name)">Læg hele serien i pakken (@b.Count)</button>
+            }
         </li>
     };
 
@@ -832,25 +847,95 @@
         VisibleGenres.Where(x => x.Count >= size).OrderByDescending(x => x.Count).Take(MaxGenrePacks).ToList();
     private const int MaxGenrePacks = 6;
 
-    private async Task FillGenrePack(string genre, int size)
+    /// <summary>The packs of this shop that suggestions are made for, in the order of the pack line.</summary>
+    private List<ShopDeal> SuggestionDeals => (FamilyPacks(_market?.Packs) ?? []).Select(PackDeal).OfType<ShopDeal>().Distinct().ToList();
+
+    /// <summary>A whole pack of this deal into Din pakke - from a genre, or (genre null) at random from the whole pack.</summary>
+    private async Task FillFrom(ShopDeal deal, string? genre)
     {
         if (Family is null) return;
         _filling = true; _packMsg = "";
         try
         {
-            IReadOnlyCollection<string> cats = _sub?.Category is { } c ? [c] : Family.Types;
-            var (market, _) = await Shop.MarketAsync(null, _sub?.Kind, null, "", ShopSorts.Newest, 0, categories: cats, genre: genre);
+            var size = CountToday(deal);
+            ShopMarket? market;
+            if (genre is not null)
+            {
+                IReadOnlyCollection<string> cats = _sub?.Category is { } c ? [c] : Family.Types;
+                market = (await Shop.MarketAsync(null, _sub?.Kind, null, "", ShopSorts.Newest, 0, categories: cats, genre: genre)).Market;
+            }
+            else
+            {
+                var first = (await Shop.MarketAsync(deal.Name, null, null, "", ShopSorts.Newest, 0)).Market;
+                var per = Math.Max(1, first?.Items.Count ?? 1);
+                var page = first is null ? 0 : Random.Shared.Next(Math.Max(1, (first.Total + per - 1) / per));
+                market = page == 0 ? first : (await Shop.MarketAsync(deal.Name, null, null, "", ShopSorts.Newest, page)).Market ?? first;
+            }
             var taken = _picks.Select(p => p.Id).ToHashSet();
-            // Things with a picture first, then a little shuffle so two buyers do not get the same ten.
-            var pick = (market?.Items ?? []).Where(i => PackPicks.Pickable(i.Deal) && CountToday(ShopDeals.Named(i.Deal)!) == size && !i.ForShow && i.Available > 0 && !taken.Contains(i.Id))
+            // Things with a picture first, then a little shuffle so two buyers do not get the same ones.
+            var pick = (market?.Items ?? []).Where(i => i.Deal == deal.Name && !i.ForShow && i.Available > 0 && !taken.Contains(i.Id))
                 .OrderByDescending(i => i.HasPhoto).ThenBy(_ => Random.Shared.Next()).Take(Math.Min(size, PackPicks.Max - _picks.Count)).ToList();
             foreach (var i in pick) _picks.Add(new PackPick(i.Id, i.Line, i.Deal));
             await SavePicks();
-            _packMsg = pick.Count == 0 ? $"Der er ingen flere {genre.ToLowerInvariant()} at lægge i pakken lige nu."
-                : $"{pick.Count} {genre.ToLowerInvariant()} er lagt i din pakke. Byt gerne ud: tryk Fjern her, og Læg i pakke på en anden.";
+            var what = genre?.ToLowerInvariant() ?? deal.Group.ToLowerInvariant();
+            _packMsg = pick.Count == 0 ? $"Der er ingen flere {what} at lægge i pakken lige nu."
+                : $"{pick.Count} {what} er lagt i din pakke. Tryk Behold på dem, du vil have – og Bland igen for resten.";
         }
         finally { _filling = false; }
     }
+
+    // ── Bland igen / Behold / hele serien (2026-11-30) ──
+    private async Task ToggleKeep(int id)
+    {
+        var i = _picks.FindIndex(p => p.Id == id);
+        if (i < 0) return;
+        _picks[i] = _picks[i] with { Keep = !_picks[i].Keep };
+        await SavePicks();
+    }
+
+    /// <summary>New random things of the same pack instead of the ones not kept - as many as there were.</summary>
+    private async Task Shuffle(ShopDeal deal)
+    {
+        _filling = true; _packMsg = "";
+        try
+        {
+            var gone = _picks.Where(p => p.Deal == deal.Name && !p.Keep).ToList();
+            var (first, _) = await Shop.MarketAsync(deal.Name, null, null, "", ShopSorts.Newest, 0);
+            if (first is null || gone.Count == 0) return;
+            var pages = Math.Max(1, (first.Total + Math.Max(1, first.Items.Count) - 1) / Math.Max(1, first.Items.Count));
+            var page = Random.Shared.Next(pages);
+            var market = page == 0 ? first : (await Shop.MarketAsync(deal.Name, null, null, "", ShopSorts.Newest, page)).Market ?? first;
+            var taken = _picks.Select(p => p.Id).ToHashSet();
+            var fresh = market.Items.Where(i => i.Deal == deal.Name && !i.ForShow && i.Available > 0 && !taken.Contains(i.Id))
+                .OrderByDescending(i => i.HasPhoto).ThenBy(_ => Random.Shared.Next()).Take(gone.Count).ToList();
+            if (fresh.Count == 0) { _packMsg = "Der er ikke flere at blande med lige nu."; return; }
+            foreach (var g in gone.Take(fresh.Count)) _picks.Remove(g);
+            foreach (var i in fresh) _picks.Add(new PackPick(i.Id, i.Line, i.Deal));
+            await SavePicks();
+            _packMsg = $"{fresh.Count} nye er lagt i pakken. Tryk Behold på dem, du vil have, og Bland igen for resten.";
+        }
+        finally { _filling = false; }
+    }
+
+    private async Task AddSeries(string name)
+    {
+        _filling = true; _packMsg = "";
+        try
+        {
+            IReadOnlyCollection<string>? cats = Family is null ? null : _sub?.Category is { } c ? [c] : Family.Types;
+            var (market, _) = await Shop.MarketAsync(null, _sub?.Kind, null, BatchWords(name), _sort, 0, categories: cats);
+            var taken = _picks.Select(p => p.Id).ToHashSet();
+            var all = (market?.Items ?? []).Where(i => InSeries(i, name) && PackPicks.Pickable(i.Deal) && !i.ForShow && i.Available > 0 && !taken.Contains(i.Id))
+                .OrderBy(i => i.Line, DanishOrder).Take(PackPicks.Max - _picks.Count).ToList();
+            foreach (var i in all) _picks.Add(new PackPick(i.Id, i.Line, i.Deal, Keep: true));
+            await SavePicks();
+            _packMsg = all.Count == 0 ? $"Hele {name} er allerede i din pakke." : $"Hele {name} ({all.Count} stk.) er lagt i din pakke.";
+        }
+        finally { _filling = false; }
+    }
+
+    private static bool InSeries(ShopItem i, string name) => i.Line.Split(" · ", StringSplitOptions.TrimEntries)
+        .Any(p => p.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase) || p.StartsWith(name.Trim() + " ", StringComparison.OrdinalIgnoreCase));
 
     private bool _clearAsk;
     private async Task ClearPicks()
@@ -911,12 +996,17 @@
                         </div>
                         <div class="bs-pk-bar" role="progressbar" aria-valuemin="0" aria-valuemax="@p.Size" aria-valuenow="@inLast"><span style="width:@(inLast * 100 / p.Size)%"></span></div>
                         <p class="bs-pk-state">@(p.Missing > 0 ? $"{inLast} af {p.Size} – vælg {p.Missing} mere, så er pakken fuld" : p.Full == 1 ? "Pakken er fuld ✓" : $"{p.Full} fulde pakker ✓")</p>
+                        @if (p.Picks.Any(x => !x.Keep))
+                        {
+                            <button type="button" class="k-btn k-btn-sm bs-pk-shuffle" disabled="@_filling" @onclick="() => Shuffle(p.Deal)">Bland igen@(p.Picks.Any(x => x.Keep) ? " – de beholdte bliver" : "")</button>
+                        }
                         <ul class="bs-pk-list">
                             @foreach (var x in p.Picks)
                             {
                                 <li>
                                     <img src="/varer/foto/@x.Id" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />
                                     <span class="bs-pk-line">@x.Line@(x.Count > 1 ? $" × {x.Count}" : "")</span>
+                                    <button type="button" class="bs-pk-keep @(x.Keep ? "is-on" : "")" aria-pressed="@x.Keep" @onclick="() => ToggleKeep(x.Id)">@(x.Keep ? "Beholdt ✓" : "Behold")</button>
                                     <button type="button" class="bs-pk-x" aria-label="Fjern @x.Line" title="Fjern" @onclick="() => RemovePick(x.Id)">×</button>
                                 </li>
                             }

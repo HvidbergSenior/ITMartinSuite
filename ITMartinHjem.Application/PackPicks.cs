@@ -5,7 +5,8 @@ namespace ITMartinHjem.Application;
 /// <summary>One thing a customer put in a package on bogshoppen.dk.</summary>
 /// Count = how many: 1 for one thing; a whole pack (25, 10 ...) from a counted pile ("Blandede ..." - user 2026-11-28: "i dont sell
 /// lots... Still the 100 kr rule": the pile is only the stock the packs are taken from).
-public sealed record PackPick(int Id, string Line, string Deal, int Count = 1);
+/// Keep = the buyer locked it before "Bland igen" (user 2026-11-30: "say three new like shuffle. And keep on one of them").
+public sealed record PackPick(int Id, string Line, string Deal, int Count = 1, bool Keep = false);
 
 /// <summary>One package being filled: its deal, the things picked, and how far it is.</summary>
 public sealed record PackProgress(ShopDeal Deal, List<PackPick> Picks)
