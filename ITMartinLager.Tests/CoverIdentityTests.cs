@@ -66,8 +66,8 @@ public class SeasonBoxTests
     [Test]
     public void A_season_box_is_not_in_the_film_pack_a_single_dvd_is()
     {
-        Shop.DealFor(new Item { Kind = Kinds.Dvd, Title = "Dexter – Season 1", Confidence = 1 }, []).Should().Be("");
-        Shop.DealFor(new Item { Kind = Kinds.Dvd, Title = "CSI: NY – The Complete First Series", Confidence = 0.4 }, []).Should().Be("");
+        Shop.DealFor(new Item { Kind = Kinds.Dvd, Title = "Dexter – Season 1", Confidence = 1 }, []).Should().Be(ShopDeals.FilmPack.Name);  // ONLY PACKAGES 2026-11-30
+        Shop.DealFor(new Item { Kind = Kinds.Dvd, Title = "CSI: NY – The Complete First Series", Confidence = 0.4 }, []).Should().Be(ShopDeals.FilmPack.Name);
         Shop.DealFor(new Item { Kind = Kinds.Dvd, Title = "Chocolat", Confidence = 1 }, []).Should().Be(ShopDeals.FilmPack.Name);
     }
 }
@@ -81,7 +81,7 @@ public class BookPackTests
         Shop.DealFor(new Item { Kind = Kinds.Bog, Title = "A", Confidence = 1, PriceHint = 25, PricesAt = now }, []).Should().Be("Bøger: 3 for 100 kr");
         Shop.DealFor(new Item { Kind = Kinds.Bog, Title = "B", Confidence = 1, PriceHint = 50, PricesAt = now }, []).Should().Be("Gode bøger: 2 for 100 kr");
         Shop.DealFor(new Item { Kind = Kinds.Bog, Title = "C", Confidence = 0.3, PriceHint = 50, PricesAt = now }, []).Should().Be("Bøger: 3 for 100 kr");
-        Shop.DealFor(new Item { Kind = Kinds.Bog, Title = "D", Confidence = 1, PriceHint = 90, PricesAt = now }, []).Should().Be("");
+        Shop.DealFor(new Item { Kind = Kinds.Bog, Title = "D", Confidence = 1, PriceHint = 90, PricesAt = now }, []).Should().Be("Gode bøger: 2 for 100 kr");  // ONLY PACKAGES 2026-11-30
         ShopDeals.BookPack.PieceKr.Should().Be(33);
     }
 }

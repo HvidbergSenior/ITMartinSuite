@@ -40,7 +40,7 @@ public class ShopPriceTests
             Year = 1956, Confidence = 0.9, PricesAt = DateTime.UtcNow };
         ITMartinLager.Domain.Shop.DealFor(blad, []).Should().Be(ITMartinVarer.Contracts.ShopDeals.PerPiece.Name, "an ordinary blad is in the bin");
         blad.Rare = true;
-        ITMartinLager.Domain.Shop.DealFor(blad, []).Should().Be("", "rare is sold one by one");
+        ITMartinLager.Domain.Shop.DealFor(blad, []).Should().Be(ITMartinVarer.Contracts.ShopDeals.PerPiece.Name, "only packages since 2026-11-30");
         ITMartinLager.Domain.Shop.Badge([], blad).Should().Be(ITMartinLager.Domain.Shop.RareBadge);
         blad.Valuation.Should().Be(ITMartinLager.Domain.Valuations.Assess);
         blad.Price = 350;

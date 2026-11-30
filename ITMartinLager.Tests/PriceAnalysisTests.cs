@@ -91,7 +91,7 @@ public class PriceAnalysisTests
         var vhs = new Item { Kind = Kinds.Vhs, Title = "Cirkeline", Confidence = 0.9, PriceHint = 40 };
         // The bin is off since 2026-11-21 ("remove vhs") - the rule still works when the deal is listed.
         Shop.DealFor(vhs, [], [ShopDeals.VhsPerPiece]).Should().Be("VHS: 5 kr stk.");
-        Shop.DealFor(new Item { Kind = Kinds.Vhs, Title = "Sjælden", Confidence = 0.9, Rare = true }, []).Should().BeEmpty();
+        Shop.DealFor(new Item { Kind = Kinds.Vhs, Title = "Sjælden", Confidence = 0.9, Rare = true }, []).Should().Be(ShopDeals.FilmPack.Name);  // ONLY PACKAGES 2026-11-30
         ShopDeals.VhsPerPiece.Packs(23).Single().Name.Should().Be("Pakke: 10 blandede VHS-film – VHS");
         ShopDeals.PerPiece.Packs(25).Single().Name.Should().Be("Pakke: 25 blandede blade – Anders And og Basserne");
     }

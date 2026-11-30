@@ -90,9 +90,11 @@ public static class Shop
     {
         deals ??= ShopDeals.Active;
         var deal = ShopDeals.For(i.Kind, i.Series, deals);
-        // Every CD in the packs (user 2026-11-30: "all the cds should just be in packages as well") - also a marked or
-        // gold/silver/bronze one: the readings through shining cases are not sure enough to sell a CD on its own.
-        if (deal == ShopDeals.CdPerPiece) return deal.Name;
+        // ONLY PACKAGES (user 2026-11-30: "NO NEED FOR PRICES ACTUALLY? ONLY PACKAGES", chose "All into packs"): everything with a
+        // pack is in it - rare, gold/silver/bronze, season boxes and dear ones too. Books priced 30 kr+ go in Gode bøger (2 for 100).
+        if (deal is { EveryPrice: true })
+            return deal == ShopDeals.BookPack && deals.Contains(ShopDeals.BookPlusPack) && i.Confidence >= Pricing.MinConfidence
+                && (i.Price ?? i.PriceHint) is { } plusKr && plusKr >= ShopDeals.BookPlusFromKr ? ShopDeals.BookPlusPack.Name : deal.Name;
         // Marked rare by a person (Item.Rare, 2026-11-16): sold one by one, never in a deal.
         if (i.Rare) return "";
         // A season/box set is not a single DVD (user 2026-11-28: "DVD box sets are not single dvds") - never in the 10 for 100 pack.

@@ -68,7 +68,7 @@ public class StockForSaleTests
         Shop.DealFor(new Item { Kind = Kinds.AndersAnd, Title = "Anders And", Number = "12", Year = 1985, Confidence = 1, PriceHint = 18, PricesAt = now }, [])
             .Should().Be(ShopDeals.PerPiece.Name, "under 25 kr = the 100 kr pack");
         Shop.DealFor(new Item { Kind = Kinds.AndersAnd, Title = "Anders And", Number = "1", Year = 1949, Confidence = 1, PriceHint = 25, PricesAt = now }, [])
-            .Should().Be("", "exact copies cost 25+ = own price, on the page");
+            .Should().Be(ShopDeals.PerPiece.Name, "only packages since 2026-11-30");
         Shop.DealFor(new Item { Kind = Kinds.AndersAnd, Title = "Anders And", Confidence = 0.3, PriceHint = 60, PricesAt = now }, [])
             .Should().Be(ShopDeals.PerPiece.Name, "an unsure reading's price is not trusted");
         Shop.DealFor(new Item { Kind = Kinds.AndersAnd, Title = "Anders And", Confidence = 1 }, []).Should().Be(ShopDeals.PerPiece.Name, "not searched yet either");
@@ -77,7 +77,7 @@ public class StockForSaleTests
         Shop.DealFor(new Item { Kind = Kinds.Tegneserie, Title = "Asterix og Kleopatra", Series = "Asterix", Confidence = 1, PriceHint = 25, PricesAt = now }, [])
             .Should().Be(ShopDeals.BladePack.Name, "other comics are in the 10 for 100 kr pack since 2026-11-28");
         Shop.DealFor(new Item { Kind = Kinds.AndersAnd, Title = "Anders And", Confidence = 1, PriceHint = 150, PricesAt = now }, [])
-            .Should().Be("", "rare (bronze and up) keeps its own price and links");
+            .Should().Be(ShopDeals.PerPiece.Name, "only packages since 2026-11-30 - also bronze and up");
     }
 
     [Test]

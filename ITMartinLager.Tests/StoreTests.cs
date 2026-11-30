@@ -125,9 +125,10 @@ public class StoreTests
         foreach (var i in all) { i.PricesAt = DateTime.UtcNow; i.Deal = Shop.DealFor(i, []); }
         await Items.UpdateAsync(all, default);
         var (page, total) = await Items.ListedAsync(null, null, "", ShopSorts.Dearest, 0, 50, default);
-        total.Should().Be(ShopDeals.MaxRareAndersAndOnPage + 1, "the 20 dearest with their own price + the pack blad (2026-11-28: picked one by one)");
-        page.Select(i => i.Number).Should().Contain("99").And.NotContain(["1", "2", "3", "4"], "only the dearest 20");
-        (await Items.ListedPerDealAsync(default)).Should().BeEquivalentTo(new Dictionary<string, int> { [ShopDeals.PerPiece.Name] = 1 },
+        // Only packages since 2026-11-30: all 25 are pack blade, picked one by one on the page.
+        total.Should().Be(25);
+        page.Select(i => i.Number).Should().Contain("99");
+        (await Items.ListedPerDealAsync(default)).Should().BeEquivalentTo(new Dictionary<string, int> { [ShopDeals.PerPiece.Name] = 25 },
             "the bin is counted for the online packs");
     }
 
