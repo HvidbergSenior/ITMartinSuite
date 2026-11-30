@@ -56,6 +56,8 @@ else
         <b>Vibeke har fødselsdag i dag!</b> <span>Se hvorfor hun er den bedste →</span>
     </a>
 }
+@* Christmas red on BOTH sites (user 2026-11-30: "itmartin needs same color as bogshoppen") - app.css reads body:has(.k-jul). *@
+@if (ITMartinHjem.Domain.JulRules.On(ITMartinHjem.Domain.Dk.Today)) { <span class="k-jul" hidden></span> }
 <div class="k-main"><div class="k-content">
     @* No emojis anywhere on the sites (user 2026-10-12) - shared components read this. *@
     <CascadingValue Name="Plain" Value="true">@Body</CascadingValue>
