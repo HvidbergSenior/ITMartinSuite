@@ -223,3 +223,17 @@ public class TenantIsolationTests : DbTest
         new HouseholdRegistry(Factory).Data(annette.HouseholdId.Value).AdvisorNotes.Should().Be("kun Annette", "saved, not only cached");
     }
 }
+
+public class HealthTests
+{
+    private static readonly DateTime Start = new(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
+
+    [Test]
+    public void A_fresh_start_is_healthy_and_a_silent_sync_loop_is_not()
+    {
+        HealthChecks.SyncItem(null, Start, Start.AddHours(1)).Ok.Should().BeTrue();
+        HealthChecks.SyncItem(Start.AddHours(6), Start, Start.AddHours(12)).Ok.Should().BeTrue();
+        HealthChecks.SyncItem(Start.AddHours(6), Start, Start.AddHours(20)).Ok.Should().BeFalse();
+        HealthChecks.SyncItem(null, Start, Start.AddHours(14)).Ok.Should().BeFalse("never ran since start");
+    }
+}

@@ -14,12 +14,17 @@ public sealed class ConsumptionSync(
     HouseholdRegistry registry,
     ILogger<ConsumptionSync> logger) : BackgroundService
 {
+    /// <summary>When the 6-hourly round last finished (null = not yet since start) - /health reads it (2026-12-01).</summary>
+    public DateTime? LastRoundUtc { get; private set; }
+
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
         await Task.Delay(TimeSpan.FromSeconds(30), ct);
         while (!ct.IsCancellationRequested)
         {
-            await SyncAllAsync(ct);
+            try { await SyncAllAsync(ct); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { logger.LogError(ex, "Meter sync round failed"); }
+            LastRoundUtc = DateTime.UtcNow;
             await Task.Delay(TimeSpan.FromHours(6), ct);
         }
     }

@@ -37,9 +37,11 @@ builder.Services.AddKolibri(k =>
         "Under Enheder skriver du dine apparater ind – så ser du kr/md pr. apparat.",
         "Har du spørgsmål til regningen, så tryk Regning eller skriv til Martin under Noget virker ikke.",
     ];
-    k.Version = "2026.09";
+    k.Version = "2026.12";   // prod plan steps 1-5 (2026-12-01)
     k.IconPath = "icon.svg";
     k.ThemeColor = "#0b1220";
+    // /health for Kontrol (2026-12-01 prod plan step 5): 503 -> Kontrol pushes "MinElpris er nede" after 3 min.
+    k.HealthChecks = HealthChecks.RunAsync;
 });
 // Singletons with their own HttpClient: both services cache (prices for
 // 30 min, the Eloverblik access token for 12 h) - a transient-per-request
