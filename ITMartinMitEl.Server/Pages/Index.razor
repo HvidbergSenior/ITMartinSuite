@@ -69,7 +69,7 @@ else
             else { <text>Elselskab · sammenlign</text> }
         </button>
         @* The household's own machines + Elbil, as the free app's equal chips. *@
-        <div class="chips chips-small chips-equal" role="group" aria-label="Vælg maskine">
+        <div class="chips chips-small" role="group" aria-label="Vælg maskine">
             @foreach (var a in _view.Machines)
             {
                 var on = !isCar && a.Id == m.Id;
@@ -116,7 +116,7 @@ else
             <div class="k-muted small u-center">Nattens priser kommer ca. kl. 13 – de kan blive billigere.</div>
         }
         <div class="ev-block">
-            <div class="ev-head">@(isCar ? "Hvis du lader nu" : $"Hvis du starter {m.Name.ToLowerInvariant()} nu")</div>
+            <div class="ev-head">@(isCar ? "Hvis du lader nu" : "Hvis du starter den nu")</div>
             <div>Kl. @run.Start.ToString("HH:mm")–@run.End.ToString("HH:mm") (@Hours(m.DurationHours))@(isCar ? $" · {HomeMachine.HomeChargerKw} kW lader" : "")</div>
             @if (_view.RunHours(m, run.Start) is { Count: > 1 } perHour)
             {
