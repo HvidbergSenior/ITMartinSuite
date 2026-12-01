@@ -23,12 +23,12 @@
 
 @if (_view is null)
 {
-    <section class="k-card now-tile"><h2 class="k-card-title">Prisen nu</h2><div class="k-muted">Henter priser…</div></section>
+    <section class="k-card now-tile"><h2 class="k-card-title">Prisen lige nu</h2><div class="k-muted">Henter priser…</div></section>
 }
 else if (!_snap!.HasData || Current is not { } m || _view.RunAt(m, QuarterNow()) is not { } now)
 {
     <section class="k-card now-tile">
-        <h2 class="k-card-title">Prisen nu</h2>
+        <h2 class="k-card-title">Prisen lige nu</h2>
         <div class="now-verdict lvl-mid">Ingen priser lige nu</div>
         <div class="now-compare">Energinet svarer ikke. Prøv igen om lidt.</div>
     </section>
@@ -38,6 +38,9 @@ else
     @* The same front page as the free ElPriser (user 2026-11-25: "it should reflect the free app"), with the household's
        OWN machines, grid and elselskab from the meter. The big number is ALWAYS "start now"; a tapped column is shown
        under the chart with the difference. *@
+    // Same top card and chart as the free ElPriser (user 2026-12-01: "it should have the same as free ... also css template"),
+    // with the household's OWN machines (+ the free app's Elbil in three sizes) and MinElpris' extras: grid/elselskab,
+    // "spar X kr", "Ikke om natten", the camera, "Hvad havde du sparet?" and "Dit hjem".
     var strip = Strip();
     var allHours = (_snap.Today?.Hours ?? []).Concat(_snap.Tomorrow?.Hours ?? []).ToList();
     var min = allHours.Count > 0 ? allHours.Min(h => h.KrPerKwh) : 0;
@@ -53,9 +56,10 @@ else
     var hasTomorrow = _snap.Tomorrow?.Hours.Count > 0;
     var gridName = _s.GridName is { Length: > 0 } sg ? sg : ShortGrid(_s.Meter?.GridOperatorName ?? "");
     var supplierName = _s.Meter?.SupplierName ?? "";
+    var isCar = _car is not null;
     <section class="k-card now-tile @lvl">
-        <h2 class="k-card-title">Prisen nu</h2>
-        @* Grid and elselskab come from the meter - nothing to type. The elselskab chip opens the comparison. *@
+        <h2 class="k-card-title">Prisen lige nu</h2>
+        @* Grid and elselskab come from the meter - nothing to type. The elselskab chip opens the comparison (MinElpris extra). *@
         @if (gridName.Length > 0)
         {
             <div class="area-chip" title="Netselskabet ejer ledningerne på jeres vej og kan ikke vælges">Netselskab@(_s.PostalCode.Length > 0 ? $" i {_s.PostalCode}" : ""): <b>@gridName</b></div>
@@ -64,47 +68,79 @@ else
             @if (supplierName.Length > 0) { <text>Jeres elselskab: <b>@supplierName</b> · sammenlign</text> }
             else { <text>Elselskab · sammenlign</text> }
         </button>
-        <div class="chips chips-small" role="group" aria-label="Vælg maskine">
+        @* The household's own machines + Elbil, as the free app's equal chips. *@
+        <div class="chips chips-small chips-equal" role="group" aria-label="Vælg maskine">
             @foreach (var a in _view.Machines)
             {
-                <button class="chip @(a.Id == m.Id ? "on" : "")" aria-pressed="@(a.Id == m.Id)" @onclick="() => PickMachine(a.Id)">@a.Name</button>
+                var on = !isCar && a.Id == m.Id;
+                <button class="chip @(on ? "on" : "")" aria-pressed="@on" @onclick="() => PickMachine(a.Id)">@a.Name</button>
             }
+            <button class="chip @(isCar ? "on" : "")" aria-pressed="@isCar" @onclick="() => PickCar(_car ?? HomeMachine.CarKind)">Elbil</button>
         </div>
-        @if (_view.Typical)
+        @if (_view.Typical && !isCar)
         {
             <div class="k-muted small u-mb8">Typiske maskiner – I har ikke taget billeder af jeres egne endnu. <a href="/enheder">Tilføj dem under Enheder</a>.</div>
         }
-        <div class="now-device">Én tur · @Kwh(m.KwhPerRun) kWh · @Hours(m.DurationHours) · start nu</div>
-        <div class="now-price @lvl">@Kr(run.CostKr) KR</div>
-        <div class="now-calc">@Kwh(m.KwhPerRun) kWh × @Kr(run.AvgKrPerKwh) kr/kWh i snit over @Hours(m.DurationHours) = @Kr(run.CostKr) kr</div>
-        <div class="now-verdict @lvl">@Verdict(rank)</div>
-        @if (best is not null)
+        @if (isCar)
         {
-            <div class="now-best">
-                @if (best.Start <= QuarterNow())
+            <div class="now-device">Hvad koster det at køre 100 km?</div>
+            <div class="chips chips-small chips-equal" role="group" aria-label="Bilens størrelse">
+                @foreach (var (sizeKind, sizeName) in new[] { (HomeMachine.CarSmallKind, "Lille"), (HomeMachine.CarKind, "Mellem"), (HomeMachine.CarBigKind, "Stor") })
                 {
-                    <b>Start den nu – det bliver ikke billigere de næste 12 timer.</b>
-                }
-                else
-                {
-                    @* Short (user 2026-11-26: "way too much text"), like the free app. *@
-                    <b>Billigst: start @StartAt(best.Start) – @Kr(best.CostKr) kr@(run.CostKr - best.CostKr >= 0.01 ? $" (spar {Kr(run.CostKr - best.CostKr)} kr)" : "")</b>
-                    <span>Senere start: sæt den til <b>@Delay(best.Start)</b>.</span>
-                }
-                @if (awake is not null && _view.IsQuiet(best.Start) && awake.Start != best.Start)
-                {
-                    <span class="k-muted small">Ikke om natten: @(awake.Start <= QuarterNow() ? "start nu" : StartAt(awake.Start)) – @Kr(awake.CostKr) kr.</span>
+                    var sk = sizeKind;
+                    var on = _car == sk;
+                    <button class="chip @(on ? "on" : "")" aria-pressed="@on" @onclick="() => PickCar(sk)">@sizeName<span class="chip-sub">@Kwh(HomeMachine.Fixed(sk).Kwh) kWh</span></button>
                 }
             </div>
         }
+        else
+        {
+            <div class="now-device">Hvad koster én tur på @Hours(m.DurationHours)?<br /><span class="k-muted small">Jeres egen @m.Name.ToLowerInvariant() · @Kwh(m.KwhPerRun) kWh</span></div>
+        }
+        <div class="now-price @lvl">@Kr(run.CostKr) KR</div>
+        @if (best is { } cr && cr.CostKr < run.CostKr)
+        {
+            @* Like the free app, plus what it saves (MinElpris extra). *@
+            <div class="now-device now-gap"><b>Billigst kl. @cr.Start.ToString("HH:mm") · @Kr(cr.CostKr) kr.</b>@(run.CostKr - cr.CostKr >= 0.01 ? $" Spar {Kr(run.CostKr - cr.CostKr)} kr." : "")</div>
+            @if (_view.IsQuiet(cr.Start) && cr.Start > QuarterNow())
+            {
+                <div class="k-muted small u-center">Timer: sæt den til <b>@Delay(cr.Start)</b>.</div>
+            }
+            @if (awake is not null && _view.IsQuiet(cr.Start) && awake.Start != cr.Start)
+            {
+                <div class="k-muted small u-center">Ikke om natten: @(awake.Start <= QuarterNow() ? "start nu" : StartAt(awake.Start)) – @Kr(awake.CostKr) kr.</div>
+            }
+        }
         @if (!hasTomorrow)
         {
-            <div class="k-muted small u-center">Morgendagens priser kommer ca. kl. 13.</div>
+            <div class="k-muted small u-center">Nattens priser kommer ca. kl. 13 – de kan blive billigere.</div>
         }
-        @* Camera only: a photo of the display when you start the machine logs the run (Historik). *@
-        <div class="u-mt8">
-            <CameraButton Text="Jeg starter en maskine" BusyText="Læser displayet…" Busy="_readingStart" OnPhoto="StartFromPhotoAsync" />
+        <div class="ev-block">
+            <div class="ev-head">@(isCar ? "Hvis du lader nu" : $"Hvis du starter {m.Name.ToLowerInvariant()} nu")</div>
+            <div>Kl. @run.Start.ToString("HH:mm")–@run.End.ToString("HH:mm") (@Hours(m.DurationHours))@(isCar ? $" · {HomeMachine.HomeChargerKw} kW lader" : "")</div>
+            @if (_view.RunHours(m, run.Start) is { Count: > 1 } perHour)
+            {
+                <div class="run-hours">
+                    <div class="run-hours-head">Pris pr. time</div>
+                    @foreach (var h in perHour)
+                    {
+                        <div>Kl. @h.Start.ToString("HH:mm"): @Kwh(h.Kwh) kWh × @Kr(h.KrPerKwh) kr. = <b>@Kr(h.CostKr) kr.</b></div>
+                    }
+                    <div class="run-hours-sum">I alt: <b>@Kwh(m.KwhPerRun) kWh = @Kr(run.CostKr) kr.</b></div>
+                </div>
+            }
+            else
+            {
+                <div><b>@Kwh(m.KwhPerRun) kWh × @Kr(Math.Round(run.CostKr / m.KwhPerRun, 2)) kr. = @Kr(run.CostKr) kr.</b></div>
+            }
         </div>
+        @* Camera only: a photo of the display when you start the machine logs the run (Historik). MinElpris extra. *@
+        @if (!isCar)
+        {
+            <div class="u-mt8">
+                <CameraButton Text="Jeg starter en maskine" BusyText="Læser displayet…" Busy="_readingStart" OnPhoto="StartFromPhotoAsync" />
+            </div>
+        }
         @if (_startMessage is { } sm) { <div class="small u-mt8 @(_startOk ? "lvl-cheap" : "err")">@sm</div> }
     </section>
 
@@ -112,19 +148,44 @@ else
     {
         <section class="k-card">
             <h2 class="k-card-title">Time for time</h2>
-            @{ var runFrom = picked is not null ? start : best is not null ? best.Start : start; var runTo = runFrom.AddHours(m.DurationHours); }
-            <div class="bars">
+            @* The free app's chart: 12 hours, the price on the columns, the run shaded quarter by quarter, the tag above. *@
+            @{ var stripEnd = strip[^1].Start.AddHours(1);
+               var mark = best;
+               var markLater = mark is not null && mark.Start.AddHours(m.DurationHours) > stripEnd;
+               var sorted = strip.OrderBy(x => x.KrPerKwh).ToList();
+               var stripRank = strip.ToDictionary(x => x.Start, x => sorted.Count > 1 ? (double)sorted.IndexOf(x) / (sorted.Count - 1) : 0.5);
+               var runFrom = picked is not null ? start : mark is not null && !markLater ? mark.Start : start; var runTo = runFrom.AddHours(m.DurationHours);
+               var runCols = strip.Count(x => x.Start < runTo && x.Start.AddHours(1) > runFrom);
+               var firstRunCol = strip.FirstOrDefault(x => x.Start < runTo && x.Start.AddHours(1) > runFrom)?.Start; }
+            <div class="bar-tip-row">
+                @if (pickedRun is not null)
+                {
+                    <span class="bar-tip-c">kl. @pickedRun.Start.ToString("HH:mm")–@pickedRun.End.ToString("HH:mm") · @Kr(pickedRun.CostKr) kr</span>
+                }
+                else if (mark is not null && mark.Start > QuarterNow())
+                {
+                    <span class="bar-tip-c">@(markLater ? "billigst senere: " : "billigst ")kl. @mark.Start.ToString("HH:mm") · @Kr(mark.CostKr) kr@(markLater ? " →" : "")</span>
+                }
+            </div>
+            <div class="bars @(strip.Count > 16 ? "many" : strip.Count > 8 ? "some" : "")">
                 @foreach (var h in strip)
                 {
                     var inRun = h.Start < runTo && h.Start.AddHours(1) > runFrom;
+                    var runFromFrac = inRun ? Math.Clamp((runFrom - h.Start).TotalMinutes / 60, 0, 1) : 0;
+                    var runToFrac = inRun ? Math.Clamp((runTo - h.Start).TotalMinutes / 60, 0, 1) : 0;
                     var pct = span > 0 ? 15 + 85 * (h.KrPerKwh - min) / span : 50;
-                    <div class="bar-col @(_selected == h.Start ? "sel" : "") @(inRun ? "in-run" : "")" title="@When(h.Start) · @Kr(h.KrPerKwh) kr/kWh"
+                    <div class="bar-col @(_selected == h.Start ? "sel" : "") @(inRun ? "in-run" : "")"
+                         style="@(inRun ? $"--rf:{(runFromFrac * 100).ToString("0", CultureInfo.InvariantCulture)}%;--rt:{(runToFrac * 100).ToString("0", CultureInfo.InvariantCulture)}%" : null)"
                          @onclick="() => _selected = _selected == h.Start || h.IsNow ? null : h.Start">
-                        <div class="bar @Band(h.Rank01) @(h.IsNow ? "now" : "") @(h.Start.Hour == 0 ? "midnight" : "")"
+                        <div class="bar @Band(stripRank[h.Start]) @(h.IsNow ? "now" : "") @(h.Start.Hour == 0 ? "midnight" : "")"
                              style="--h:@pct.ToString("0", CultureInfo.InvariantCulture)%">
-                            @if (best is not null && best.Start > QuarterNow() && h.Start <= best.Start && best.Start < h.Start.AddHours(1))
-                            { <span class="bar-tip">billigst kl. @best.Start.ToString("HH:mm")</span> }
+                            @{ var vi = strip.IndexOf(h); }
+                            <span class="bar-val @(vi % 2 == 0 ? "v2" : "") @(vi % 3 == 0 ? "v3" : "") @(h.IsNow ? "vnow" : "")">@h.KrPerKwh.ToString("0.00", Da)</span>
                         </div>
+                        @if (h.Start == firstRunCol && runCols > 0 && runTo <= stripEnd)
+                        {
+                            <span class="run-len" style="--n:@runCols">@Hours(m.DurationHours)</span>
+                        }
                     </div>
                 }
             </div>
@@ -132,36 +193,10 @@ else
                 @for (var i = 0; i < strip.Count; i++)
                 {
                     var h = strip[i];
-                    var label = h.IsNow ? "nu" : i == 1 && strip[0].IsNow ? "" : h.Start.Hour == 0 ? "i morgen" : h.Start.Hour % 3 == 0 ? h.Start.Hour.ToString() : "";
+                    var label = h.IsNow ? "nu" : h.Start.Hour.ToString();
                     <span class="@(label.Length > 2 ? "axis-word" : "")">@label</span>
                 }
             </div>
-            <div class="k-muted small u-mt6 u-center">Grøn = billig · rød = dyr · skraveret = billigst. Tryk på en søjle for en anden starttid.</div>
-            @{ var shown = picked ?? strip.FirstOrDefault(h => h.IsNow); var shownRun = picked is null ? run : pickedRun;
-               var from = picked is null ? QuarterNow() : start; }
-            @if (shown is not null)
-            {
-                <div class="small u-mt6 u-center">
-                    @if (shownRun is null)
-                    {
-                        <text><b>Start @(picked is null ? "nu" : StartAt(from))</b>: priserne dækker ikke hele turen endnu.</text>
-                    }
-                    else
-                    {
-                        <text><b>Start @(picked is null ? "nu" : StartAt(from))</b> – færdig kl. @from.AddHours(m.DurationHours).ToString("HH:mm") – koster <b>@Kr(shownRun.CostKr) kr</b></text>
-                        @if (picked is not null)
-                        {
-                            var diff = shownRun.CostKr - run.CostKr;
-                            <text>, <b>@(Math.Abs(diff) < 0.01 ? "det samme som nu" : diff < 0 ? $"{Kr(-diff)} kr billigere end nu" : $"{Kr(diff)} kr dyrere end nu")</b></text>
-                        }
-                        <text>.</text>
-                    }
-                </div>
-            }
-            @if (picked is not null)
-            {
-                <div class="k-muted small u-mt6 u-center">Tryk igen for at gå tilbage til nu.</div>
-            }
         </section>
     }
 }
@@ -219,7 +254,9 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1 && Current is { } hm)
     private PriceSnapshot? _snap => _view?.Snapshot;
     private HouseholdSettings _s => _view?.Settings ?? new();
     private Guid? _machineId;
-    private Appliance? Current => _view?.Machine(_machineId);
+    // Elbil from the free app (Lille/Mellem/Stor) - null = one of the household's own machines.
+    private string? _car;
+    private Appliance? Current => _car is { } ck ? HomeMachine.Fixed(ck).ToAppliance() : _view?.Machine(_machineId);
     private DateTime? _selected;
     private Timer? _timer;
     private Hindsight? _hindsight;
@@ -259,8 +296,18 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1 && Current is { } hm)
         StateHasChanged();
     }
 
+    private void PickCar(string kind)
+    {
+        _car = kind;
+        _selected = null;
+        _hindsightLoading = true;
+        _hindsight = null;
+        _ = InvokeAsync(LoadHindsightAsync);
+    }
+
     private void PickMachine(Guid id)
     {
+        _car = null;
         _machineId = id;
         _selected = null;
         _hindsightLoading = true;
@@ -316,9 +363,12 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1 && Current is { } hm)
         return new DateTime(n.Year, n.Month, n.Day, n.Hour, n.Minute / 15 * 15, 0);
     }
 
-    // The current hour onwards, today and tomorrow in one strip.
-    private List<HourBar> Strip() =>
-        [.. (_snap?.Today?.Hours ?? []).Concat(_snap?.Tomorrow?.Hours ?? []).Where(h => !h.IsPast)];
+    // 12 hours ahead, like the free app (a cheapest start later than that is written in the tag).
+    private List<HourBar> Strip()
+    {
+        var end = QuarterNow().AddHours(12);
+        return [.. (_snap?.Today?.Hours ?? []).Concat(_snap?.Tomorrow?.Hours ?? []).Where(h => !h.IsPast && h.Start < end)];
+    }
 
     // "kl. 13" today, "i nat kl. 03", "i morgen kl. 14".
     private string When(DateTime t)

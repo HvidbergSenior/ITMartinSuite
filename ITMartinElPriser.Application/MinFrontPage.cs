@@ -24,6 +24,8 @@ public sealed class MinNowView(HouseholdSettings settings, List<PricePoint> raw,
     public Appliance? Machine(Guid? id) => Machines.FirstOrDefault(m => m.Id == id) ?? Machines.FirstOrDefault();
 
     public RunOption? RunAt(Appliance a, DateTime start) => raw.Count == 0 ? null : PriceModel.CostOfRun(raw, Settings, a, start);
+    /// <summary>The run hour by hour, each clock hour at its own price ("Pris pr. time", like the free app - 2026-12-01).</summary>
+    public List<RunHour> RunHours(Appliance a, DateTime start) => raw.Count == 0 ? [] : PriceModel.RunHours(raw, Settings, a, start);
 
     /// <summary>The cheapest start from this quarter on; night = also while people sleep (a machine with a delayed start).</summary>
     public RunOption? Cheapest(Appliance a, DateTime from, bool night) => raw.Count == 0 ? null : PriceModel.CheapestFrom(raw, Settings, a, from, night);

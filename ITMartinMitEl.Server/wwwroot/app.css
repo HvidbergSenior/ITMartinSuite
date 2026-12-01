@@ -349,18 +349,104 @@ details.opt > summary::-webkit-details-marker { display: none; }
 .opt-off { opacity: .55; }
 
 /* The hours the machine runs in (user 2026-11-24): a band behind the columns, so the run reads as one block. */
-.bar-col.in-run { background: color-mix(in srgb, var(--k-accent) 16%, transparent); }
-.bar-col.in-run + .bar-col.in-run { box-shadow: -2px 0 0 color-mix(in srgb, var(--k-accent) 16%, transparent); }
+/* Shade only the part of each hour the run covers (--rf..--rt, set per column; user 2026-11-26). */
+/* The page must not slide sideways under a finger (user 2026-11-27: "I can move the screen with my finger?"). */
+html, body { overflow-x: hidden; overflow-x: clip; overscroll-behavior-x: none; max-width: 100%; }
+.k-card { overflow-x: clip; }
+/* No double-tap zoom on phones (user 2026-11-27) - pinch zoom still works. */
+html, body, button, .bar-col, .chip { touch-action: manipulation; }
+/* A tap made before the page has connected: shown as pressed, then replayed (App.razor). */
+.tap-pending { opacity: .6; outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Same colour as the "Pris pr. time" box (user 2026-11-27). */
+.bar-col.in-run { --run-shade: var(--bg3);
+    background: linear-gradient(to right, transparent var(--rf, 0%), var(--run-shade) var(--rf, 0%), var(--run-shade) var(--rt, 100%), transparent var(--rt, 100%)); }
+.bar-col.in-run + .bar-col.in-run { box-shadow: -2px 0 0 var(--run-shade); }
 /* "i morgen" on one line under the chart - it may run into the empty neighbours (user 2026-11-24 screenshot). */
 .bar-axis span.axis-word { white-space: nowrap; overflow: visible; }
-/* ---- MinElpris only (2026-10-29): above is the free ElPriser app.css as is - the same template; below, what only
-   MinElpris pages use. Same selector = the free app's rule wins (it is above and these were removed). ---- */
+
+/* Each hour's price written on its column (user 2026-11-26), the "billigst" tag lifted above it. */
+.bars { padding-top: 38px; }
+.bar-val { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 2px; font-size: .58rem; line-height: 1; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
+.bar-col.sel .bar-val, .bar.now .bar-val { color: var(--text); font-weight: 700; }
+/* Price labels without overlap (user 2026-11-27, phone ss): many columns -> every 2nd; on a phone -> every 3rd. "nu" always. */
+.bars.many .bar-val:not(.v2):not(.vnow) { display: none; }
+@media (max-width: 560px) {
+    .bars.many .bar-val, .bars.some .bar-val { display: none; }
+    .bars.many .bar-val.v3, .bars.many .bar-val.vnow, .bars.some .bar-val.v2, .bars.some .bar-val.vnow { display: block; }
+}
+.bar-col.sel .bar-val { display: block !important; }   /* the tapped column always shows its price */
+.bar-col > .bar-tip { top: -36px; bottom: auto; }
+/* The dark tag centred above the chart (user 2026-11-27: "should always be centered"). */
+.bar-tip-row { text-align: center; height: 22px; margin-bottom: -16px; }
+.bar-tip-c { display: inline-block; white-space: nowrap; font-size: .72rem; font-weight: 700; background: var(--text); color: var(--bg);
+    padding: 2px 8px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+
+/* Elbil teaser: "Hvad koster 100 km?" (user 2026-11-26) */
+.tbl-wrap { overflow-x: auto; }
+.ev-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ev-table th, .ev-table td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+.ev-table th:first-child, .ev-table td:first-child { text-align: left; white-space: normal; }
+.ev-table th { color: var(--muted); font-weight: 600; }
+
+/* "2 timer" across the shaded run (user 2026-11-26): spans --n columns from the first one (2px gaps). */
+.run-len { position: absolute; left: var(--rf, 0%); top: 4px; width: calc(var(--n) * 100% + (var(--n) - 1) * 2px - var(--rf, 0%)); text-align: center;
+    font-size: .62rem; font-weight: 700; color: var(--text); pointer-events: none; z-index: 1; white-space: nowrap;   /* "2 timer" on one line on a phone */
+    text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg); }
+
+/* "Sådan er det regnet" - the explanation behind a tap (user 2026-11-26). */
+.calc-fold { margin-top: 8px; text-align: center; font-size: .85rem; }
+.calc-fold > summary { cursor: pointer; color: var(--muted); list-style: none; display: inline-block; padding: 4px 8px; }
+.calc-fold > summary::-webkit-details-marker { display: none; }
+.calc-fold > summary::after { content: " ▾"; }
+.calc-fold[open] > summary::after { content: " ▴"; }
+
+/* The sum and what its kr/kWh is, as one block (user 2026-11-26). */
+/* A small coloured box (user 2026-11-26), not just a line on the left. */
+.calc-pair { display: inline-block; padding: 8px 12px; border-radius: 10px; text-align: left;
+    background: color-mix(in srgb, var(--k-accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--k-accent) 30%, transparent); }
+.calc-pair .calc-why { font-weight: 400; font-size: .85rem; margin-top: 2px; }
+.calc-pair u { text-decoration-thickness: 1px; text-underline-offset: 2px; }
+
+/* One rhythm in the price/savings boxes (user 2026-11-26: "look at spacing on the two"):
+   the big number has air around it, small lines sit close to their line, a new group starts with a clear gap. */
+.now-tile .now-price { margin: 10px 0 6px; }
+.now-tile .now-device { margin: 0 0 2px; }
+.now-tile .now-device + .k-muted.small { margin-top: 2px; }
+.now-tile .now-gap { margin-top: 16px; }
+.now-tile .chips { margin-bottom: 12px; }
+.now-tile .now-verdict { margin-top: 14px; }
+
+/* Elbil block in "Prisen lige nu" (user's sketch 2026-11-27). All centred like the top of the card, the card's normal
+   text colour (not the red/green of the price level) and the same size as "Elbil · 100 km" (user: "css and font ... centerd"). */
+.now-tile .ev-block { border-top: 1px solid var(--border); margin-top: 16px; padding-top: 14px; text-align: center;
+    color: var(--text); font-size: .95rem; }
+.now-tile .ev-block > div { margin: 4px 0; }
+.now-tile .ev-head { font-weight: 700; margin-bottom: 8px !important; }
+/* The per-hour example as an open box (user 2026-11-27: "make this eksempel as a open box"). */
+.now-tile .run-hours { background: var(--bg3); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px;
+    margin: 12px auto 0 !important; max-width: 340px; }
+.now-tile .run-hours > div { margin: 3px 0; }
+.now-tile .run-hours .run-hours-head { font-weight: 700; margin-bottom: 6px; }
+.now-tile .run-hours .run-hours-sum { border-top: 1px solid var(--border); margin-top: 6px; padding-top: 6px; }
+.now-tile .ev-row { display: flex; justify-content: space-between; gap: 12px; max-width: 300px; margin-left: auto !important; margin-right: auto !important; }
+
+/* Equal buttons in a row (user 2026-11-27: "should buttons be equally sized?"): same width, centred, fits a phone. */
+.chips-equal { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; max-width: 420px; margin-left: auto; margin-right: auto; }
+.chips-equal .chip { width: 100%; text-align: center; white-space: nowrap; min-width: 0; }
+/* Size/age buttons: name on top, kWh small under it, so three fit on a phone (user's phone ss 2026-11-27: Ny/Gammel cut off). */
+.chips-equal .chip .chip-sub { display: block; font-size: .75rem; font-weight: 500; opacity: .85; }
+.chips-equal .chip:has(.chip-sub) { padding: 5px 6px; line-height: 1.2; }
+
+/* No "Læg på telefonen" on ElPriser (user 2026-11-27: "remove the læg på telefonen") - it covered the chart's prices. */
+.k-install-pill, .k-footer-install, #k-install { display: none !important; }
+
+/* ===== MinElpris only (2026-12-01: "same css template as the free one") - everything above is the free ElPriser app.css
+   word for word; keep it that way: copy the free file over and keep this tail. ===== */
 .muted { color: var(--muted); }
 .card {
     background: var(--bg2); border: 1px solid var(--border); border-radius: var(--k-radius-lg, 18px); box-shadow: var(--k-shadow);
     padding: 16px; margin-bottom: 12px;
 }
-/* Same card look as the homepage and the other Kolibri apps (user 2026-10-09): rounded, soft shadow, a real heading. */
 .card-title { font-size: 1.15rem; color: var(--text); font-weight: 700; line-height: 1.3; margin-bottom: 8px; }
 .appl-name .muted { font-weight: 400; font-size: .8rem; }
 .btn {
@@ -377,7 +463,6 @@ details.opt > summary::-webkit-details-marker { display: none; }
 .hist-row .muted { font-size: .8rem; }
 .dev-name .muted { font-weight: 400; font-size: .78rem; }
 .cat-item .muted { font-size: .78rem; }
-/* Accounts and advisor access (phase 2/3) */
 .grant { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
 .grant:first-child { border-top: 0; }
 .code {
@@ -407,13 +492,11 @@ details.opt > summary::-webkit-details-marker { display: none; }
 .de-sure.s-registered { border-color: var(--cheap); color: var(--cheap); }
 .de-sure.s-likely { border-color: var(--accent); color: var(--accent); }
 .member-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
-/* Show/hide cards: the title is the tap target, the phone remembers open/closed (js/ui.js). */
 details.card.fold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; margin-bottom: 0; }
 details.card.fold > summary::-webkit-details-marker { display: none; }
 details.card.fold > summary::after { content: "＋"; margin-left: auto; color: var(--muted); font-weight: 400; }
 details.card.fold[open] > summary::after { content: "－"; }
 details.card.fold[open] > summary { margin-bottom: 8px; }
-/* Camera-only input (2026-09-27) */
 .camera-btn { position: relative; overflow: hidden; text-align: center; font-size: 1.05rem; padding: 14px; cursor: pointer; }
 .camera-btn.busy { opacity: .7; cursor: progress; }
 .camera-input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
@@ -427,19 +510,15 @@ details.card.fold[open] > summary { margin-bottom: 8px; }
 .dev-save { color: var(--cheap); font-weight: 700; }
 .dev-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .dev-actions .btn { margin-left: auto; }
-/* First-login onboarding (Components/Onboarding.razor) */
 .onb-steps { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 4px; }
 .onb-headline { font-size: 1.35rem; font-weight: 700; margin: 4px 0 6px; }
 .onb-found { display: grid; gap: 2px; margin-top: 6px; }
-/* Shortcut links: the welcome steps and the front page box "Det kan MinElpris for dig". */
 .can-do-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
 .teaser:hover, .teaser:focus-visible { border-color: var(--accent); }
 .now-best span { color: var(--text); }
 .more-grid { display: grid; gap: 8px; }
 .more-btn { display: grid; gap: 2px; text-align: left; justify-items: start; white-space: normal; }
 .more-btn span { color: var(--muted); font-size: .88rem; font-weight: 500; }
-
-/* Phone (2026-11-19): the demo/advisor bar stacks - three narrow columns ("Du ser / en / demo") were hard to read. */
 @media (max-width: 520px) {
     .advisor-bar { display: block; }
     .advisor-bar a { display: inline-block; margin-top: 4px; }
