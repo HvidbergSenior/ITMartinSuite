@@ -6,6 +6,9 @@ namespace ITMartinHjem.Tests;
 // The marketplace for customers (2026-10-26): log in with the kundenummer (Kunder says yes or no), mark things in Salg.
 public class MarketTests
 {
+    // A day after the December 2026 pause (PauseRules), so the market is open.
+    private static DateTime Open() => new(2027, 1, 5);
+
     private sealed class Codes(string works) : IMarketCodes
     {
         public readonly List<string> Asked = [];
@@ -28,7 +31,7 @@ public class MarketTests
     public async Task The_kundenummer_is_typed_any_way_and_Kunder_decides()
     {
         var codes = new Codes("48217730");
-        var market = new MarketUseCases(codes, new Salg());
+        var market = new MarketUseCases(codes, new Salg(), today: Open);
 
         (await market.LoginAsync(" 4821 7730 ")).Should().Be(("48217730", (string?)null));
         (await market.LoginAsync("11112222")).Should().Be(((string?)null, "Det kundenummer kender vi ikke."));
@@ -39,10 +42,10 @@ public class MarketTests
     [Test]
     public async Task When_Salg_is_down_the_page_still_works()
     {
-        var market = new MarketUseCases(new Codes(""), new Salg(down: true));
+        var market = new MarketUseCases(new Codes(""), new Salg(down: true), today: Open);
         (await market.ToggleAsync("48217730", 7)).Error.Should().Be(MarketUseCases.Unreachable);
         (await market.MineAsync("48217730")).Should().BeEmpty();
-        (await new MarketUseCases(new Codes(""), new Salg()).MineAsync("48217730")).Should().BeEquivalentTo([7, 9]);
+        (await new MarketUseCases(new Codes(""), new Salg(), today: Open).MineAsync("48217730")).Should().BeEquivalentTo([7, 9]);
     }
 
     [Test]

@@ -7,6 +7,9 @@ namespace ITMartinHjem.Tests;
 // Markedsplads on bogshoppen.dk (2026-11-05): Byd + Mit bundt.
 public class MarketOfferTests
 {
+    // A day after the December 2026 pause (PauseRules), so the market is open.
+    private static DateTime Open() => new(2027, 1, 5);
+
     [Test]
     public void Mit_bundt_toggles_keeps_the_order_and_is_per_customer()
     {
@@ -54,7 +57,7 @@ public class MarketOfferTests
     private static (MarketUseCases Uc, FakeOffers Offers) Make()
     {
         var offers = new FakeOffers();
-        return (new MarketUseCases(new NoCodes(), new NoInterests(), offers), offers);
+        return (new MarketUseCases(new NoCodes(), new NoInterests(), offers, Open), offers);
     }
 
     [Test]

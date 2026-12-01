@@ -1,0 +1,27 @@
+@inject NavigationManager Nav
+@using ITMartinHjem.Domain
+
+@* December 2026 pause (user 2026-12-01: "put that up on both bogshoppen and ITMartin as a fact"): the CVR is closed per 30.11
+   so December can be on dagpenge, and a-kassen says no drift at all - not even reservations. One calm card on top of every page
+   of both sites; it goes away by itself on 1.1.2027 (PauseRules). *@
+@if (PauseRules.Closed(Dk.Today))
+{
+    <section class="k-pause" role="status">
+        @if (_bs)
+        {
+            <h2>@PauseRules.BogshoppenTitle</h2>
+            <p>@PauseRules.BogshoppenText</p>
+            <p>@PauseRules.BogshoppenText2</p>
+        }
+        else
+        {
+            <h2>@PauseRules.ItMartinTitle</h2>
+            <p>@PauseRules.ItMartinText</p>
+        }
+    </section>
+}
+
+@code {
+    private bool _bs;
+    protected override void OnInitialized() => _bs = BogshoppenHome.IsHost(new Uri(Nav.Uri).Host);
+}

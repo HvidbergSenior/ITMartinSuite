@@ -1076,6 +1076,10 @@
                 @if (_picks.Count > 0)
                 {
                     <div class="bs-pk-total"><span>I alt</span><b>@total kr</b></div>
+                    @* December 2026 pause (PauseRules): look, but no reservations until 1.1.2027. *@
+                    @if (ITMartinHjem.Domain.PauseRules.Closed(ITMartinHjem.Domain.Dk.Today)) { <p class="bs-pause-order" role="status">@ITMartinHjem.Domain.PauseRules.Message</p> }
+                    else
+                    {
                     <div class="bs-order">
                         <h4>Læg dem til side til mig</h4>
                         @if (OrderCustomer == "")
@@ -1123,6 +1127,7 @@
                             <p class="k-help">Det er en reservation – den binder dig ikke. Vi holder varerne i 7 dage og skriver til dig om, hvor du henter dem. Du betaler kontant, når du får pakken – eller med bankoverførsel. <a href="/handelsbetingelser">Handelsbetingelser</a></p>
                         }
                     </div>
+                    }
                     @* Start over (user 2026-11-30: "some way of clearing the packages"): two presses, so one slip does not empty it. *@
                     <div class="bs-pk-clear">
                         @if (_clearAsk) { <span>Tøm hele pakken?</span> <button type="button" class="k-btn k-btn-sm" @onclick="ClearPicks">Ja, tøm den</button> <button type="button" class="k-btn k-btn-sm k-btn-ghost" @onclick="() => _clearAsk = false">Nej</button> }

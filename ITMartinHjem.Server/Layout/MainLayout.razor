@@ -59,6 +59,8 @@ else
 @* Christmas red on BOTH sites (user 2026-11-30: "itmartin needs same color as bogshoppen") - app.css reads body:has(.k-jul). *@
 @if (ITMartinHjem.Domain.JulRules.On(ITMartinHjem.Domain.Dk.Today)) { <span class="k-jul" hidden></span> }
 <div class="k-main"><div class="k-content">
+    @* December 2026: "åbner 1. januar" as a fact on both sites (PauseRules). Not on the admin pages. *@
+    @if (!Nav.ToBaseRelativePath(Nav.Uri).StartsWith("admin", StringComparison.OrdinalIgnoreCase)) { <PauseNotice /> }
     @* No emojis anywhere on the sites (user 2026-10-12) - shared components read this. *@
     <CascadingValue Name="Plain" Value="true">@Body</CascadingValue>
     @* Not on the front page (user 2026-11-23: "mørk visning should not be on Forside"); the phone's own light/dark still applies. *@

@@ -52,9 +52,12 @@ public sealed class BundleDrafts
     public void Clear(string customer) => _d.TryRemove(customer, out _);
 }
 
-public sealed class MarketUseCases(IMarketCodes codes, IInterestGateway interests, IOfferGateway? offers = null)
+public sealed class MarketUseCases(IMarketCodes codes, IInterestGateway interests, IOfferGateway? offers = null, Func<DateTime>? today = null)
 {
     public const string Unreachable = "Det kan ikke gemmes lige nu – prøv igen om lidt.";
+
+    // December 2026 pause (PauseRules): no log-in, bids, bundles, stars or loans until 1.1.2027.
+    private bool Paused => ITMartinHjem.Domain.PauseRules.Closed(today?.Invoke() ?? ITMartinHjem.Domain.Dk.Today);
 
     /// <summary>"4821 7730" -> "48217730"; null when it is not 8 digits.</summary>
     public static string? Normalise(string? code)
@@ -66,6 +69,7 @@ public sealed class MarketUseCases(IMarketCodes codes, IInterestGateway interest
     /// <returns>The kundenummer to remember, or the reason in Danish.</returns>
     public async Task<(string? Customer, string? Error)> LoginAsync(string? typed, CancellationToken ct = default)
     {
+        if (Paused) return (null, ITMartinHjem.Domain.PauseRules.Message);
         if (Normalise(typed) is not { } code) return (null, "Dit nummer har 8 cifre – du finder det i mailen fra os.");
         var (ok, error) = await codes.CheckAsync(code, ct);
         return ok ? (code, null) : (null, error == "" ? "Det nummer virker ikke." : error);
@@ -73,6 +77,7 @@ public sealed class MarketUseCases(IMarketCodes codes, IInterestGateway interest
 
     public async Task<ShopInterest> ToggleAsync(string customer, int itemId, CancellationToken ct = default)
     {
+        if (Paused) return new(false, 0, ITMartinHjem.Domain.PauseRules.Message);
         try { return await interests.ToggleAsync(customer, itemId, ct); }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { return new(false, 0, Unreachable); }
     }
@@ -80,6 +85,7 @@ public sealed class MarketUseCases(IMarketCodes codes, IInterestGateway interest
     /// <summary>Byd: the most they would pay - Salg keeps it hidden until the Saturday auction.</summary>
     public async Task<ShopOfferAnswer> BidAsync(string customer, int itemId, int? maxKr, CancellationToken ct = default)
     {
+        if (Paused) return new(false, ITMartinHjem.Domain.PauseRules.Message);
         if (customer == "") return new(false, "Log ind med dit nummer først.");
         if (maxKr is not { } kr) return new(false, "Skriv, hvad du højst vil give.");
         try { return await (offers ?? throw new InvalidOperationException()).BidAsync(customer, itemId, kr, ct); }
@@ -96,6 +102,7 @@ public sealed class MarketUseCases(IMarketCodes codes, IInterestGateway interest
     /// <summary>Mit bundt sent: one bid for all (kr) or a question (null).</summary>
     public async Task<ShopOfferAnswer> BundleAsync(string customer, IReadOnlyList<int> itemIds, int? kr, CancellationToken ct = default)
     {
+        if (Paused) return new(false, ITMartinHjem.Domain.PauseRules.Message);
         if (customer == "") return new(false, "Log ind med dit nummer først.");
         if (itemIds.Count < 2) return new(false, "Læg mindst 2 ting i bundtet.");
         try { return await (offers ?? throw new InvalidOperationException()).BundleAsync(customer, itemIds, kr, ct); }
@@ -121,6 +128,7 @@ public sealed class MarketUseCases(IMarketCodes codes, IInterestGateway interest
     // -- Lån en konsol (2026-11-21) --
     public async Task<ShopOfferAnswer> LoanAsync(string customer, string console, DateTime friday, bool tenDvds, CancellationToken ct = default)
     {
+        if (Paused) return new(false, ITMartinHjem.Domain.PauseRules.Message);
         if (customer == "") return new(false, "Log ind med dit nummer først.");
         try { return await (offers ?? throw new InvalidOperationException()).LoanAsync(new ShopLoanPlace(customer, console, friday, tenDvds), ct); }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException) { return new(false, Unreachable); }
@@ -143,6 +151,7 @@ public sealed class MarketUseCases(IMarketCodes codes, IInterestGateway interest
     /// <summary>"Dit bud" on one thing (2026-11-21) - haggled like a bundle.</summary>
     public async Task<ShopOfferAnswer> ItemOfferAsync(string customer, int itemId, int? kr, CancellationToken ct = default)
     {
+        if (Paused) return new(false, ITMartinHjem.Domain.PauseRules.Message);
         if (customer == "") return new(false, "Log ind med dit nummer først.");
         if (kr is not > 0) return new(false, "Skriv, hvad du vil give.");
         try { return await (offers ?? throw new InvalidOperationException()).ItemOfferAsync(customer, itemId, kr.Value, ct); }
@@ -160,6 +169,7 @@ public sealed class MarketUseCases(IMarketCodes codes, IInterestGateway interest
     /// <summary>Yes to the price, a new bid, or no thanks.</summary>
     public async Task<ShopOfferAnswer> ReplyAsync(string customer, int bundleId, bool accept, int? kr, bool reject, CancellationToken ct = default)
     {
+        if (Paused) return new(false, ITMartinHjem.Domain.PauseRules.Message);
         if (customer == "") return new(false, "Log ind med dit nummer først.");
         try { return await (offers ?? throw new InvalidOperationException()).ReplyAsync(bundleId, new ShopBundleReply(customer, accept, kr, reject), ct); }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException) { return new(false, Unreachable); }

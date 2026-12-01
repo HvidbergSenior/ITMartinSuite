@@ -104,6 +104,7 @@ public sealed class PackOrderUseCases(ChatUseCases chat, IShopGateway shop, Cust
     /// NEW e-mail is logged straight in; a known one gets its number by mail again.</summary>
     public async Task<PackJoinResult> JoinAsync(string? name, string? email, bool consent, string address, CancellationToken ct = default)
     {
+        if (ITMartinHjem.Domain.PauseRules.Closed(ITMartinHjem.Domain.Dk.Today)) return new("", false, ITMartinHjem.Domain.PauseRules.Message);
         if (!throttle.TryTake(address)) return new("", false, ITMartinHjem.Domain.PackJoinRules.TooMany);
         var r = await customers.FollowBogshoppenAsync(name, email, [], ITMartinHjem.Domain.PackJoinRules.Note, consent, ct);
         if (r.Error is not null) return new("", false, r.Error);
@@ -117,6 +118,7 @@ public sealed class PackOrderUseCases(ChatUseCases chat, IShopGateway shop, Cust
     /// nothing is sent when Salg does not answer.</summary>
     public async Task<PackOrderResult> SendAsync(string visitorKey, string customer, string name, string contact, IReadOnlyList<PackPick> picks)
     {
+        if (ITMartinHjem.Domain.PauseRules.Closed(ITMartinHjem.Domain.Dk.Today)) return new(ITMartinHjem.Domain.PauseRules.Message);
         if (customer.Length != 8 || !customer.All(char.IsDigit)) return new("Log ind med dit nummer (8 cifre) for at bestille.");
         var ok = picks.Where(p => PackPicks.Pickable(p.Deal)).Take(PackPicks.Max).ToList();
         if (ok.Count == 0) return new("Læg mindst én ting i pakken først.");
