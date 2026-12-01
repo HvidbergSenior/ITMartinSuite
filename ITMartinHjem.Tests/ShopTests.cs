@@ -132,3 +132,39 @@ public class PackPickTests
         msg.Should().Contain("Bøger: 3 for 100 kr – 2 stk. = 66 kr (mangler 1 for en hel pakke)").And.Contain("Kristin Lavransdatter (nr. 1)").And.NotContain("Ikke i pakke");
     }
 }
+
+public class ShopCacheTests
+{
+    private sealed class CountingLager : IShopGateway
+    {
+        public int Calls;
+        public Task<(bool CanPay, List<ShopItem> Items)> SearchAsync(string? text, string? kind, CancellationToken ct = default) => Task.FromResult((true, new List<ShopItem>()));
+        public Task<(bool CanPay, ShopItem Item, List<ShopProof> Proof)?> ItemAsync(int id, CancellationToken ct = default) => Task.FromResult<(bool, ShopItem, List<ShopProof>)?>(null);
+        public Task<byte[]?> PhotoAsync(int id, CancellationToken ct = default) => Task.FromResult<byte[]?>(null);
+        public Task<List<(ShopItem Item, List<ShopProof> Proof)>> FeaturedAsync(CancellationToken ct = default) => Task.FromResult(new List<(ShopItem, List<ShopProof>)>());
+        public Task<(string? Url, string? Error)> BuyAsync(int id, string siteBase, CancellationToken ct = default) => Task.FromResult<(string?, string?)>((null, "x"));
+        public Task<ShopOrder?> OrderAsync(string token, CancellationToken ct = default) => Task.FromResult<ShopOrder?>(null);
+        public Task<ShopOverview> OverviewAsync(int perShelf, CancellationToken ct = default) => Task.FromResult(new ShopOverview([], []));
+        public Task<ShopMarket> MarketAsync(string? type, string? kind, string? usage, string? text, string? sort, int page, CancellationToken ct = default, string? price = null, string? language = null, IReadOnlyCollection<string>? categories = null, string? genre = null)
+        {
+            Calls++;
+            return Task.FromResult(new ShopMarket(true, [], [], [], Calls));
+        }
+        public Task<ShopQuote> QuoteAsync(IReadOnlyList<int> itemIds, CancellationToken ct = default) => Task.FromResult(new ShopQuote(false, [], 0, 0, [], []));
+        public Task<(string? Url, string? Error)> BuyBasketAsync(IReadOnlyList<int> itemIds, string siteBase, CancellationToken ct = default) => Task.FromResult<(string?, string?)>((null, "x"));
+    }
+
+    [Test]
+    public async Task Pressing_the_same_shop_twice_asks_Salg_once_and_another_shop_asks_again()
+    {
+        var lager = new CountingLager();
+        var cache = new ShopCache();
+        var a = new ShopUseCases(lager, new ShopSeller("ITMartin", "46253442", "", "", ""), cache);
+        var b = new ShopUseCases(lager, new ShopSeller("ITMartin", "46253442", "", "", ""), cache);   // another visitor
+        await a.MarketAsync(null, null, null, null, "titel", 0, categories: ["Bøger"]);
+        await b.MarketAsync(null, null, null, null, "titel", 0, categories: ["Bøger"]);
+        lager.Calls.Should().Be(1);
+        await b.MarketAsync(null, null, null, null, "titel", 0, categories: ["Film"]);
+        lager.Calls.Should().Be(2);
+    }
+}

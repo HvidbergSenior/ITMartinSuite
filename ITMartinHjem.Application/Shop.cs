@@ -40,7 +40,30 @@ public sealed record ShopSeller(string Company, string Cvr, string Address, stri
     public bool Complete => Company != "" && Cvr != "";
 }
 
-public sealed class ShopUseCases(IShopGateway lager, ShopSeller seller)
+/// <summary>Shop lists kept a short while for EVERY visitor (user 2026-12-01: "Henter produkterne ... search is still slow" - pressing
+/// Bøger asked Salg again each time, ~0,4 s on a PC and 1-3 s on a phone). Same question within <see cref="Keep"/> = the answer
+/// already in memory. Stock changes slowly; a sold thing may show up to two minutes longer, and the reservation checks Salg anyway.</summary>
+public sealed class ShopCache
+{
+    public static readonly TimeSpan Keep = TimeSpan.FromMinutes(2);
+    private const int Max = 300;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (ShopMarket Market, DateTime At)> _markets = new();
+
+    public bool TryGet(string key, DateTime now, out ShopMarket market)
+    {
+        if (_markets.TryGetValue(key, out var hit) && now - hit.At < Keep) { market = hit.Market; return true; }
+        market = null!;
+        return false;
+    }
+
+    public void Put(string key, ShopMarket market, DateTime now)
+    {
+        if (_markets.Count >= Max) _markets.Clear();   // simple and safe: a full cache just starts over
+        _markets[key] = (market, now);
+    }
+}
+
+public sealed class ShopUseCases(IShopGateway lager, ShopSeller seller, ShopCache? cache = null)
 {
     public const string Unreachable = "Lageret svarer ikke lige nu – prøv igen om lidt.";
 
@@ -108,7 +131,14 @@ public sealed class ShopUseCases(IShopGateway lager, ShopSeller seller)
     {
         try
         {
-            var m = await lager.MarketAsync(type, kind, usage, text, sort, page, ct, price, language, categories, genre);
+            var key = string.Join("|", type, kind, usage, text?.Trim().ToLowerInvariant(), sort, page, price, language, genre,
+                string.Join(",", categories ?? []));
+            var now = DateTime.UtcNow;
+            if (cache is null || !cache.TryGet(key, now, out var m))
+            {
+                m = await lager.MarketAsync(type, kind, usage, text, sort, page, ct, price, language, categories, genre);
+                cache?.Put(key, m, now);
+            }
             return (m with { CanPay = m.CanPay && seller.Complete }, null);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { return (null, Unreachable); }
@@ -166,6 +196,7 @@ public static class ShopRegistration
     public static IServiceCollection AddHjemShop(this IServiceCollection services, ShopSeller seller)
     {
         services.AddSingleton(seller);
+        services.AddSingleton<ShopCache>();
         services.AddScoped<ShopUseCases>();
         return services;
     }

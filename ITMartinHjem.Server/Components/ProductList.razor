@@ -501,7 +501,7 @@
 
     private async Task LoadOverview()
     {
-        if (_overviewCache is { } c && DateTime.UtcNow - c.At < TimeSpan.FromMinutes(1)) { (_overview, _error) = (c.Overview, null); return; }
+        if (_overviewCache is { } c && DateTime.UtcNow - c.At < ShopCache.Keep) { (_overview, _error) = (c.Overview, null); return; }
         var (overview, error) = await Shop.OverviewAsync(3);
         (_overview, _error) = (overview, error);
         if (overview is not null) _overviewCache = (overview, DateTime.UtcNow);
@@ -771,6 +771,8 @@
         // A series shows only its own things (2026-11-30: "24" also found "Brødrene Mortensens jul – Afsnit 13 til 24").
         _items.AddRange(_batch is { } series ? market.Items.Where(i => InSeries(i, series)) : market.Items);
         _market = market;
+        // Show the products now; the verdicts ("Hvad syntes du?") come a moment later (2026-12-01: one round trip less before the list).
+        StateHasChanged();
         _verdicts = await Market.VerdictsAsync(_items.Select(i => i.Id).ToList());
     }
 
