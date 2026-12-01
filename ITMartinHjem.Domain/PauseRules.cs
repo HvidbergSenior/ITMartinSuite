@@ -15,11 +15,8 @@ public static class PauseRules
     public const string Message = "Bogshoppen åbner 1. januar 2027 – indtil da kan du kigge, men ikke lægge til side eller bestille.";
 
     public const string BogshoppenTitle = "Bogshoppen åbner 1. januar 2027";
-    public const string BogshoppenText =
-        "Jeg spurgte min a-kasse, om jeg kunne åbne allerede i december – også fordi jeg i december er på et iværksætterkursus, " +
-        "som a-kassen selv har sat i gang, og starter op på fuld tid 1. januar. Men reglerne er klare: mens jeg får dagpenge, må jeg " +
-        "ikke drive virksomhed – heller ikke tage imod reservationer eller gøre klar. Derfor lukker jeg mit CVR (ITMartin) pr. " +
-        "30. november og åbner det igen 1. januar 2027 – samme navn, samme CVR.";
+    // Word for word the same as itmartin.dk (user 2026-12-01: "begge steder?" - yes); Bogshoppen adds only BogshoppenText2.
+    public const string BogshoppenText = ItMartinText;
     public const string BogshoppenText2 =
         "Du er velkommen til at kigge, men læg til side og \"Få dit nummer\" åbner først 1. januar. Glæd dig – der er tusindvis " +
         "af bøger, film, musik og tegneserier klar.";
