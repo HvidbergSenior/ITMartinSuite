@@ -35,16 +35,24 @@ public sealed class Kundekartotek(ICustomerRepository repo, TimeProvider clock, 
     /// <returns>Error for the person, or their kundenummer (the same one every time they sign up).</returns>
     public async Task<(string? Error, string Code)> SignUpWithCodeAsync(SignUpRequest r, CancellationToken ct = default)
     {
+        var (error, code, _) = await SignUpCheckedAsync(r, ct);
+        return (error, code);
+    }
+
+    /// <returns>As SignUpWithCodeAsync, plus New = the e-mail was not here before.</returns>
+    public async Task<(string? Error, string Code, bool New)> SignUpCheckedAsync(SignUpRequest r, CancellationToken ct = default)
+    {
         var email = KundeWords.Normalize(r.Email);
-        if (!KundeWords.IsRealEmail(email) || email.Length > Customer.MaxEmail) return ("Skriv en rigtig e-mail, fx navn@gmail.com.", "");
-        if (r.ConsentText.Trim().Length == 0) return ("Sæt flueben, hvis du vil skrives op som interesseret.", "");
+        if (!KundeWords.IsRealEmail(email) || email.Length > Customer.MaxEmail) return ("Skriv en rigtig e-mail, fx navn@gmail.com.", "", false);
+        if (r.ConsentText.Trim().Length == 0) return ("Sæt flueben, hvis du vil skrives op som interesseret.", "", false);
         var c = await repo.ByEmailAsync(email, ct);
-        if (c is null && await NewEmailErrorAsync(email, ct) is { } error) return (error, "");
+        var isNew = c is null;
+        if (isNew && await NewEmailErrorAsync(email, ct) is { } error) return (error, "", false);
         c ??= Customer.New(email, r.Name, Now);
         var code = await FreeCodeAsync(ct);
         c.SignUp(r with { Email = email }, Now, () => code);
         await repo.SaveAsync(c, ct);
-        return (null, c.Code);
+        return (null, c.Code, isNew);
     }
 
     /// <summary>A new e-mail (user 2026-10-29): a typo in a big provider gets "Mente du …?", and a domain without a mail

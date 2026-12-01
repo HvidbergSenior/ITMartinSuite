@@ -37,7 +37,9 @@ public sealed record HelperInfo(string Code, string Name);
 /// <summary>NeedsCode = the extras in the app need the kundenummer (ElPriser, Stem); false = open to all (Temperatur).</summary>
 public sealed record FreeAppInfo(string Name, string Url, string Text, bool NeedsCode = true);
 
-public sealed record SignUpResponse(string Code);
+/// <summary>New = this e-mail was not in Kunder before (2026-12-01: bogshoppen.dk logs only a NEW customer straight in -
+/// a known e-mail gets its number by mail, so nobody can order as someone else by typing their e-mail).</summary>
+public sealed record SignUpResponse(string Code, bool New = false);
 public sealed record CodeCheckRequest(string Code, string App);
 
 /// <summary>The "app" Lager and Vareinfo ask for (user 2026-10-24: helpers log in with their kundenummer): ok only for a

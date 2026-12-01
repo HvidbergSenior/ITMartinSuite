@@ -9,8 +9,8 @@ internal static class KunderEndpoints
         app.MapPost(KunderApi.SignUp, async (SignUpRequest r, Kundekartotek k) => Answer(await k.SignUpAsync(r))).DisableAntiforgery();
         app.MapPost(KunderApi.SignUpWithCode, async (SignUpRequest r, Kundekartotek k) =>
         {
-            var (error, code) = await k.SignUpWithCodeAsync(r);
-            return error is null ? Results.Ok(new SignUpResponse(code)) : Results.BadRequest(new ErrorResponse(error));
+            var (error, code, isNew) = await k.SignUpCheckedAsync(r);
+            return error is null ? Results.Ok(new SignUpResponse(code, isNew)) : Results.BadRequest(new ErrorResponse(error));
         }).DisableAntiforgery();
         app.MapPost(KunderApi.CheckCode, async (CodeCheckRequest r, Kundekartotek k, FreeApps apps) =>
             Results.Ok(await k.CheckCodeAsync(r.Code, r.App, await apps.AllAsync()))).DisableAntiforgery();

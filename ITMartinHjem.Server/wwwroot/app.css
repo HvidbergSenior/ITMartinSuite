@@ -1379,3 +1379,7 @@ html[data-theme="dark"] .bs-jul-head,html[data-theme="dark"] .bs-jul-head h2{col
 .bs-jul-box .bs-jul-banner{margin:0}
 .bs-jul-strip>summary{display:inline}
 .bs-jul-strip:not([open]){display:inline-block}
+/* "Få dit nummer" in Din pakke (2026-12-01) */
+.bs-join { display: grid; gap: 8px; margin: 6px 0 14px; padding: 14px; border: 2px solid var(--k-accent); border-radius: 14px; background: var(--k-card); }
+.bs-join-title { margin: 0; }
+.bs-new-code { padding: 12px 14px; border-radius: 12px; background: var(--k-accent-soft, #f9e9de); color: var(--k-text); border-left: 5px solid var(--k-accent); }

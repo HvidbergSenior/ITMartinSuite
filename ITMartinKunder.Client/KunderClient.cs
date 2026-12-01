@@ -26,22 +26,33 @@ public sealed class KunderClient(HttpClient http, KunderOutbox outbox, ILogger<K
     /// outbox and Martin sends the number by mail later).</returns>
     public async Task<(string? Error, string Code)> SignUpWithCodeAsync(SignUpRequest req, CancellationToken ct = default)
     {
+        var (error, code, _) = await SignUpCheckedAsync(req, ct);
+        return (error, code);
+    }
+
+    /// <returns>As SignUpWithCodeAsync, plus New = Kunder did not know the e-mail before (false when Kunder did not answer).</returns>
+    public async Task<(string? Error, string Code, bool New)> SignUpCheckedAsync(SignUpRequest req, CancellationToken ct = default)
+    {
         req = req with { Email = KundeWords.Normalize(req.Email), AtUtc = req.AtUtc ?? DateTime.UtcNow };
-        if (!KundeWords.IsRealEmail(req.Email)) return ("Skriv en rigtig e-mail, fx navn@gmail.com.", "");
-        if (KundeWords.SuggestEmail(req.Email) is { } meant) return ($"Mente du {meant}? Ret e-mailen, og tryk igen.", "");
+        if (!KundeWords.IsRealEmail(req.Email)) return ("Skriv en rigtig e-mail, fx navn@gmail.com.", "", false);
+        if (KundeWords.SuggestEmail(req.Email) is { } meant) return ($"Mente du {meant}? Ret e-mailen, og tryk igen.", "", false);
         try
         {
             using var res = await http.PostAsJsonAsync(KunderApi.SignUpWithCode, req, Json, ct);
-            if (res.IsSuccessStatusCode) return (null, (await res.Content.ReadFromJsonAsync<SignUpResponse>(Json, ct))?.Code ?? "");
+            if (res.IsSuccessStatusCode)
+            {
+                var ok = await res.Content.ReadFromJsonAsync<SignUpResponse>(Json, ct);
+                return (null, ok?.Code ?? "", ok?.New ?? false);
+            }
             if (res.StatusCode == HttpStatusCode.BadRequest)
-                return ((await res.Content.ReadFromJsonAsync<ErrorResponse>(Json, ct))?.Error ?? "Det kunne ikke gemmes.", "");
+                return ((await res.Content.ReadFromJsonAsync<ErrorResponse>(Json, ct))?.Error ?? "Det kunne ikke gemmes.", "", false);
             throw new HttpRequestException($"Kunder answered {(int)res.StatusCode}");
         }
         catch (Exception ex) when (Unreachable(ex, ct))
         {
             log.LogWarning("Kunder did not answer ({Message}) - sign-up kept in the outbox", ex.Message);
             outbox.Add(KunderApi.SignUp, req);
-            return (null, "");
+            return (null, "", false);
         }
     }
 

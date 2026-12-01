@@ -10,9 +10,9 @@ public sealed class KunderGateway(KunderClient kunder) : ICustomerGateway
 {
     public async Task<SignUpResult> SignUpAsync(CustomerSignUp s, CancellationToken ct = default)
     {
-        var (error, code) = await kunder.SignUpWithCodeAsync(new SignUpRequest(s.Email, s.Name,
+        var (error, code, isNew) = await kunder.SignUpCheckedAsync(new SignUpRequest(s.Email, s.Name,
             s.Company == CustomerOf.Bogshoppen ? Companies.Bogshoppen : Companies.ITMartin, s.App, s.Source, s.ConsentText, s.Interests), ct);
-        return new(error, code, error is null ? "" : KundeWords.SuggestEmail(s.Email) ?? "");
+        return new(error, code, error is null ? "" : KundeWords.SuggestEmail(s.Email) ?? "", isNew);
     }
 
     public Task UnsubscribeAsync(string email, CancellationToken ct = default) => kunder.UnsubscribeAsync(email, ct);

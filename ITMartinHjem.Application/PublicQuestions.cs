@@ -88,6 +88,7 @@ public static class DependencyInjection
         // context per call, and ChatUseCases carries the live events between the visitor's and Martin's screens.
         services.AddSingleton<PushUseCases>();
         services.AddSingleton<ChatUseCases>();
+        services.AddSingleton<SignUpThrottle>();   // "Få dit nummer" in Din pakke: sign-ups per address per hour (2026-12-01)
         services.AddScoped<PackOrderUseCases>();   // scoped: it calls Salg through the typed HttpClient (2026-12-01)
         services.AddSingleton<IOwnerInbox, ChatOwnerInbox>();   // "prøv gratis" requests land in the chat in Svar
         services.AddSingleton<VisitUseCases>();

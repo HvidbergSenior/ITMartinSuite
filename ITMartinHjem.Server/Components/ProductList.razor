@@ -254,6 +254,8 @@
     // Ordering a pack reads the number like Mine ønsker - the marketplace is closed, so Customer is "" even when logged in (2026-11-30).
     [CascadingParameter(Name = "WishCustomer")] public string OrderCustomer { get; set; } = "";
     [SupplyParameterFromQuery(Name = "markedfejl")] public string? MarkedFejl { get; set; }
+    /// <summary>"1" right after "Få mit nummer" made a new customer (2026-12-01) - the order box opens and shows the number.</summary>
+    [SupplyParameterFromQuery(Name = "nytnummer")] public string? NytNummer { get; set; }
     private HashSet<int> _marked = [];
     private Dictionary<int, int> _myBids = [];
     private int? _bidOpen;
@@ -277,7 +279,8 @@
     private string? _mineMsg;
     private string MineLabel => _mine.Count(m => m.PriceForYou is not null && m.Status is not ("Aftalt" or "Afvist")) is var n and > 0 ? $"Mine bud ({n} svar)" : "Mine bud";
     private string? _bundleMsg;
-    private string BackPath => new Uri(Nav.Uri).PathAndQuery.Split("markedfejl=")[0].TrimEnd('?', '&');
+    // Without the one-off notes (a log-in error, the new number), so they do not pile up in the address.
+    private string BackPath => ITMartinHjem.Domain.PackJoinRules.WithoutNotes(new Uri(Nav.Uri).PathAndQuery);
     private static string ShowCode(string c) => c.Length == 8 ? c[..4] + " " + c[4..] : c;
 
     private async Task LoadMarket()
@@ -1031,7 +1034,7 @@
         if (_picks.Count == 0 && _packMsg == "") return;
         var packs = PackPicks.Progress(_picks);
         var total = packs.Sum(p => p.Kr);
-        var open = _packOpen || _packMsg != "" || (!_fejlSeen && !string.IsNullOrEmpty(MarkedFejl));
+        var open = _packOpen || _packMsg != "" || (!_fejlSeen && (!string.IsNullOrEmpty(MarkedFejl) || NytNummer == "1"));
         @* "MORE NICENESS OVER THE PACKAGE VIEW AND THE ORDER" (2026-11-30): a card per pack with a bar, small pictures with a little x,
            one big total, the order in its own box - and a bar at the bottom of the screen that always shows the pack. *@
         <section class="k-card bs-mypack @(open ? "is-open" : "")" id="din-pakke" aria-label="Din pakke">
@@ -1077,7 +1080,7 @@
                         @if (OrderCustomer == "")
                         {
                         <ol class="bs-howto">
-                            <li class="@(OrderCustomer != "" ? "is-done" : "")">Log ind med dit nummer (8 cifre) – det står i mailen fra os.</li>
+                            <li class="@(OrderCustomer != "" ? "is-done" : "")">Få dit nummer herunder – det er gratis. Har du et, så log ind.</li>
                             <li>Tryk <b>Send pakken til os</b>.</li>
                             <li>Vi holder varerne til dig i 7 dage og skriver til dig, så vi kan aftale, hvor du får dem: hos os, på et loppemarked eller et mødested. Du betaler kontant, når du får pakken – eller med bankoverførsel. <a href="/handelsbetingelser">Handelsbetingelser</a></li>
                         </ol>
@@ -1085,19 +1088,35 @@
                         @* Only with the customer number (2026-11-30). The picks live in this browser, so they are still here after the log-in. *@
                         @if (OrderCustomer == "")
                         {
+                            @* "Få dit nummer" right here (2026-12-01, "simpleness ... easy access"): no detour, the pack stays in this browser. *@
+                            @if (!string.IsNullOrEmpty(MarkedFejl)) { <p class="bs-market-err" role="alert">@MarkedFejl</p> }
+                            <form method="post" action="/pakke/ny-kunde" class="bs-join">
+                                <input type="hidden" name="tilbage" value="@BackPath" />
+                                <p class="bs-join-title"><b>Ny her?</b> Få dit nummer – det tager 10 sekunder.</p>
+                                <input class="k-input" name="navn" required maxlength="80" placeholder="Dit navn" aria-label="Dit navn" autocomplete="name" />
+                                <input class="k-input" name="mail" type="email" required maxlength="120" placeholder="Din e-mail" aria-label="Din e-mail" autocomplete="email" />
+                                <label class="sp-optin"><input type="checkbox" name="samtykke" required /> <span>@ITMartinHjem.Domain.BogshoppenRules.ConsentText</span></label>
+                                <button class="k-btn k-btn-primary k-btn-block" type="submit">Få mit nummer</button>
+                            </form>
                             <form method="post" action="/marked/ind" class="bs-market-login">
                                 <input type="hidden" name="tilbage" value="@BackPath" />
+                                <span class="k-help"><b>Har du et nummer?</b></span>
                                 <span class="bs-market-row">
                                     <input class="k-input" name="kode" inputmode="numeric" placeholder="Dit nummer (8 cifre)" aria-label="Dit nummer" required />
-                                    <button class="k-btn k-btn-primary" type="submit">Log ind</button>
+                                    <button class="k-btn k-btn-secondary" type="submit">Log ind</button>
                                 </span>
-                                @if (!string.IsNullOrEmpty(MarkedFejl)) { <span class="bs-market-err" role="alert">@MarkedFejl</span> }
-                                <span class="k-help">Har du ikke et nummer? <a href="/skriv-dig-op">Skriv dig op</a> – det er gratis.</span>
                             </form>
                         }
                         else
                         {
+                            @if (NytNummer == "1")
+                            {
+                                <p class="bs-new-code" role="status">Velkommen! Dit nummer er <b>@ShowCode(OrderCustomer)</b> – gem det. Vi har også sendt det på mail. Tryk nu <b>Send pakken til os</b>.</p>
+                            }
+                            else
+                            {
                             <p class="bs-order-who">Du bestiller som nummer <b>@ShowCode(OrderCustomer)</b></p>
+                            }
                             <input class="k-input" @bind="_packContact" placeholder="Din mail eller dit telefonnummer (kan springes over)" aria-label="Mail eller telefon" />
                             <button type="button" class="k-btn k-btn-primary bs-order-send" @onclick="SendPack">Send pakken til os · @total kr</button>
                             <p class="k-help">Det er en reservation – den binder dig ikke. Vi holder varerne i 7 dage og skriver til dig om, hvor du henter dem. Du betaler kontant, når du får pakken – eller med bankoverførsel. <a href="/handelsbetingelser">Handelsbetingelser</a></p>

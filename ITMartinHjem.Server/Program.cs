@@ -356,6 +356,20 @@ app.MapPost("/marked/ind", async (HttpContext ctx, MarketUseCases market, ITMart
     return Results.Redirect(back);
 }).DisableAntiforgery();
 
+// "Få dit nummer" in Din pakke (2026-12-01): a NEW customer gets the kundenummer and is logged in at once, without leaving
+// the shop; a known e-mail gets its number by mail (nobody orders as someone else). Errors come back like a failed log-in.
+app.MapPost("/pakke/ny-kunde", async (HttpContext ctx, PackOrderUseCases packs, ITMartinHjem.Server.MarketCookie cookie) =>
+{
+    var form = await ctx.Request.ReadFormAsync();
+    var back = form["tilbage"].ToString() is { Length: > 0 } t && t.StartsWith('/') && !t.StartsWith("//") ? t : "/produkter";
+    back = back.Split('#')[0];
+    var r = await packs.JoinAsync(form["navn"], form["mail"], form["samtykke"] == "on", ClientIp(ctx), ctx.RequestAborted);
+    var sep = back.Contains('?') ? "&" : "?";
+    if (!r.LoggedIn) return Results.Redirect(back + sep + "markedfejl=" + Uri.EscapeDataString(r.Message ?? "") + "#din-pakke");
+    cookie.Write(ctx, r.Code);
+    return Results.Redirect(back + sep + "nytnummer=1#din-pakke");
+}).DisableAntiforgery();
+
 app.MapPost("/marked/ud", async (HttpContext ctx) =>
 {
     var form = await ctx.Request.ReadFormAsync();

@@ -95,6 +95,15 @@ public class KundekartotekTests
     }
 
     [Test]
+    public async Task Sign_up_says_whether_the_email_is_new_so_a_shop_logs_only_new_customers_in()
+    {
+        var first = await _k.SignUpCheckedAsync(Yes("ny@gmail.com", "Bogshoppen"));
+        first.New.Should().BeTrue();
+        var again = await _k.SignUpCheckedAsync(Yes("ny@gmail.com", "Bogshoppen"));
+        (again.New, again.Code).Should().Be((false, first.Code));   // same number, but not new: nobody is logged in as someone else
+    }
+
+    [Test]
     public async Task The_kundenummer_opens_the_free_apps_until_they_unsubscribe()
     {
         var (_, code) = await _k.SignUpWithCodeAsync(Yes("ole@gmail.com", "ElPriser"));

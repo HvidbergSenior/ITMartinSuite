@@ -42,16 +42,24 @@ public static class PackPicks
         picks.Where(p => Pickable(p.Deal)).GroupBy(p => p.Deal)
             .Select(g => new PackProgress(ShopDeals.Named(g.Key)!, g.ToList())).ToList();
 
-    /// <summary>The message Martin gets: each package with its things (nr. = Lager's number) and the price.</summary>
-    public static string Message(IReadOnlyList<PackPick> picks, string contact)
+    /// <summary>Each package with its things (nr. = Lager's number) and the price - in Martin's message and the customer's mail.</summary>
+    public static List<string> Lines(IReadOnlyList<PackPick> picks)
     {
-        var lines = new List<string> { "Pakke-bestilling fra bogshoppen.dk" };
+        var lines = new List<string>();
         foreach (var p in Progress(picks))
         {
-            lines.Add("");
+            if (lines.Count > 0) lines.Add("");
             lines.Add($"{p.Deal.Name}{(p.OnOffer ? $" – DAGENS TILBUD {p.Size} for {p.Deal.Steps[0].Kr} kr" : "")} – {p.Pieces} stk. = {p.Kr} kr" + (p.Missing > 0 ? $" (mangler {p.Missing} for en hel pakke)" : ""));
             lines.AddRange(p.Picks.Select(x => $"• {x.Line}{(x.Count > 1 ? $" × {x.Count}" : "")} (nr. {x.Id})"));
         }
+        return lines;
+    }
+
+    /// <summary>The message Martin gets: each package with its things and the price.</summary>
+    public static string Message(IReadOnlyList<PackPick> picks, string contact)
+    {
+        var lines = new List<string> { "Pakke-bestilling fra bogshoppen.dk", "" };
+        lines.AddRange(Lines(picks));
         lines.Add("");
         lines.Add($"I alt {Progress(picks).Sum(p => p.Kr)} kr. Kontakt: {contact}");
         return string.Join("\n", lines);
@@ -65,8 +73,43 @@ public sealed record PackOrderResult(string? Error, DateTime? Until = null, int 
     public bool Ok => Error is null;
 }
 
-public sealed class PackOrderUseCases(ChatUseCases chat, IShopGateway shop)
+/// <summary>Sign-ups per address in this process (PackJoinRules.MaxPerHour). One instance for the site.</summary>
+public sealed class SignUpThrottle(TimeProvider clock)
 {
+    private readonly Dictionary<string, List<DateTime>> _seen = [];
+
+    /// <summary>True and counted when this address may sign up once more.</summary>
+    public bool TryTake(string address)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        lock (_seen)
+        {
+            if (_seen.Count > 10_000) foreach (var k in _seen.Where(x => x.Value.All(t => now - t >= ITMartinHjem.Domain.PackJoinRules.Window)).Select(x => x.Key).ToList()) _seen.Remove(k);
+            var list = _seen.TryGetValue(address, out var l) ? l : _seen[address] = [];
+            list.RemoveAll(t => now - t >= ITMartinHjem.Domain.PackJoinRules.Window);
+            if (!ITMartinHjem.Domain.PackJoinRules.Allowed(list, now)) return false;
+            list.Add(now);
+            return true;
+        }
+    }
+}
+
+/// <summary>"Få dit nummer" in Din pakke. LoggedIn = a new customer, log them in with Code; else Message says what happens.</summary>
+public sealed record PackJoinResult(string Code, bool LoggedIn, string? Message);
+
+public sealed class PackOrderUseCases(ChatUseCases chat, IShopGateway shop, Customers customers, SignUpThrottle throttle, ICustomerNotifier notifier)
+{
+    /// <summary>A new customer from Din pakke: kundenummer from Kunder (welcome mail + Martin told, as every sign-up). Only a
+    /// NEW e-mail is logged straight in; a known one gets its number by mail again.</summary>
+    public async Task<PackJoinResult> JoinAsync(string? name, string? email, bool consent, string address, CancellationToken ct = default)
+    {
+        if (!throttle.TryTake(address)) return new("", false, ITMartinHjem.Domain.PackJoinRules.TooMany);
+        var r = await customers.FollowBogshoppenAsync(name, email, [], ITMartinHjem.Domain.PackJoinRules.Note, consent, ct);
+        if (r.Error is not null) return new("", false, r.Error);
+        if (r.Code == "") return new("", false, ITMartinHjem.Domain.PackJoinRules.Waiting);
+        return r.New ? new(r.Code, true, null) : new("", false, ITMartinHjem.Domain.PackJoinRules.Known);
+    }
+
     /// <summary>Holds the package for the customer for 7 days in Salg (the terms promise it, 2026-12-01), then tells Martin
     /// in the chat. Only a logged-in customer orders (user 2026-11-30: "they need to login with the 8 customernumbers ... to
     /// order") - the number says who it is in Kunder; name and mail/phone are extra and may be left out. Nothing is held and
@@ -91,6 +134,14 @@ public sealed class PackOrderUseCases(ChatUseCases chat, IShopGateway shop)
         var message = PackPicks.Message(ok, reach) + $"\n\nReserveret i Salg (nr. {held.OrderId})" + (until is { } d ? $" til {PackPicks.When(d)}." : ".")
             + " Tryk Solgt eller Frigiv i Salg → Ordrer.";
         await chat.VisitorWritesAsync(visitorKey, who, message, contact.Contains('@') ? contact.Trim() : "");
+        // The customer's own copy, through Kunder (it holds the e-mail behind the number) - best effort, the order is saved.
+        try
+        {
+            var (subject, body) = ITMartinHjem.Domain.PackJoinRules.Confirmation(customer, held.OrderId,
+                until is { } t ? PackPicks.When(t) : "om 7 dage", PackPicks.Lines(ok), kr);
+            await notifier.NotifyAsync(customer, subject, body);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { }
         return new(null, until, held.OrderId);
     }
 }
