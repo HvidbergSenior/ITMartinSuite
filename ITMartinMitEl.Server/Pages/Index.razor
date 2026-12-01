@@ -17,7 +17,6 @@
    MinFrontPageUseCases'. The 7-tile "Det kan MinElpris" grid and the machine list went - they are the tabs below. *@
 <h1 class="k-visually-hidden">MinElpris</h1>
 
-<Onboarding OnChanged="OnboardingChangedAsync" />
 
 @* "Hvad viser siden?" removed 2026-11-25 like the free app (user: MinElpris must reflect the free app). *@
 
@@ -56,7 +55,11 @@ else
     var hasTomorrow = _snap.Tomorrow?.Hours.Count > 0;
     var gridName = _s.GridName is { Length: > 0 } sg ? sg : ShortGrid(_s.Meter?.GridOperatorName ?? "");
     var supplierName = _s.Meter?.SupplierName ?? "";
-    var isCar = _car is not null;
+    // A free-app machine (dishwasher ages, car sizes) or one of the household's own. A new household without own machines
+    // gets exactly the free app's choice: Opvaskemaskine (Ny/Almindelig/Gammel) and Elbil (Lille/Mellem/Stor).
+    var kind = FixedKind;
+    var isCar = kind is not null && HomeMachine.CarSizes.Contains(kind);
+    var isDish = kind is not null && HomeMachine.DishSizes.Contains(kind);
     <section class="k-card now-tile @lvl">
         <h2 class="k-card-title">Prisen lige nu</h2>
         @* Grid and elselskab come from the meter - nothing to type. The elselskab chip opens the comparison (MinElpris extra). *@
@@ -70,17 +73,20 @@ else
         </button>
         @* The household's own machines + Elbil, as the free app's equal chips. *@
         <div class="chips chips-small" role="group" aria-label="Vælg maskine">
-            @foreach (var a in _view.Machines)
+            @if (_view.Typical)
             {
-                var on = !isCar && a.Id == m.Id;
-                <button class="chip @(on ? "on" : "")" aria-pressed="@on" @onclick="() => PickMachine(a.Id)">@a.Name</button>
+                <button class="chip @(isDish ? "on" : "")" aria-pressed="@isDish" @onclick="() => PickKind(isDish ? kind! : HomeMachine.DishKind)">Opvaskemaskine</button>
             }
-            <button class="chip @(isCar ? "on" : "")" aria-pressed="@isCar" @onclick="() => PickCar(_car ?? HomeMachine.CarKind)">Elbil</button>
+            else
+            {
+                @foreach (var a in _view.Machines)
+                {
+                    var on = kind is null && a.Id == m.Id;
+                    <button class="chip @(on ? "on" : "")" aria-pressed="@on" @onclick="() => PickMachine(a.Id)">@a.Name</button>
+                }
+            }
+            <button class="chip @(isCar ? "on" : "")" aria-pressed="@isCar" @onclick="() => PickKind(isCar ? kind! : HomeMachine.CarKind)">Elbil</button>
         </div>
-        @if (_view.Typical && !isCar)
-        {
-            <div class="k-muted small u-mb8">Typiske maskiner – I har ikke taget billeder af jeres egne endnu. <a href="/enheder">Tilføj dem under Enheder</a>.</div>
-        }
         @if (isCar)
         {
             <div class="now-device">Hvad koster det at køre 100 km?</div>
@@ -88,10 +94,27 @@ else
                 @foreach (var (sizeKind, sizeName) in new[] { (HomeMachine.CarSmallKind, "Lille"), (HomeMachine.CarKind, "Mellem"), (HomeMachine.CarBigKind, "Stor") })
                 {
                     var sk = sizeKind;
-                    var on = _car == sk;
-                    <button class="chip @(on ? "on" : "")" aria-pressed="@on" @onclick="() => PickCar(sk)">@sizeName<span class="chip-sub">@Kwh(HomeMachine.Fixed(sk).Kwh) kWh</span></button>
+                    var on = kind == sk;
+                    <button class="chip @(on ? "on" : "")" aria-pressed="@on" @onclick="() => PickKind(sk)">@sizeName<span class="chip-sub">@Kwh(HomeMachine.Fixed(sk).Kwh) kWh</span></button>
                 }
             </div>
+        }
+        else if (isDish)
+        {
+            @* The free app's dishwasher: a question + Ny/Almindelig/Gammel. *@
+            <div class="now-device">Hvad koster en opvask på @Hours(m.DurationHours)?</div>
+            <div class="chips chips-small chips-equal" role="group" aria-label="Maskinens alder">
+                @foreach (var (ageKind, ageName) in new[] { (HomeMachine.DishNewKind, "Ny"), (HomeMachine.DishKind, "Almindelig"), (HomeMachine.DishOldKind, "Gammel") })
+                {
+                    var ak = ageKind;
+                    var on = kind == ak;
+                    <button class="chip @(on ? "on" : "")" aria-pressed="@on" @onclick="() => PickKind(ak)">@ageName<span class="chip-sub">@Kwh(HomeMachine.Fixed(ak).Kwh) kWh</span></button>
+                }
+            </div>
+            @if (_view.Typical)
+            {
+                <div class="k-muted small u-center">Tag et billede af jeres egen maskine under <a href="/enheder">Enheder</a>, så regner vi med den.</div>
+            }
         }
         else
         {
@@ -116,7 +139,7 @@ else
             <div class="k-muted small u-center">Nattens priser kommer ca. kl. 13 – de kan blive billigere.</div>
         }
         <div class="ev-block">
-            <div class="ev-head">@(isCar ? "Hvis du lader nu" : "Hvis du starter den nu")</div>
+            <div class="ev-head">@(isCar ? "Hvis du lader nu" : isDish ? "Hvis du starter opvasken nu" : "Hvis du starter den nu")</div>
             <div>Kl. @run.Start.ToString("HH:mm")–@run.End.ToString("HH:mm") (@Hours(m.DurationHours))@(isCar ? $" · {HomeMachine.HomeChargerKw} kW lader" : "")</div>
             @if (_view.RunHours(m, run.Start) is { Count: > 1 } perHour)
             {
@@ -135,7 +158,7 @@ else
             }
         </div>
         @* Camera only: a photo of the display when you start the machine logs the run (Historik). MinElpris extra. *@
-        @if (!isCar)
+        @if (kind is null)
         {
             <div class="u-mt8">
                 <CameraButton Text="Jeg starter en maskine" BusyText="Læser displayet…" Busy="_readingStart" OnPhoto="StartFromPhotoAsync" />
@@ -201,6 +224,10 @@ else
     }
 }
 
+@* "Kom i gang" (connect the meter) under the price and the chart (user 2026-12-01: "First time there should be the same
+   frontpage as the free one"). *@
+<Onboarding OnChanged="OnboardingChangedAsync" />
+
 @if (_hindsight is null && _hindsightLoading && _view is not null)
 {
     <section class="k-card now-tile lvl-cheap hindsight-wait">
@@ -254,9 +281,18 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1 && Current is { } hm)
     private PriceSnapshot? _snap => _view?.Snapshot;
     private HouseholdSettings _s => _view?.Settings ?? new();
     private Guid? _machineId;
-    // Elbil from the free app (Lille/Mellem/Stor) - null = one of the household's own machines.
-    private string? _car;
-    private Appliance? Current => _car is { } ck ? HomeMachine.Fixed(ck).ToAppliance() : _view?.Machine(_machineId);
+    // A free-app machine kind (opvask Ny/Almindelig/Gammel, elbil Lille/Mellem/Stor) - null = one of the household's own.
+    // A household without own machines (Typical) starts on the free app's dishwasher, like the free front page.
+    private string? _kind;
+    private string? FixedKind => _kind ?? (_view?.Typical == true ? HomeMachine.DishKind : null);
+    private Appliance? Current => FixedKind is { } fk ? FixedAppliance(fk) : _view?.Machine(_machineId);
+    // The kind's name ("Opvaskemaskine"/"Elbil"), not the age/size.
+    private static Appliance FixedAppliance(string kind)
+    {
+        var a = HomeMachine.Fixed(kind).ToAppliance();
+        a.Name = HomeMachine.CarSizes.Contains(kind) ? "Elbil" : "Opvaskemaskine";
+        return a;
+    }
     private DateTime? _selected;
     private Timer? _timer;
     private Hindsight? _hindsight;
@@ -296,9 +332,9 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1 && Current is { } hm)
         StateHasChanged();
     }
 
-    private void PickCar(string kind)
+    private void PickKind(string kind)
     {
-        _car = kind;
+        _kind = kind;
         _selected = null;
         _hindsightLoading = true;
         _hindsight = null;
@@ -307,7 +343,7 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1 && Current is { } hm)
 
     private void PickMachine(Guid id)
     {
-        _car = null;
+        _kind = null;
         _machineId = id;
         _selected = null;
         _hindsightLoading = true;
