@@ -4,8 +4,8 @@
 <PageTitle>Mere – MinElpris</PageTitle>
 
 @* The header keeps only Nu, Dag and Enheder; the rest is here as buttons, each saying what it is for (buttons, not links -
-   user rule). 2026-11-20 SIMPLER (user: "minelpris has too much"): only the household - usage, machines, bill. Mad, Planlæg,
-   Besked and Grøn are hidden (the pages still exist); elbil and ladestandere go to their own app. *@
+   user rule). 2026-11-20 SIMPLER (user: "minelpris has too much"): only the household - usage, machines, bill. Mad, Planlæg, Grøn and Forbrug (= Dag)
+   deleted 2026-12-01 (prod plan); Besked kept ("besked når strømmen er billigst"); elbil and ladestandere go to their own app. *@
 <h1>Mere i MinElpris</h1>
 
 <section class="k-card">
@@ -26,6 +26,7 @@
 <section class="k-card">
     <h2 class="k-card-title">Jeres MinElpris</h2>
     <div class="more-grid">
+        <a class="k-btn k-btn-block more-btn" href="/besked"><b>Besked</b><span>Et prik på telefonen, når strømmen er billigst</span></a>
         <a class="k-btn k-btn-block more-btn" href="/indstillinger"><b>Indstillinger</b><span>Elmåler, netselskab og priser</span></a>
         <a class="k-btn k-btn-block more-btn" href="/konto"><b>Konto</b><span>Login, flere i husstanden, hjælp fra Martin</span></a>
         @if (Tenant.IsAdvisor)

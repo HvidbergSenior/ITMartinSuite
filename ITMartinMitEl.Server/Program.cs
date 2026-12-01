@@ -83,8 +83,7 @@ builder.Services.AddScoped<ConsumptionStore>(sp =>
     var tenant = sp.GetRequiredService<TenantContext>();
     return registry.Consumption(tenant.CurrentHouseholdId() ?? Guid.Empty);
 });
-// Mad (meals): use cases in ElPriser.Application, ports on top of the household's own stores.
-builder.Services.AddScoped<ITMartinElPriser.Application.IHouseholdMeals, HouseholdMeals>();
+// MinElpris use cases in ElPriser.Application, ports on top of the household's own stores.
 builder.Services.AddScoped<ITMartinElPriser.Application.IMeterReadings, MeterReadings>();
 builder.Services.AddScoped<ITMartinElPriser.Application.IHouseholdHome, HouseholdHome>();
 builder.Services.AddScoped<ITMartinElPriser.Application.IRunBook, RunBook>();

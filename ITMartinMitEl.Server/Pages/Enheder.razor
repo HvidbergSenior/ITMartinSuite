@@ -137,10 +137,10 @@ else
                     }
                 </li>
                 <li>
-                    <b>Mål de mistænkte.</b> En elmåler til stikkontakten (ca. 100 kr) i et døgn på fryseren, tumbleren, affugteren, spabadet – så ved du om billedets tal passer. Store faste ting (varmepumpe, vandvarmer): sluk et døgn og se hvor meget måleren falder på <a href="/forbrug">Forbrug</a>.
+                    <b>Mål de mistænkte.</b> En elmåler til stikkontakten (ca. 100 kr) i et døgn på fryseren, tumbleren, affugteren, spabadet – så ved du om billedets tal passer. Store faste ting (varmepumpe, vandvarmer): sluk et døgn og se hvor meget måleren falder på <a href="/dag">Dag</a>.
                 </li>
                 <li>
-                    <b>Kig på dagsprofilen.</b> På <a href="/forbrug">Forbrug</a> ses hver time. Høje timer midt på dagen når ingen er hjemme = noget kører på timer eller termostat. Toppe om aftenen = madlavning, tv, opvask – flyt det der kan flyttes.
+                    <b>Kig på dagsprofilen.</b> På <a href="/dag">Dag</a> ses hver time. Høje timer midt på dagen når ingen er hjemme = noget kører på timer eller termostat. Toppe om aftenen = madlavning, tv, opvask – flyt det der kan flyttes.
                     @if (_peakHour is { } ph)
                     {
                         <div class="guide-fact">Jeres dyreste time i snit er kl. @ph.Hour–@((ph.Hour + 1) % 24) med @ph.Kwh.ToString("0.00", Da) kWh; kl. 02–05 ligger på @((_baseLoadW ?? 0) / 1000).ToString("0.00", Da).</div>

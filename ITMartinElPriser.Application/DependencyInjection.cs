@@ -20,7 +20,6 @@ public static class DependencyInjection
     /// <summary>MinElpris' use cases. The ports (household, meter) come from the MinElpris Server, one per logged-in household.</summary>
     public static IServiceCollection AddMinElprisApplication(this IServiceCollection services)
     {
-        services.AddScoped<MealUseCases>();
         services.AddScoped<MinFrontPageUseCases>();
         services.AddScoped<RunMeasuringUseCases>();
         return services;

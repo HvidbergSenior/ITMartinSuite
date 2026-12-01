@@ -45,7 +45,7 @@ epUi.locate = function () {
     });
 };
 
-// A link to /groen#kwh opens that card - once per page visit, so later re-renders never jump.
+// A link to /side#id opens that <details> card - once per page visit, so later re-renders never jump.
 var epHashDone = '';
 function epOpenHash() {
     var id = location.hash.slice(1);
