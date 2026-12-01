@@ -826,7 +826,7 @@
                 {
                     @if (PackDeal(p) is { } pd && JulCalendar.OnOffer(pd, Today))
                     {
-                        <span class="bs-pack-tag is-today">Dagens tilbud: @pd.Group @OfferText(pd)</span>
+                        <span class="bs-pack-tag is-today">Kun i dag, @Today.Day. dec: @pd.Group @OfferText(pd) (normalt @pd.Steps[0].Count)</span>
                     }
                     else
                     {
@@ -1173,7 +1173,7 @@
                 @if (i.HasPhoto) { <a class="bs-shop-zoom" href="/varer/foto/@i.Id" target="_blank" rel="noopener" title="Se billedet stort"><img src="/varer/foto/@i.Id" alt="@i.Title" loading="lazy" /></a> }
                 else { <span class="bs-shop-nopic">@Kinds.Label(i.Kind)</span> }
                 @* The offer on the picture itself (2026-11-30: "write which offer each product is part of"). *@
-                @if (ShopDeals.Named(i.Deal) is { EveryPrice: true } tagDeal) { <span class="bs-offer-tag @(JulCalendar.OnOffer(tagDeal, Today) ? "is-today" : "")">@(JulCalendar.OnOffer(tagDeal, Today) ? "Dagens tilbud · " : "")@tagDeal.Group · @OfferText(tagDeal)</span> }
+                @if (ShopDeals.Named(i.Deal) is { EveryPrice: true } tagDeal) { <span class="bs-offer-tag @(JulCalendar.OnOffer(tagDeal, Today) ? "is-today" : "")">@(JulCalendar.OnOffer(tagDeal, Today) ? $"Kun i dag, {Today.Day}. dec · " : "")@tagDeal.Group · @OfferText(tagDeal)</span> }
                 @* Platin/Guld/Sølv/Bronze removed from the customers' view (user 2026-11-28) - Lager and Priser still use them. *@
                 @* Only for Martin (2026-11-28, "can i rotate via bogshoppen.dk?"): straight to the item in Lager - Drej, Ret skævheden. *@
             </div>

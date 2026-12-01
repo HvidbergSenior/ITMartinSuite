@@ -14,7 +14,7 @@
         @* Show/hide with memory (user 2026-11-30: "remember show hide boxes"): closed = only "God jul fra Bogshoppen". *@
         <details class="bs-jul-strip" open data-remember="bs-jul-linje">
             <summary><b>God jul fra Bogshoppen</b></summary>
-            @if (ITMartinHjem.Domain.JulRules.DaysToEve(ITMartinHjem.Domain.Dk.Today) is { } d && d > 0) { <span> · @d @(d == 1 ? "dag" : "dage") til juleaften</span> }@if (ITVarerToday() is { } o) { <span class="bs-jul-strip-offer"> · Dagens tilbud: <b>@o.Text</b></span> }
+            @if (ITMartinHjem.Domain.JulRules.DaysToEve(ITMartinHjem.Domain.Dk.Today) is { } d && d > 0) { <span> · @d @(d == 1 ? "dag" : "dage") til juleaften</span> }@if (ITVarerToday() is { } o) { <span class="bs-jul-strip-offer"> · Julekalenderens låge – <b>@ITMartinVarer.Contracts.JulCalendar.OnlyToday(ITMartinHjem.Domain.Dk.Today): @o.Text</b></span> }
         </details>
     }
     else
@@ -28,7 +28,9 @@
         <div>
             @if (ITVarerToday() is { } offer)
             {
-                <p class="bs-jul-today"><span>Julekalender – @ITMartinHjem.Domain.Dk.Today.Day. december</span> <b>@offer.Text</b></p>
+                @* The offer belongs to the date (user 2026-12-01): "Dagens låge", the day, "kun i dag", what it normally is. *@
+                <p class="bs-jul-today"><span>Dagens låge i julekalenderen · @ITMartinVarer.Contracts.JulCalendar.OnlyToday(ITMartinHjem.Domain.Dk.Today)</span>
+                    <b>@offer.Text</b> <span class="bs-jul-new">I morgen åbner en ny låge med et nyt tilbud.</span></p>
             }
             <p>Mangler du en julegave? Giv en pakke: <b>3 bøger</b>, <b>10 film</b>, <b>10 cd'er</b> eller <b>3 spil</b> – for <b>100 kr</b>. Vælg selv, eller tryk på et færdigt forslag i butikken.</p>
             @if (ITMartinHjem.Domain.JulRules.DaysToEve(ITMartinHjem.Domain.Dk.Today) is { } days and > 0)

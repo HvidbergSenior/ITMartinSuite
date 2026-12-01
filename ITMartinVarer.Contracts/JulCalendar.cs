@@ -9,7 +9,7 @@ public static class JulCalendar
     public sealed record DayOffer(int Day, string Text, IReadOnlyDictionary<string, int> Counts);
 
     private static DayOffer One(int day, ShopDeal d, int count) =>
-        new(day, $"{d.Group}: {count} for {d.Steps[0].Kr} kr", new Dictionary<string, int> { [d.Name] = count });
+        new(day, $"{d.Group}: {count} for {d.Steps[0].Kr} kr (normalt {d.Steps[0].Count})", new Dictionary<string, int> { [d.Name] = count });
 
     private static DayOffer Many(int day, string text, params (ShopDeal Deal, int Count)[] deals) =>
         new(day, text, deals.ToDictionary(x => x.Deal.Name, x => x.Count));
@@ -44,6 +44,10 @@ public static class JulCalendar
         Extra(23, "Alle pakker: 1 ekstra gratis", 1),
         Extra(24, "Juleaften: alle pakker 2 ekstra gratis", 2),
     ];
+
+    /// <summary>"Kun i dag, tirsdag 1. december" - the offer belongs to the date (user 2026-12-01: "more obvious that this ... is because
+    /// of the date").</summary>
+    public static string OnlyToday(DateTime day) => $"Kun i dag, {day.ToString("dddd d. MMMM", new System.Globalization.CultureInfo("da-DK"))}";
 
     /// <summary>Today's offer, or null outside 1-24 December.</summary>
     public static DayOffer? Today(DateTime day) => day.Month == 12 && day.Day is >= 1 and <= 24 ? Days[day.Day - 1] : null;
