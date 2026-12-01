@@ -19,6 +19,9 @@ public static class DependencyInjection
         services.AddSingleton<AccountService>();
         services.AddSingleton<AdvisorService>();
         services.AddScoped<CustomerSetupReader>();
+        services.AddSingleton<PhotoReader>();                       // camera-only setup + start (2026-09-27)
+        services.AddSingleton<IPhotoBatchReader>(sp => sp.GetRequiredService<PhotoReader>());
+        services.AddSingleton<SetupUseCases>();                     // first-time setup /kom-i-gang (2026-12-01)
         return services;
     }
 }

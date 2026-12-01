@@ -89,7 +89,6 @@ builder.Services.AddSingleton<PushService>();
 // "Jeg har startet" and "Jeg starter testen nu" never found the machine (user: the oven test "just red").
 builder.Services.AddScoped<RunLogService>();
 builder.Services.AddSingleton<ApplianceLookup>();
-builder.Services.AddSingleton<PhotoReader>();   // camera-only setup + start (2026-09-27)
 builder.Services.AddHostedService<NotificationScheduler>();
 builder.Services.AddSingleton(sp => new EloverblikService(new HttpClient { Timeout = TimeSpan.FromSeconds(60) }, sp.GetRequiredService<ILogger<EloverblikService>>()));
 builder.Services.AddSingleton<ConsumptionSync>();
@@ -216,7 +215,7 @@ app.MapGet("/opret", (HttpContext ctx) => Results.Content(LoginPages.Register(
     email: ctx.Request.Query["mail"].ToString(),
     needsCode: true), "text/html")).AllowAnonymous();
 
-app.MapPost("/opret", async (HttpContext ctx, AccountService accounts, IPaidCodes paid) =>
+app.MapPost("/opret", async (HttpContext ctx, AccountService accounts, IPaidCodes paid, SetupUseCases setup) =>
 {
     var form = await ctx.Request.ReadFormAsync();
     var email = form["email"].ToString();
@@ -237,8 +236,9 @@ app.MapPost("/opret", async (HttpContext ctx, AccountService accounts, IPaidCode
         return Results.Redirect($"/opret?fejl={Uri.EscapeDataString(result.Error ?? "Noget gik galt.")}&mail={Uri.EscapeDataString(email)}");
 
     await SignInAsync(ctx, result.User!);
-    // "Kom i gang" once (connect the meter), then "Vis min forside" -> Nu (user 2026-12-01: option 2).
-    return Results.Redirect("/indstillinger");
+    // The first-time setup (2026-12-01 prod plan): Elmåler -> Apparater -> Det tyder jeres måler på -> Betaler I for meget? -> Nu.
+    setup.Begin(result.User!.HouseholdId!.Value);
+    return Results.Redirect("/kom-i-gang");
 }).AllowAnonymous();
 
 // "👀 Se demo" from ElPriser: straight into the read-only demo household, no sign-up.

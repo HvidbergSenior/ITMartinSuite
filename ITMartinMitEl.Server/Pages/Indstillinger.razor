@@ -1,5 +1,7 @@
 @page "/indstillinger"
 @inject HouseholdStore Store
+@inject SetupUseCases Setup
+@inject NavigationManager Nav
 @inject EloverblikService Eloverblik
 @inject ConsumptionSync Sync
 @inject ConsumptionStore Consumption
@@ -11,9 +13,20 @@
     <p>Fælles for alle der bruger appen.</p>
 </PageHelp>
 
-@* "Kom i gang" lives here, done once (user 2026-12-01: "should be done one time only and should not be on front page").
-   It hides itself when the meter is connected and the user has pressed "Vis min forside". *@
-<Onboarding />
+@* The first-time setup (/kom-i-gang, 2026-12-01) runs once after Opret; here it can be continued or run again. *@
+<div class="k-card">
+    <h2 class="k-card-title">Kom i gang</h2>
+    @if (!Store.Get().SetupDone)
+    {
+        <p class="small">I er nået til trin @SetupWizard.Clamp(Store.Get().SetupStep) af @SetupWizard.Steps: @SetupWizard.Title(SetupWizard.Clamp(Store.Get().SetupStep)).</p>
+        <a class="k-btn k-btn-primary k-btn-block" href="/kom-i-gang">Fortsæt opsætningen</a>
+    }
+    else
+    {
+        <p class="small">Elmåler, apparater, hvad måleren viser, og om I betaler for meget – trin for trin.</p>
+        <button class="k-btn k-btn-block" @onclick="RunSetupAgain">Kør opsætningen igen</button>
+    }
+</div>
 
 @* Machines and devices are camera-only since 2026-09-27 - set up and removed under Enheder, never typed here. *@
 <div class="k-card">
@@ -161,5 +174,12 @@
             t.EloverblikToken = _s.EloverblikToken; t.MeteringPointId = _s.MeteringPointId; t.MeteringPointAddress = _s.MeteringPointAddress;
         });
         _saved = true;
+    }
+
+    private void RunSetupAgain()
+    {
+        if (DemoHousehold.IsDemo(Store.HouseholdId)) { Nav.NavigateTo("/kom-i-gang"); return; }
+        Setup.Restart(Store.HouseholdId);
+        Nav.NavigateTo("/kom-i-gang");
     }
 }

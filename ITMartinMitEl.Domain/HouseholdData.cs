@@ -37,4 +37,12 @@ public sealed class HouseholdData
     // handover sheet under "Det aftalte vi". See CustomerSetup.
     public Dictionary<string, DateTime> SetupTicks { get; set; } = [];
     public string AdvisorNotes { get; set; } = "";
+    // First-time setup (2026-12-01 prod plan, see SetupWizard): which step the household is on, and whether it is done.
+    // Default true so households from before the wizard never get it pushed at them; /opret sets it false.
+    public bool SetupDone { get; set; } = true;
+    public int SetupStep { get; set; } = 1;
+    // "Det tyder jeres måler på" answers: finding kind -> Ja (true) / Nej (false). Asked once.
+    public Dictionary<string, bool> MeterAnswers { get; set; } = [];
+    // Photo reads used in the setup (each read = ONE AI call with up to SetupWizard.PhotosPerRead photos).
+    public int SetupPhotoReads { get; set; }
 }

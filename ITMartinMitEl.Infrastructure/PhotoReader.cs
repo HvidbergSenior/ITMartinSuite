@@ -11,7 +11,7 @@ namespace ITMartinMitEl.Infrastructure;
 /// "3h" on the display starts it three hours from now). Nobody types numbers.
 /// One Claude call per photo, only when someone takes one, with a hard daily cap.
 /// </summary>
-public sealed class PhotoReader(IConfiguration config, ILogger<PhotoReader> logger)
+public sealed class PhotoReader(IConfiguration config, ILogger<PhotoReader> logger) : ITMartinMitEl.Application.IPhotoBatchReader
 {
     private const int MaxPerDay = 60;
     // Reading a label is text recognition, not research - Sonnet does it well at a fraction of Opus.
@@ -48,9 +48,41 @@ public sealed class PhotoReader(IConfiguration config, ILogger<PhotoReader> logg
         "\"kwhPerYear\": 240, \"newModel\": {\"name\": \"Bosch SMD6TCX00E (A)\", \"kwhPerYear\": 151, \"source\": \"EU-energimærket (EPREL)\"}, " +
         "\"note\": \"kort dansk forklaring på hvor tallene kommer fra\"}";
 
-    public async Task<Identified> IdentifyAsync(byte[] image, string mime, CancellationToken ct = default)
+    public async Task<Identified> IdentifyAsync(byte[] image, string mime, CancellationToken ct = default) =>
+        Map(await AskAsync<RawIdentify>(IdentifyPrompt, "Hvilket apparat er det, og hvad bruger det?", image, mime, ct));
+
+    /// <summary>
+    /// The first-time setup (2026-12-01): several photos in ONE call - each photo gets an index, the answer is one JSON
+    /// list. Counts as one read against the daily cap. The caller caps the number of photos (SetupWizard.PhotosPerRead).
+    /// </summary>
+    public async Task<IReadOnlyList<ITMartinMitEl.Application.PhotoResult>> IdentifyManyAsync(
+        IReadOnlyList<ITMartinMitEl.Application.PhotoInput> photos, CancellationToken ct = default)
     {
-        var raw = await AskAsync<RawIdentify>(IdentifyPrompt, "Hvilket apparat er det, og hvad bruger det?", image, mime, ct);
+        if (photos.Count == 0) return [];
+        if (photos.Count > 8) throw new InvalidOperationException("For mange billeder på én gang.");
+        var prompt = IdentifyPrompt.Replace("Svar med KUN ét JSON-objekt:\n",
+            $"Du får {photos.Count} billeder, nummereret 0 til {photos.Count - 1} i rækkefølge. Vurdér hvert billede for sig.\n" +
+            "Svar med KUN ét JSON-objekt {\"items\": [...]} med ét element pr. billede, hvert med \"index\" og felterne her:\n");
+        var batch = await AskManyAsync<RawBatch>(prompt, $"Hvilke apparater er det ({photos.Count} billeder), og hvad bruger de?",
+            photos.Select(p => (p.Bytes, p.Mime)).ToList(), 1500 * photos.Count, ct);
+
+        var results = new List<ITMartinMitEl.Application.PhotoResult>();
+        for (var i = 0; i < photos.Count; i++)
+        {
+            var raw = batch.Items?.FirstOrDefault(x => x.Index == i);
+            if (raw is null) { results.Add(new(i, null, null, "Billedet kom ikke med i svaret. Prøv igen.")); continue; }
+            try
+            {
+                var found = Map(raw);
+                results.Add(new(i, found.Machine, found.Device, found.Note));
+            }
+            catch (InvalidOperationException ex) { results.Add(new(i, null, null, ex.Message)); }
+        }
+        return results;
+    }
+
+    private static Identified Map(RawIdentify raw)
+    {
         if (raw.Readable == false) throw new InvalidOperationException(Or(raw.Note, "Kunne ikke se et apparat på billedet. Prøv et skarpere billede af mærkepladen."));
 
         var photo = new PhotoFacts
@@ -122,7 +154,10 @@ public sealed class PhotoReader(IConfiguration config, ILogger<PhotoReader> logg
         return new StartRead(m.Id, program, delay, duration, Or(raw.Note, ""));
     }
 
-    private async Task<T> AskAsync<T>(string system, string question, byte[] image, string mime, CancellationToken ct)
+    private Task<T> AskAsync<T>(string system, string question, byte[] image, string mime, CancellationToken ct) =>
+        AskManyAsync<T>(system, question, [(image, mime)], 1500, ct);
+
+    private async Task<T> AskManyAsync<T>(string system, string question, IReadOnlyList<(byte[] Bytes, string Mime)> images, int maxTokens, CancellationToken ct)
     {
         Take();
         var apiKey = config["Claude:ApiKey"] ?? throw new InvalidOperationException("Mangler Claude-nøgle på serveren.");
@@ -130,18 +165,17 @@ public sealed class PhotoReader(IConfiguration config, ILogger<PhotoReader> logg
         var res = await client.Messages.Create(new MessageCreateParams
         {
             Model = ModelId,
-            MaxTokens = 1500,
+            MaxTokens = Math.Min(maxTokens, 8000),
             System = system,
             Messages =
             [
                 new()
                 {
                     Role = Role.User,
-                    Content = new List<ContentBlockParam>
-                    {
-                        new ImageBlockParam { Source = new Base64ImageSource { Data = Convert.ToBase64String(image), MediaType = mime } },
-                        new TextBlockParam { Text = question },
-                    },
+                    Content = images
+                        .Select(i => (ContentBlockParam)new ImageBlockParam { Source = new Base64ImageSource { Data = Convert.ToBase64String(i.Bytes), MediaType = i.Mime } })
+                        .Append(new TextBlockParam { Text = question })
+                        .ToList(),
                 },
             ],
         }, ct);
@@ -175,8 +209,14 @@ public sealed class PhotoReader(IConfiguration config, ILogger<PhotoReader> logg
 
     private static string Or(string? v, string fallback) => string.IsNullOrWhiteSpace(v) ? fallback : v.Trim();
 
+    private sealed class RawBatch
+    {
+        public List<RawIdentify>? Items { get; set; }
+    }
+
     private sealed class RawIdentify
     {
+        public int Index { get; set; }
         public bool? Readable { get; set; }
         public string? Kind { get; set; }
         public string? Name { get; set; }

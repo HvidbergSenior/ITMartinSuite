@@ -1,0 +1,238 @@
+@page "/kom-i-gang"
+@using System.Globalization
+@inject HouseholdStore Store
+@inject SetupUseCases Setup
+@inject NavigationManager Nav
+
+<PageTitle>Kom i gang – MinElpris</PageTitle>
+
+@* The first-time setup (2026-12-01 prod plan, list confirmed by the user "list ok"): Opret -> 1 Elmåler -> 2 Apparater
+   (photos) -> 3 Det tyder jeres måler på -> 4 Betaler I for meget? -> Nu. Every step can be skipped; the step is saved,
+   so it resumes; shown once after Opret, again from Indstillinger. Rules: SetupWizard / SetupDevices / MeterDetective. *@
+
+<h1>Kom i gang</h1>
+<div class="setup-steps" aria-label="Trin @_step af @SetupWizard.Steps">
+    @for (var i = 1; i <= SetupWizard.Steps; i++)
+    {
+        <span class="setup-dot @(i < _step ? "done" : i == _step ? "now" : "")"></span>
+    }
+    <span class="small k-muted">Trin @_step af @SetupWizard.Steps · @SetupWizard.Title(_step)</span>
+</div>
+
+@if (_demo)
+{
+    <div class="k-card small">I demoen gemmer vi ikke noget. <a href="/logout?next=/opret">Opret din egen MinElpris</a> for at sætte jeres hjem op.</div>
+}
+
+@switch (_step)
+{
+    case 1:
+        <Onboarding InWizard="true" OnChanged="Next" />
+        <div class="setup-nav">
+            <button class="k-btn" @onclick="Next">Spring over – det kan gøres senere</button>
+        </div>
+        break;
+
+    case 2:
+        <div class="k-card">
+            <h2 class="k-card-title">Hvilke har I?</h2>
+            <p class="small">Tryk på dem I har. Vi regner med typiske tal, til I tager et billede – så bliver det jeres egen model.</p>
+        </div>
+        @foreach (var g in SetupDevices.Groups)
+        {
+            <section class="k-card">
+                <h2 class="k-card-title">@g.Title</h2>
+                <p class="small k-muted">@g.Why</p>
+                <div class="setup-list">
+                    @foreach (var dev in SetupDevices.In(g.Id))
+                    {
+                        var on = Setup.Has(_id, dev.CatalogId);
+                        <button class="setup-row @(on ? "on" : "")" aria-pressed="@(on ? "true" : "false")" @onclick="() => Tick(dev.CatalogId, !on)">
+                            <span class="setup-box">@(on ? "✓" : "")</span>
+                            <span><b>@dev.Entry.Name</b><small>@SetupDevices.HowToMeasure(dev.Measure)</small></span>
+                        </button>
+                    }
+                </div>
+            </section>
+        }
+        <section class="k-card">
+            <h2 class="k-card-title">Tag billeder af mærkepladerne</h2>
+            <p class="small">Op til @SetupWizard.PhotosPerRead billeder ad gangen – de læses samlet. Mærkepladen sidder inden i lågen eller bagpå.</p>
+            @if (_pending.Count > 0)
+            {
+                <p class="small"><b>@_pending.Count @(_pending.Count == 1 ? "billede" : "billeder")</b> klar.</p>
+            }
+            @if (!_demo && _readsLeft > 0)
+            {
+                <label class="k-btn k-btn-block camera-btn @(_reading ? "busy" : "")">
+                    Tag et billede
+                    <InputFile OnChange="AddPhotosAsync" accept="image/*" capture="environment" disabled="@_reading" class="camera-input" />
+                </label>
+                <label class="k-btn k-btn-block camera-btn @(_reading ? "busy" : "")" style="margin-top:8px">
+                    Vælg billeder fra telefonen
+                    <InputFile OnChange="AddPhotosAsync" accept="image/*" multiple disabled="@_reading" class="camera-input" />
+                </label>
+                @if (_pending.Count > 0)
+                {
+                    <button class="k-btn k-btn-primary k-btn-block" style="margin-top:8px" disabled="@_reading" @onclick="ReadAsync">
+                        @(_reading ? "Læser billederne…" : $"Læs {_pending.Count} {(_pending.Count == 1 ? "billede" : "billeder")}")
+                    </button>
+                    <button class="k-btn k-btn-ghost k-btn-sm" disabled="@_reading" @onclick="() => _pending.Clear()">Fjern billederne</button>
+                }
+            }
+            else if (!_demo)
+            {
+                <p class="small k-muted">Flere billeder kan tages under Enheder bagefter.</p>
+            }
+            @foreach (var s in _saved) { <div class="appl-row small"><span>Gemt</span><b>@s</b></div> }
+            @foreach (var p in _problems) { <p class="small lvl-expensive">@p</p> }
+        </section>
+        <div class="setup-nav">
+            <button class="k-btn k-btn-primary k-btn-block" @onclick="Next">Videre</button>
+            <button class="k-btn" @onclick="Back">Tilbage</button>
+        </div>
+        break;
+
+    case 3:
+        @if (_findings.Count == 0)
+        {
+            <div class="k-card">
+                <h2 class="k-card-title">Måleren har ikke nok dage endnu</h2>
+                <p class="small">Vi skal bruge mindst @MeterDetective.MinDays hele dage fra jeres elmåler. Datahub er 1–2 dage bagud – kig under Dag om en uges tid.</p>
+            </div>
+        }
+        else
+        {
+            <div class="k-card">
+                <p class="small">Ud fra jeres forbrug time for time. Måleren kender kun hele husets forbrug – så det er et bud, ikke et facit.</p>
+            </div>
+            @foreach (var f in _findings)
+            {
+                var answered = Store.Get().MeterAnswers.TryGetValue(f.Kind, out var yes);
+                <section class="k-card">
+                    <h2 class="k-card-title">@f.Question</h2>
+                    <p class="small">@f.Evidence</p>
+                    @if (f.KwhPerYear > 0) { <p class="small"><b>Ca. @f.KwhPerYear.ToString("#,##0", Da) kWh om året.</b></p> }
+                    @if (!f.AlreadyKnown && f.CatalogId.Length > 0)
+                    {
+                        @if (answered)
+                        {
+                            <p class="small k-muted">I svarede @(yes ? "ja – den er sat på listen" : "nej").</p>
+                        }
+                        else if (!_demo)
+                        {
+                            <div class="setup-yesno">
+                                <button class="k-btn k-btn-primary" @onclick="() => Answer(f, true)">Ja</button>
+                                <button class="k-btn" @onclick="() => Answer(f, false)">Nej</button>
+                            </div>
+                        }
+                    }
+                </section>
+            }
+        }
+        <div class="setup-nav">
+            <button class="k-btn k-btn-primary k-btn-block" @onclick="Next">Videre</button>
+            <button class="k-btn" @onclick="Back">Tilbage</button>
+        </div>
+        break;
+
+    default:
+        <section class="k-card">
+            <h2 class="k-card-title">Betaler I for meget?</h2>
+            @if (_yearlyKwh > 0)
+            {
+                <div class="onb-headline">I bruger ca. @_yearlyKwh.ToString("#,##0", Da) kWh om året</div>
+                <p class="small">Vi sammenligner jeres elaftale med de andre elselskaber – regnet på netop jeres forbrug time for time.</p>
+            }
+            else
+            {
+                <p class="small">Når jeres forbrug er hentet, sammenligner vi jeres elaftale med de andre elselskaber – på netop jeres forbrug. Indtil da regner vi med et typisk forbrug.</p>
+            }
+            @if (Store.Get().Settings.Meter?.SupplierName is { Length: > 0 } supplier)
+            {
+                <div class="appl-row small"><span>Jeres elselskab</span><b>@supplier</b></div>
+            }
+            <button class="k-btn k-btn-primary k-btn-block" style="margin-top:10px" @onclick='() => FinishTo("/elselskab")'>Sammenlign elselskaber</button>
+        </section>
+        <div class="setup-nav">
+            <button class="k-btn k-btn-block" @onclick='() => FinishTo("/")'>Vis min forside</button>
+            <button class="k-btn" @onclick="Back">Tilbage</button>
+        </div>
+        break;
+}
+
+@code {
+    private static readonly CultureInfo Da = new("da-DK");
+    private Guid _id;
+    private bool _demo, _reading;
+    private int _step = 1, _readsLeft;
+    private double _yearlyKwh;
+    private IReadOnlyList<MeterFinding> _findings = [];
+    private readonly List<PhotoInput> _pending = [];
+    private readonly List<string> _saved = [], _problems = [];
+
+    protected override void OnInitialized()
+    {
+        _id = Store.HouseholdId;
+        _demo = DemoHousehold.IsDemo(_id);
+        Load();
+    }
+
+    private void Load()
+    {
+        var d = Setup.Data(_id);
+        _step = SetupWizard.Clamp(d.SetupStep);
+        _readsLeft = SetupWizard.MaxReadsPerHousehold - d.SetupPhotoReads;
+        LoadStep();
+    }
+
+    private void LoadStep()
+    {
+        if (_step == 3) _findings = Setup.Findings(_id);
+        if (_step == 4) _yearlyKwh = Setup.YearlyUse(_id).KwhPerYear;
+    }
+
+    // The demo household is shared by every visitor - it only moves on this screen, never in the household.
+    private void Next() { if (_demo) { _step = SetupWizard.Clamp(_step + 1); LoadStep(); } else { Setup.Next(_id); Load(); } }
+    private void Back() { if (_demo) { _step = SetupWizard.Clamp(_step - 1); LoadStep(); } else { Setup.Back(_id); Load(); } }
+    private void Tick(string catalogId, bool on) { if (!_demo) Setup.Tick(_id, catalogId, on); }
+    private void Answer(MeterFinding f, bool yes) => Setup.Answer(_id, f, yes);
+
+    private void FinishTo(string url)
+    {
+        if (!_demo) Setup.Finish(_id);
+        Nav.NavigateTo(url);
+    }
+
+    private async Task AddPhotosAsync(InputFileChangeEventArgs e)
+    {
+        _problems.Clear();
+        foreach (var file in e.GetMultipleFiles(SetupWizard.PhotosPerRead))
+        {
+            if (_pending.Count >= SetupWizard.PhotosPerRead) { _problems.Add($"Højst {SetupWizard.PhotosPerRead} billeder ad gangen."); break; }
+            try
+            {
+                // Shrunk to 1600 px in the browser before upload, like the camera button elsewhere.
+                var small = await file.RequestImageFileAsync("image/jpeg", 1600, 1600);
+                using var ms = new MemoryStream();
+                await small.OpenReadStream(maxAllowedSize: 8 * 1024 * 1024).CopyToAsync(ms);
+                _pending.Add(new PhotoInput(ms.ToArray(), "image/jpeg"));
+            }
+            catch (IOException) { _problems.Add($"{file.Name} er for stor."); }
+        }
+    }
+
+    private async Task ReadAsync()
+    {
+        _reading = true; _problems.Clear();
+        try
+        {
+            var outcome = await Setup.ReadPhotosAsync(_id, _pending.ToList());
+            _saved.AddRange(outcome.Saved);
+            _problems.AddRange(outcome.Problems);
+            _readsLeft = outcome.ReadsLeft;
+            _pending.Clear();
+        }
+        finally { _reading = false; }
+    }
+}

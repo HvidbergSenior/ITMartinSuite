@@ -48,6 +48,7 @@ public sealed class HouseholdRegistry(IDbContextFactory<MitElDbContext> factory)
     public HouseholdData Data(Guid householdId) => Household(householdId).Get();
     public void Update(Guid householdId, Action<HouseholdData> change) => Household(householdId).Update(change);
     public DateOnly? ConsumptionUntil(Guid householdId) => Consumption(householdId).LatestDay;
+    public IReadOnlyDictionary<DateTime, double> Hours(Guid householdId, DateOnly from, DateOnly to) => Consumption(householdId).Range(from, to);
 
     /// <summary>Drops the cached instances - used after an account (and its household) is deleted.</summary>
     public void Forget(Guid householdId)

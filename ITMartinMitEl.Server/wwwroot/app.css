@@ -523,3 +523,20 @@ details.card.fold[open] > summary { margin-bottom: 8px; }
     .advisor-bar { display: block; }
     .advisor-bar a { display: inline-block; margin-top: 4px; }
 }
+
+/* First-time setup /kom-i-gang (2026-12-01) */
+.setup-steps { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; flex-wrap: wrap; }
+.setup-dot { width: 28px; height: 6px; border-radius: 3px; background: var(--border); }
+.setup-dot.done { background: var(--accent); opacity: .5; }
+.setup-dot.now { background: var(--accent); }
+.setup-steps .small { margin-left: 6px; }
+.setup-list { display: grid; gap: 8px; }
+.setup-row { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg3); color: var(--text); font: inherit; cursor: pointer; touch-action: manipulation; }
+.setup-row.on { border-color: var(--accent); }
+.setup-row b { display: block; }
+.setup-row small { display: block; opacity: .75; margin-top: 2px; }
+.setup-box { flex: 0 0 26px; height: 26px; border-radius: 7px; border: 2px solid var(--border); display: grid; place-items: center; font-weight: 700; }
+.setup-row.on .setup-box { background: var(--accent); border-color: var(--accent); color: var(--k-accent-text); }
+.setup-yesno { display: flex; gap: 8px; }
+.setup-yesno .k-btn { flex: 1; }
+.setup-nav { display: grid; gap: 8px; margin: 4px 0 16px; }

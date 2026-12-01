@@ -56,4 +56,18 @@ public interface IHouseholds
     HouseholdData Data(Guid householdId);
     void Update(Guid householdId, Action<HouseholdData> change);
     DateOnly? ConsumptionUntil(Guid householdId);
+    /// <summary>kWh per whole hour in [from, to), Danish wall-clock time.</summary>
+    IReadOnlyDictionary<DateTime, double> Hours(Guid householdId, DateOnly from, DateOnly to);
+}
+
+/// <summary>One photo from the phone.</summary>
+public sealed record PhotoInput(byte[] Bytes, string Mime);
+
+/// <summary>What one photo showed: a machine (runs a cycle) or a device (just draws), or why it could not be read.</summary>
+public sealed record PhotoResult(int Index, ITMartinElPriser.Domain.Appliance? Machine, ITMartinElPriser.Domain.Device? Device, string Note);
+
+/// <summary>Reads SEVERAL photos in ONE AI call (never one call per photo - CLAUDE.md cost rule).</summary>
+public interface IPhotoBatchReader
+{
+    Task<IReadOnlyList<PhotoResult>> IdentifyManyAsync(IReadOnlyList<PhotoInput> photos, CancellationToken ct = default);
 }

@@ -13,6 +13,21 @@
    information needed to save money. Shown until the user says "Vis min forside". *@
 
 @if (DemoHousehold.IsDemo(Store.HouseholdId)) { }
+else if (InWizard && _connected)
+{
+    @* The setup's step 1 (2026-12-01): what the meter told us, then on to the machines. *@
+    <div class="k-card">
+        <h2 class="k-card-title">Det har vi fundet om jer</h2>
+        <div class="onb-headline">@(_yearlyKwh > 0 ? $"I bruger ca. {_yearlyKwh.ToString("#,##0", Da)} kWh om året" : "Vi har fundet jeres måler")</div>
+        <div class="onb-found">
+            @foreach (var f in Found())
+            {
+                <div class="appl-row small"><span>@f.Label</span><b class="@(f.Ok ?"" : "lvl-mid")">@f.Value</b></div>
+            }
+        </div>
+        <button class="k-btn k-btn-primary k-btn-block" style="margin-top:10px" @onclick="() => OnChanged.InvokeAsync()">Videre</button>
+    </div>
+}
 else if (!_connected)
 {
     <div class="k-card">
@@ -70,6 +85,8 @@ else if (!_seen)
 
 @code {
     [Parameter] public EventCallback OnChanged { get; set; }
+    /// <summary>Inside the setup (/kom-i-gang): after connecting, show what was found and "Videre" - no own "Vis min forside".</summary>
+    [Parameter] public bool InWizard { get; set; }
 
     private static readonly CultureInfo Da = new("da-DK");
     private bool _connected, _seen, _busy;
@@ -116,9 +133,9 @@ else if (!_seen)
 
             if (Store.Get().Settings.Meter is { } m && m.SupplierName.Length > 0) Step($"✅ Elselskab: {m.SupplierName}");
 
-            Store.Update(d => d.OnboardingSeen = false);
-            _connected = true; _seen = false;
-            await OnChanged.InvokeAsync();
+            Store.Update(d => d.OnboardingSeen = InWizard);
+            _connected = true; _seen = InWizard;
+            if (!InWizard) await OnChanged.InvokeAsync();
         }
         catch (Exception ex)
         {
