@@ -30,6 +30,9 @@ window.hjem = (function () {
         // "Læg i pakke" (2026-11-28): the picked things in this browser only.
         pakkeGet: function () { try { return localStorage.getItem('bs-pakke') || '[]'; } catch (e) { return '[]'; } },
         pakkeSet: function (v) { try { localStorage.setItem('bs-pakke', v); } catch (e) { } },
+        // Din pakke open or closed (2026-12-01, "remember show hide boxes").
+        pakkeOpenGet: function () { try { return localStorage.getItem('bs-pakke-open') === '1'; } catch (e) { return false; } },
+        pakkeOpenSet: function (v) { try { localStorage.setItem('bs-pakke-open', v ? '1' : '0'); } catch (e) { } },
         setAddress: function (url) {
             try { history.replaceState(history.state, '', url); } catch (e) { }
         },

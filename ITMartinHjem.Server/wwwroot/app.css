@@ -1367,3 +1367,15 @@ body:has(.k-jul) .hj-nav a{color:#fff}
 .bs-packs-line[open]>summary::after{content:"B4"}
 .bs-made-by{text-align:center;margin:24px 16px 4px;font-size:.95rem}
 .bs-made-by a{font-weight:700}
+/* Show/hide with memory (user 2026-11-30: "remember show hide boxes") - kolibri.js remembers each data-remember box. */
+.bs-jul-box>summary,.bs-jul-strip>summary,.bs-player>summary{cursor:pointer;list-style:none}
+.bs-jul-box>summary::-webkit-details-marker,.bs-jul-strip>summary::-webkit-details-marker,.bs-player>summary::-webkit-details-marker{display:none}
+.bs-jul-box>summary::after,.bs-jul-strip>summary::after,.bs-player>summary::after{content:" \25BE";font-weight:800}
+.bs-jul-box[open]>summary::after,.bs-jul-strip[open]>summary::after,.bs-player[open]>summary::after{content:" \25B4"}
+.bs-jul-box{margin:0 0 16px}
+.bs-jul-head{display:flex;align-items:center;gap:6px;margin:0 0 6px;color:#b3121f}
+.bs-jul-head h2{display:inline;margin:0;color:#b3121f;font-size:1.3rem}
+html[data-theme="dark"] .bs-jul-head,html[data-theme="dark"] .bs-jul-head h2{color:#ff8a8a}
+.bs-jul-box .bs-jul-banner{margin:0}
+.bs-jul-strip>summary{display:inline}
+.bs-jul-strip:not([open]){display:inline-block}

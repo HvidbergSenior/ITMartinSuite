@@ -199,11 +199,12 @@
             @* Big and plain (user 2026-11-30: "A BIG we have the things that can play your dvds and bluerays.. rent for 25"). *@
             @if (Family == ShopFamilies.Film && _query == "" && _batch is null)
             {
-                <div class="bs-player">
-                    <b>Har du ikke en afspiller?</b>
+                @* Show/hide with memory (user 2026-11-30: "remember show hide boxes"). *@
+                <details class="bs-player" open data-remember="bs-afspiller">
+                    <summary><b>Har du ikke en afspiller?</b></summary>
                     <span>Lån en DVD- eller Blu-ray-afspiller hos os for <b>50 kr</b> pr. lån.</span>
                     <a class="k-btn k-btn-primary" href="https://itmartin.dk/chat-med-martin">Skriv til mig</a>
-                </div>
+                </details>
             }
             @if (ShowPacks) { @Packs(FamilyPacks(_market.Packs)) }
             @* Genre packs (user 2026-11-28 "suggestions of package genre", 2026-11-30 "SUGGESTIONS ON PACKAGES LIKE 10 CRIME OR 10
@@ -213,7 +214,7 @@
             @if (ShowPacks && _genre is null && SuggestionDeals is { Count: > 0 } sDeals)
             {
                 @* Folded (2026-11-30, phone: the products came far down). *@
-                <details class="bs-genre-packs-all">
+                <details class="bs-genre-packs-all" data-remember="bs-forslag">
                     <summary class="bs-genre-packs-label">Færdige forslag – tryk og få en hel pakke</summary>
                     @foreach (var sd in sDeals)
                     {
@@ -858,6 +859,7 @@
         {
             var json = await JS.InvokeAsync<string>("hjem.pakkeGet");
             _picks = System.Text.Json.JsonSerializer.Deserialize<List<PackPick>>(json) ?? [];
+            _packOpen = await JS.InvokeAsync<bool>("hjem.pakkeOpenGet");
             if (_picks.Count > 0) StateHasChanged();
         }
         catch (Exception ex) when (ex is JSException or System.Text.Json.JsonException or InvalidOperationException) { }
@@ -1119,14 +1121,21 @@
 
     private bool _packOpen, _fejlSeen;
     // Closing also lets go of the message and a log-in error, else they would keep it open.
-    private void TogglePack(bool open)
+    // Open/closed remembered in this browser (user 2026-11-30: "remember show hide boxes").
+    private async Task TogglePack(bool open)
     {
         if (open) { _packOpen = false; _packMsg = ""; _fejlSeen = true; }
         else _packOpen = true;
+        await RememberPackOpen();
+    }
+    private async Task RememberPackOpen()
+    {
+        try { await JS.InvokeVoidAsync("hjem.pakkeOpenSet", _packOpen); } catch (Exception ex) when (ex is JSException or InvalidOperationException) { }
     }
     private async Task OpenPack()
     {
         _packOpen = true;
+        await RememberPackOpen();
         try { await JS.InvokeVoidAsync("hjem.scrollToId", "din-pakke"); } catch (Exception ex) when (ex is JSException or InvalidOperationException) { }
     }
 
