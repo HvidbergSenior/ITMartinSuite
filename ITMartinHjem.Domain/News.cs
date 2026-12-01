@@ -28,7 +28,7 @@ public static class News
         new(1, "Elpriser og elbiler", "Lav familiens egen elplan.",
             "Hvornår er strømmen billigst og grønnest? Hvornår giver det bedst mening at vaske tøj, lade bilen eller lave mad?",
             "Du kan spare penge – og når mange flytter deres forbrug, kan vi udnytte mere vind- og solenergi.",
-            [("ElPriser", "https://elpriser.itmartin.dk/om"), ("Temperatur", "https://temperatur.itmartin.dk/om")],
+            [("ElPriser", "https://elpriser.itmartin.dk"), ("Temperatur", "https://temperatur.itmartin.dk/om")],
             [("Grønt og bæredygtigt", "/baeredygtighed")]),
         new(2, "Udtryk – ord, taler og sange", "Lav en hjælper, der hjælper dig med at sige det, du gerne vil sige.",
             "Skriv digte, taler, sange eller tekster – også hvis det normalt er svært at få ordene ned på papir.",

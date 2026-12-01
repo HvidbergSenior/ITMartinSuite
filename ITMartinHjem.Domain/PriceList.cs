@@ -24,7 +24,7 @@ public static class PriceList
     // Temperatur left out of the front page (user 2026-11-12 "Just leave temperatur out here"). One line each = what it does.
     public static readonly IReadOnlyList<Snebold> FreeSnebolde =
     [
-        new("ElPriser", "Se, hvornår strømmen er billigst i dag og i morgen.", "https://elpriser.itmartin.dk/om",
+        new("ElPriser", "Se, hvornår strømmen er billigst i dag og i morgen.", "https://elpriser.itmartin.dk",
             "Prisen nu, de billigste timer og en besked, når strømmen er billig.",
             "MinElpris", "Dine egne apparater: hvad koster det at vaske, lade bilen eller tænde ovnen – og hvornår er det billigst?"),
         new("Snak", "Et privat rum til én sag – uden reklamer.", "https://snak.itmartin.dk/om",
@@ -50,7 +50,7 @@ public static class PriceList
     [
         new("ElPriser – se, hvornår strømmen er billigst",
             "Dagens og morgendagens elpris time for time – og med MinElpris kan du se, hvad det koster at vaske, lade bilen eller tænde ovnen.",
-            "", "Se ElPriser", "https://elpriser.itmartin.dk/om"),
+            "", "Se ElPriser", "https://elpriser.itmartin.dk"),
         new("Cloud – alle jeres billeder og film samlet ét sted",
             "Facebook, iPhone, Google, gamle harddiske – fra hele familien. Sorteret efter år i ét galleri, uanset hvor mange der er.",
             "", "Sådan gør vi", "/billeder-fra-skyen"),

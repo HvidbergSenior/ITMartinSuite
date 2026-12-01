@@ -21,7 +21,7 @@ public static class SiteFacts
         new("Skriv til mig", "/chat-med-martin", "… at når iCloud eller Google Fotos siger »fuld«, kan jeg få dine billeder hjem på din egen disk – så du ikke skal betale hver måned?"),
         new("Skriv til mig", "/chat-med-martin", "… at jeg kan sætte din nye PC op sammen med dig – flytte filer, mail og printer – så den virker som den gamle, bare hurtigere?"),
         new("Skriv til mig", "/chat-med-martin", "… at den mail, det dokument eller det billede, du er sikker på er væk, tit kan findes igen?"),
-        new("ElPriser", "/mine-apps?app=ElPriser", "… at du kan spare på strømmen ved at starte opvask og vask, når prisen er lavest – og at ElPriser viser dig hvornår?"),
+        new("ElPriser", "https://elpriser.itmartin.dk", "… at du kan spare på strømmen ved at starte opvask og vask, når prisen er lavest – og at ElPriser viser dig hvornår?"),
         // Only the three apps in production may be pointed to (user 2026-10-29: "ONLY the three apps in prod should be able
         // to be used"): ElPriser, Temperatur, Stem. Texts from their Mine apps descriptions.
         new("Temperatur", "/mine-apps?app=Temperatur", "… at Temperatur viser den målte temperatur ved den nærmeste rigtige vejrstation – ikke en vejrudsigt?"),

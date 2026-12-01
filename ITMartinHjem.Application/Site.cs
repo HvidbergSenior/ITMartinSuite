@@ -103,7 +103,7 @@ public sealed class AppLinkUseCases(IAppLinkRepository apps, IAppStatus status)
         (string Icon, string Name, string Url, string Desc, bool Show)[] seed =
         [
             ("⚡", "ElPriser", "https://elpriser.itmartin.dk", "Gratis elpriser time for time, hvad maskinerne koster, og push når strømmen er billig.", true),
-            ("🔌", "MinElpris", "https://minelpris.itmartin.dk", "Dit eget forbrug fra måleren, apparater og regningen forklaret linje for linje.", true),
+            ("🔌", "MinElpris", "https://elpriser.itmartin.dk", "Dit eget forbrug fra måleren, apparater og regningen forklaret linje for linje.", true),
             ("🧭", "Forløbet", "https://forloebet.itmartin.dk", "Sags-hjælper: hvad gælder, hvad behøver du ikke, hvad gør du nu.", true),
             ("🩺", "PC-tjek", "https://pctjek.itmartin.dk", "Tjek af PC, mikrofon og kamera – med 'Hvad er galt?'.", true),
             ("🗳️", "Stem", "https://stem.itmartin.dk", "Afstemninger – fx logo-afstemningen.", true),
