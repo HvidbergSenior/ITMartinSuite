@@ -390,6 +390,10 @@
         // only chat or chat + Opgaver/Filer, delete. Closed by default - the room itself comes first.
         if (alleRum && room) {
             const ops = document.createElement('details'); ops.className = 'rum-ops';
+            // A Bogshoppen customer's room (2026-12-01): always starts closed (the pile comes first) and has no short address -
+            // it is only for that customer and Martin. Martin still turns parts on here; nobody else can.
+            const kundeRum = !!room.bunke;
+            if (kundeRum) ops.setAttribute('data-noremember', '');
             const sm = document.createElement('summary'); sm.textContent = 'Rummets indstillinger'; ops.appendChild(sm);
 
             const f = document.createElement('form'); f.className = 'adresse-form';
@@ -411,7 +415,7 @@
             row.append(pre, inp, save);
             const hint = document.createElement('p'); hint.className = 'k-help'; hint.textContent = 'Alle, der gætter adressen, kan komme ind. Tom = kun det lange link.';
             f.append(lbl, row, hint);
-            ops.appendChild(f);
+            if (!kundeRum) ops.appendChild(f);
 
             const dele = document.createElement('fieldset'); dele.className = 'rum-dele';
             const lg = document.createElement('legend'); lg.className = 'k-label'; lg.textContent = 'Det viser rummet (chatten er der altid)'; dele.appendChild(lg);

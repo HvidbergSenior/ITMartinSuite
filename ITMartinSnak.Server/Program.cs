@@ -213,6 +213,8 @@ app.MapPut("/api/rum/{id}", (HttpContext c, string id, RoomBody b, Access access
 app.MapPut("/api/rum/{id}/adresse", (HttpContext c, string id, SlugBody b, Access access, Rooms rooms) =>
 {
     if (!IsAdmin(c, access)) return Results.StatusCode(403);
+    if (rooms.ById(id) is { } pr && PileRules.CustomerOf(pr) is not null && !string.IsNullOrWhiteSpace(b.Adresse))
+        return Results.BadRequest(new { fejl = "Et kunderum er kun for kunden og dig – det får ingen nem adresse." });
     if (rooms.SetSlug(id, b.Adresse) is { } err) return Results.BadRequest(new { fejl = err });
     var r = rooms.Overview().FirstOrDefault(x => x.Id == id);
     return Results.Json(new { adresse = r?.Slug ?? "" }, web);
