@@ -3,7 +3,7 @@ using Anthropic;
 using Anthropic.Models.Messages;
 using ITMartinElPriser.Domain;
 
-namespace ITMartinMitEl.Server.Services;
+namespace ITMartinMitEl.Infrastructure;
 
 /// <summary>
 /// MinElpris is camera-only: a photo of a rating plate or energy label sets up a machine or a

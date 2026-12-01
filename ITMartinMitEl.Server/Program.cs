@@ -1,12 +1,13 @@
 // ElPriser.Domain has a PushSubscriber too (2026-10-21) - MinElpris means its own.
-using PushSubscriber = ITMartinMitEl.Server.Services.PushSubscriber;
+using PushSubscriber = ITMartinMitEl.Domain.PushSubscriber;
 using Microsoft.AspNetCore.DataProtection;
 using ITMartinElPriser.Infrastructure;
 using ITMartinElPriser.Application;
 using ITMartin.Shared.UI.Kolibri;
 using System.Security.Claims;
-using ITMartinMitEl.Server.Data;
-using Microsoft.EntityFrameworkCore;
+using ITMartinMitEl.Domain;
+using ITMartinMitEl.Application;
+using ITMartinMitEl.Infrastructure;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -47,15 +48,13 @@ builder.Services.AddKolibri(k =>
 builder.Services.AddElPriserSources();
 builder.Services.AddMinElprisMail();                        // "Glemt adgangskoden?" mail (2026-11-24)
 builder.Services.AddScoped<IResetAccounts, ResetAccounts>();
-builder.Services.AddScoped<CustomerSetupReader>();         // advisor checklist + handover sheet (2026-11-24)
 builder.Services.AddScoped(sp => new PasswordResetUseCases(sp.GetRequiredService<IResetAccounts>(), sp.GetRequiredService<IMailSender>()));
 builder.Services.AddMinElprisPaid(builder.Configuration);   // free vs paid (2026-11-12): sign-up needs the paid tick in Kunder
 // Accounts and per-household data (phase 2). The stores are resolved per request
 // from the signed-in user's household, so a page can only ever read its own home.
 var dbPath = builder.Configuration["MitEl:DbPath"]
     ?? Path.Combine(builder.Configuration["DataDir"] ?? "/data", "mitel.db");
-Directory.CreateDirectory(Path.GetDirectoryName(dbPath)!);
-builder.Services.AddDbContextFactory<MitElDbContext>(o => o.UseSqlite($"Data Source={dbPath}"));
+builder.Services.AddMitElInfrastructure(dbPath);   // db, accounts, advisor grants, household stores (2026-12-01 DDD/Clean)
 // Login cookies are signed with these keys. Kept next to the database, so a deploy or restart does not
 // log every customer out (before 2026-10-09 the keys lived inside the container and died with it).
 builder.Services.AddDataProtection()
@@ -63,9 +62,6 @@ builder.Services.AddDataProtection()
     .SetApplicationName("MinElpris");
 
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddSingleton<HouseholdRegistry>();
-builder.Services.AddSingleton<AccountService>();
-builder.Services.AddSingleton<AdvisorService>();
 builder.Services.AddScoped<TenantContext>();
 
 builder.Services.AddScoped<HouseholdStore>(sp =>
@@ -152,7 +148,8 @@ app.UseAuthorization();
 app.UseAntiforgery();
 
 app.MapGet("/login", (HttpContext ctx) => Results.Content(LoginPages.SignIn(
-    error: ctx.Request.Query.ContainsKey("err") ? "Forkert mail eller adgangskode." : null,
+    error: ctx.Request.Query["err"] == "laast" ? "For mange forkerte forsøg med den mail. Vent et kvarter, eller tryk Glemt adgangskoden?"
+         : ctx.Request.Query.ContainsKey("err") ? "Forkert mail eller adgangskode." : null,
     notice: ctx.Request.Query.ContainsKey("ny") ? "Kontoen er oprettet – log ind."
           : ctx.Request.Query.ContainsKey("nulstillet") ? "Din nye adgangskode er gemt – log ind med den." : null,
     email: ctx.Request.Query["mail"].ToString()), "text/html")).AllowAnonymous();
@@ -163,7 +160,8 @@ app.MapPost("/login", async (HttpContext ctx, AccountService accounts) =>
     var email = form["email"].ToString();
     var result = await accounts.AuthenticateAsync(email, form["password"].ToString());
     if (!result.Ok || result.User is null)
-        return Results.Redirect($"/login?err=1&mail={Uri.EscapeDataString(email)}");
+        // 5 wrong passwords in 15 min locks that mail for a while (LoginThrottle, 2026-12-01).
+        return Results.Redirect($"/login?err={(accounts.IsThrottled(email) ? "laast" : "1")}&mail={Uri.EscapeDataString(email)}");
 
     await SignInAsync(ctx, result.User);
     return Results.Redirect(result.User.Role == UserRoles.Advisor ? "/kunder" : "/");
@@ -244,10 +242,9 @@ app.MapPost("/opret", async (HttpContext ctx, AccountService accounts, IPaidCode
 }).AllowAnonymous();
 
 // "👀 Se demo" from ElPriser: straight into the read-only demo household, no sign-up.
-app.MapGet("/demo", async (HttpContext ctx, IDbContextFactory<MitElDbContext> factory) =>
+app.MapGet("/demo", async (HttpContext ctx, AccountService accounts) =>
 {
-    using var db = factory.CreateDbContext();
-    var demo = db.Users.FirstOrDefault(u => u.Email == DemoHousehold.Email);
+    var demo = await accounts.FindByEmailAsync(DemoHousehold.Email);
     if (demo is null || DemoHousehold.Id is null) return Results.Redirect("/login");
     await SignInAsync(ctx, demo);
     return Results.Redirect("/");

@@ -1,9 +1,9 @@
 using ITMartinElPriser.Application;
 using ITMartinElPriser.Domain;
-using ITMartinMitEl.Server.Data;
+using ITMartinMitEl.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace ITMartinMitEl.Server.Services;
+namespace ITMartinMitEl.Infrastructure;
 
 /// <summary>The reset flow's account port on MinElpris's own database (mitel.db). The rules live in
 /// PasswordResetUseCases / PasswordResetTicket; this only reads and writes.</summary>
@@ -12,14 +12,14 @@ public sealed class ResetAccounts(IDbContextFactory<MitElDbContext> factory) : I
     public async Task<string?> FindNameAsync(string email)
     {
         await using var db = await factory.CreateDbContextAsync();
-        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email == AccountService.Normalise(email));
+        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email == AccountRules.Normalise(email));
         return user is null ? null : user.DisplayName ?? "";
     }
 
     public async Task<DateTime?> LastTicketUtcAsync(string email)
     {
         await using var db = await factory.CreateDbContextAsync();
-        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email == AccountService.Normalise(email));
+        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email == AccountRules.Normalise(email));
         if (user is null) return null;
         var times = await db.PasswordResets.AsNoTracking().Where(r => r.UserId == user.Id).Select(r => r.CreatedAtUtc).ToListAsync();
         return times.Count == 0 ? null : times.Max();
@@ -28,7 +28,7 @@ public sealed class ResetAccounts(IDbContextFactory<MitElDbContext> factory) : I
     public async Task SaveTicketAsync(string email, string tokenHash, DateTime createdUtc, DateTime expiresUtc)
     {
         await using var db = await factory.CreateDbContextAsync();
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == AccountService.Normalise(email));
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == AccountRules.Normalise(email));
         if (user is null) return;
         // Old, finished tickets are not kept.
         var old = await db.PasswordResets.Where(r => r.UserId == user.Id).ToListAsync();

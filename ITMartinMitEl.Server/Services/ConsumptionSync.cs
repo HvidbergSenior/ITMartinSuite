@@ -1,5 +1,9 @@
 using ITMartinElPriser.Domain;
 
+using ITMartinMitEl.Domain;
+using ITMartinMitEl.Application;
+using ITMartinMitEl.Infrastructure;
+
 namespace ITMartinMitEl.Server.Services;
 
 // Pulls the last week of meter readings a few times a day, for every household that

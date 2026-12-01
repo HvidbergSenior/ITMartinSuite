@@ -1,4 +1,4 @@
-namespace ITMartinMitEl.Server.Data;
+namespace ITMartinMitEl.Domain;
 
 /// <summary>
 /// One home's data. Phase 1 had exactly one of these in a json file; now every

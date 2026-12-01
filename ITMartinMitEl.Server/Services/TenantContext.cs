@@ -1,5 +1,9 @@
 using System.Security.Claims;
-using ITMartinMitEl.Server.Data;
+
+
+using ITMartinMitEl.Domain;
+using ITMartinMitEl.Application;
+using ITMartinMitEl.Infrastructure;
 
 namespace ITMartinMitEl.Server.Services;
 

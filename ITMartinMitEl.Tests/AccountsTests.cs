@@ -1,9 +1,11 @@
-using ITMartinMitEl.Server.Data;
-using ITMartinMitEl.Server.Services;
+using ITMartinMitEl.Domain;
+using ITMartinMitEl.Domain;
+using ITMartinMitEl.Application;
+using ITMartinMitEl.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace ITMartinElPriser.Tests;
+namespace ITMartinMitEl.Tests;
 
 /// <summary>
 /// Accounts, households and advisor grants. Every test gets its own SQLite file, so
@@ -29,8 +31,8 @@ public class AccountsTests
         _factory = _services.GetRequiredService<IDbContextFactory<MitElDbContext>>();
         using (var db = _factory.CreateDbContext()) MitElSchema.Ensure(db);
 
-        _accounts = new AccountService(_factory);
-        _advisors = new AdvisorService(_factory);
+        _accounts = new AccountService(new EfAccounts(_factory), new Pbkdf2Hasher());
+        _advisors = new AdvisorService(new EfAdvisorGrants(_factory), new EfAccounts(_factory));
     }
 
     [TearDown]

@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using ITMartinElPriser.Domain;
 
-namespace ITMartinMitEl.Server.Services;
+namespace ITMartinMitEl.Infrastructure;
 
 // Reads the household's own meter through Energinet's Datahub customer
 // API (eloverblik.dk). The user creates a personal "refresh token" on

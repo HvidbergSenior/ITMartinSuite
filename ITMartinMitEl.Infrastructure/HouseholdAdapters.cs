@@ -1,7 +1,7 @@
 using ITMartinElPriser.Application;
 using ITMartinElPriser.Domain;
 
-namespace ITMartinMitEl.Server.Services;
+namespace ITMartinMitEl.Infrastructure;
 
 /// <summary>The household's quarter-hour meter readings from eloverblik.</summary>
 public sealed class MeterReadings(ConsumptionStore consumption) : IMeterReadings

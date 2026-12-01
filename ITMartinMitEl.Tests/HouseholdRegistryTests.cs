@@ -1,9 +1,11 @@
-using ITMartinMitEl.Server.Data;
-using ITMartinMitEl.Server.Services;
+using ITMartinMitEl.Domain;
+using ITMartinMitEl.Domain;
+using ITMartinMitEl.Application;
+using ITMartinMitEl.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace ITMartinElPriser.Tests;
+namespace ITMartinMitEl.Tests;
 
 /// <summary>
 /// The guarantee the whole accounts change rests on: one household's data never

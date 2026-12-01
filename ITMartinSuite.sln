@@ -566,6 +566,14 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ITMartinMode.Server", "ITMa
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ITMartinMode.Tests", "ITMartinMode.Tests\ITMartinMode.Tests.csproj", "{12DBA4BB-FA1B-4719-8E8A-673D12D25778}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ITMartinMitEl.Domain", "ITMartinMitEl.Domain\ITMartinMitEl.Domain.csproj", "{35C4B71C-D170-423F-8702-403FF06B0833}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ITMartinMitEl.Application", "ITMartinMitEl.Application\ITMartinMitEl.Application.csproj", "{9B14CDF0-AF8A-4306-B7CD-F15C6CD40205}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ITMartinMitEl.Infrastructure", "ITMartinMitEl.Infrastructure\ITMartinMitEl.Infrastructure.csproj", "{EDFCE554-8B1B-410E-B996-F261DF358FED}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ITMartinMitEl.Tests", "ITMartinMitEl.Tests\ITMartinMitEl.Tests.csproj", "{DCF35AF6-C650-4C87-AC1F-9535F1696880}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -1683,5 +1691,21 @@ Global
 		{12DBA4BB-FA1B-4719-8E8A-673D12D25778}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{12DBA4BB-FA1B-4719-8E8A-673D12D25778}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{12DBA4BB-FA1B-4719-8E8A-673D12D25778}.Release|Any CPU.Build.0 = Release|Any CPU
+		{35C4B71C-D170-423F-8702-403FF06B0833}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{35C4B71C-D170-423F-8702-403FF06B0833}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{35C4B71C-D170-423F-8702-403FF06B0833}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{35C4B71C-D170-423F-8702-403FF06B0833}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9B14CDF0-AF8A-4306-B7CD-F15C6CD40205}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9B14CDF0-AF8A-4306-B7CD-F15C6CD40205}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9B14CDF0-AF8A-4306-B7CD-F15C6CD40205}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9B14CDF0-AF8A-4306-B7CD-F15C6CD40205}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EDFCE554-8B1B-410E-B996-F261DF358FED}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EDFCE554-8B1B-410E-B996-F261DF358FED}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EDFCE554-8B1B-410E-B996-F261DF358FED}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EDFCE554-8B1B-410E-B996-F261DF358FED}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DCF35AF6-C650-4C87-AC1F-9535F1696880}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DCF35AF6-C650-4C87-AC1F-9535F1696880}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DCF35AF6-C650-4C87-AC1F-9535F1696880}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DCF35AF6-C650-4C87-AC1F-9535F1696880}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

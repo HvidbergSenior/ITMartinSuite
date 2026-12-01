@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ITMartinMitEl.Domain</RootNamespace>
+  </PropertyGroup>
+
+  <!-- MinElpris builds on the free ElPriser's price rules (prices, appliances, runs) - the one allowed dependency. -->
+  <ItemGroup>
+    <ProjectReference Include="..\ITMartinElPriser.Domain\ITMartinElPriser.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

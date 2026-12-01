@@ -1,6 +1,10 @@
 using ITMartinElPriser.Infrastructure;
 using ITMartinElPriser.Domain;
 
+using ITMartinMitEl.Domain;
+using ITMartinMitEl.Application;
+using ITMartinMitEl.Infrastructure;
+
 namespace ITMartinMitEl.Server.Services;
 
 // The "typical day" curve: hour-by-hour average over the last two weeks of

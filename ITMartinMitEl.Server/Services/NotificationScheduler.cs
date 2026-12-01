@@ -2,6 +2,12 @@ using ITMartinElPriser.Infrastructure;
 using System.Globalization;
 using ITMartinElPriser.Domain;
 
+using ITMartinMitEl.Domain;
+using ITMartinMitEl.Application;
+using ITMartinMitEl.Infrastructure;
+
+using PushSubscriber = ITMartinMitEl.Domain.PushSubscriber;
+
 namespace ITMartinMitEl.Server.Services;
 
 // Every few minutes: look at today's cheapest (and dearest) window and, if

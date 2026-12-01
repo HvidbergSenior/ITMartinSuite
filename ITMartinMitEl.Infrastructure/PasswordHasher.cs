@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace ITMartinMitEl.Server.Services;
+namespace ITMartinMitEl.Infrastructure;
 
 /// <summary>
 /// PBKDF2-SHA256. Salt and iteration count are stored with the hash, so the cost can be

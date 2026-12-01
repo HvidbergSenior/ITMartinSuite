@@ -1,6 +1,10 @@
 using ITMartinElPriser.Infrastructure;
 using ITMartinElPriser.Domain;
 
+using ITMartinMitEl.Domain;
+using ITMartinMitEl.Application;
+using ITMartinMitEl.Infrastructure;
+
 namespace ITMartinMitEl.Server.Services;
 
 // "I just started the dishwasher" -> a priced, permanent entry.

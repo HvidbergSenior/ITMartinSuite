@@ -2,7 +2,9 @@ using System.Text.Json;
 using WebPush;
 using ITMartinElPriser.Domain;
 
-namespace ITMartinMitEl.Server.Services;
+using PushSubscriber = ITMartinMitEl.Domain.PushSubscriber;
+
+namespace ITMartinMitEl.Infrastructure;
 
 // Web Push (VAPID). Keys are generated once and kept on the data volume -
 // regenerating them would silently orphan every phone that already

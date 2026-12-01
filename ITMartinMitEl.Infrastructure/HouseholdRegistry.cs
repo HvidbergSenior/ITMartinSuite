@@ -1,8 +1,9 @@
 using System.Collections.Concurrent;
-using ITMartinMitEl.Server.Data;
+using ITMartinMitEl.Domain;
 using Microsoft.EntityFrameworkCore;
+using ITMartinMitEl.Application;
 
-namespace ITMartinMitEl.Server.Services;
+namespace ITMartinMitEl.Infrastructure;
 
 /// <summary>
 /// Hands out the one <see cref="HouseholdStore"/> and <see cref="ConsumptionStore"/> per
@@ -10,7 +11,7 @@ namespace ITMartinMitEl.Server.Services;
 /// old in-memory behaviour (a page reads without touching the disk) while the data itself
 /// is now per account; the lock per household means two browser tabs cannot interleave a write.
 /// </summary>
-public sealed class HouseholdRegistry(IDbContextFactory<MitElDbContext> factory)
+public sealed class HouseholdRegistry(IDbContextFactory<MitElDbContext> factory) : IHouseholds
 {
     private readonly ConcurrentDictionary<Guid, HouseholdStore> _households = new();
     private readonly ConcurrentDictionary<Guid, ConsumptionStore> _consumption = new();
@@ -43,6 +44,10 @@ public sealed class HouseholdRegistry(IDbContextFactory<MitElDbContext> factory)
         using var db = factory.CreateDbContext();
         return db.Households.Find(householdId)?.Name ?? "kunden";
     }
+
+    public HouseholdData Data(Guid householdId) => Household(householdId).Get();
+    public void Update(Guid householdId, Action<HouseholdData> change) => Household(householdId).Update(change);
+    public DateOnly? ConsumptionUntil(Guid householdId) => Consumption(householdId).LatestDay;
 
     /// <summary>Drops the cached instances - used after an account (and its household) is deleted.</summary>
     public void Forget(Guid householdId)

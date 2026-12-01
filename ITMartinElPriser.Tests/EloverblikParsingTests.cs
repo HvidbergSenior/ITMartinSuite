@@ -1,7 +1,9 @@
 using System.Net;
 using FluentAssertions;
 using ITMartinElPriser.Domain;
-using ITMartinMitEl.Server.Services;
+using ITMartinMitEl.Domain;
+using ITMartinMitEl.Application;
+using ITMartinMitEl.Infrastructure;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ITMartinElPriser.Tests;

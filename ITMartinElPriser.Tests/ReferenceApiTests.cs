@@ -3,7 +3,9 @@ using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using FluentAssertions;
 using ITMartinElPriser.Domain;
-using ITMartinMitEl.Server.Services;
+using ITMartinMitEl.Domain;
+using ITMartinMitEl.Application;
+using ITMartinMitEl.Infrastructure;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ITMartinElPriser.Tests;

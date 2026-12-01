@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace ITMartinMitEl.Server.Services;
+namespace ITMartinMitEl.Infrastructure;
 
 /// <summary>
 /// Hourly kWh from one household's meter, kept so the history survives restarts and the

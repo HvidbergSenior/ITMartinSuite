@@ -1,7 +1,7 @@
-using ITMartinMitEl.Server.Data;
+using ITMartinMitEl.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace ITMartinMitEl.Server.Services;
+namespace ITMartinMitEl.Infrastructure;
 
 /// <summary>
 /// "👀 Se demo" from the free ElPriser: MinElpris opened as a demo household with real numbers, so
@@ -27,7 +27,7 @@ public static class DemoHousehold
             var factory = services.GetRequiredService<IDbContextFactory<MitElDbContext>>();
             using var db = factory.CreateDbContext();
 
-            var sourceEmail = AccountService.Normalise(config["MitEl:DemoSourceEmail"] ?? "itmartin@mensa.dk");
+            var sourceEmail = AccountRules.Normalise(config["MitEl:DemoSourceEmail"] ?? "itmartin@mensa.dk");
             var source = db.Users.FirstOrDefault(u => u.Email == sourceEmail && u.HouseholdId != null);
             var sourceRow = source is null ? null : db.Households.Find(source.HouseholdId);
             if (sourceRow is null)

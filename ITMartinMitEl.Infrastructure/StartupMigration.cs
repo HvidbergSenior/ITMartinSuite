@@ -1,7 +1,7 @@
-using ITMartinMitEl.Server.Data;
+using ITMartinMitEl.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace ITMartinMitEl.Server.Services;
+namespace ITMartinMitEl.Infrastructure;
 
 /// <summary>
 /// On every start: makes sure the tables exist and Martin's advisor account is there if it is configured.
@@ -20,9 +20,9 @@ public static class StartupMigration
 
     private static void EnsureAdvisor(MitElDbContext db, IConfiguration config, ILogger logger)
     {
-        var email = AccountService.Normalise(config["MitEl:AdvisorEmail"] ?? "");
+        var email = AccountRules.Normalise(config["MitEl:AdvisorEmail"] ?? "");
         var password = config["MitEl:AdvisorPassword"] ?? "";
-        if (email.Length == 0 || password.Length < AccountService.MinPasswordLength) return;
+        if (email.Length == 0 || password.Length < AccountRules.MinPasswordLength) return;
         if (db.Users.Any(u => u.Email == email)) return;
 
         db.Users.Add(new UserAccount

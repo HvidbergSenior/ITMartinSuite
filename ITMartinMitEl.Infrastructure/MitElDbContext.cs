@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using ITMartinMitEl.Domain;
 
-namespace ITMartinMitEl.Server.Data;
+namespace ITMartinMitEl.Infrastructure;
 
 public sealed class MitElDbContext(DbContextOptions<MitElDbContext> options) : DbContext(options)
 {
