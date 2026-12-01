@@ -240,8 +240,8 @@ app.MapPost("/opret", async (HttpContext ctx, AccountService accounts, IPaidCode
         return Results.Redirect($"/opret?fejl={Uri.EscapeDataString(result.Error ?? "Noget gik galt.")}&mail={Uri.EscapeDataString(email)}");
 
     await SignInAsync(ctx, result.User!);
-    // Straight to the front page, which looks like the free one + "Kom i gang" (user 2026-12-01).
-    return Results.Redirect("/");
+    // "Kom i gang" once (connect the meter), then "Vis min forside" -> Nu (user 2026-12-01: option 2).
+    return Results.Redirect("/indstillinger");
 }).AllowAnonymous();
 
 // "👀 Se demo" from ElPriser: straight into the read-only demo household, no sign-up.
