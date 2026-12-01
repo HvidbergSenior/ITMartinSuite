@@ -467,7 +467,7 @@
     }
 
     async function pileAct(id, act, body) {
-        try { await api('POST', base + '/bunke/' + id + '/' + act, body || {}); pileAsk = ''; await loadPile(); }
+        try { await api('POST', base + '/bunke/' + id + '/' + act, Object.assign({ endpoint: endpoint || null }, body || {})); pileAsk = ''; await loadPile(); }
         catch (e) { const f = $('bunkeFejl'); if (f) { f.textContent = e.message; f.hidden = false; } }
     }
 
@@ -890,7 +890,7 @@
 
     function pushState() {
         if (inApp || !pushPossible) return 'kan-ikke';
-        if (store.get('snak_push_fra')) return 'fra';
+        if (store.get(pushFraKey)) return 'fra';
         if (Notification.permission === 'denied') return 'nej';
         if (Notification.permission === 'default') return 'ikke-spurgt';
         return endpoint ? 'til' : 'fra';
@@ -1996,6 +1996,8 @@
     });
 
     // ---------- push (on by default) ----------
+    // 2026-12-01: "Slå fra" is per room - it used to switch the phone off in EVERY room (one shared flag + unsubscribe).
+    const pushFraKey = roomKey ? 'snak_push_fra_' + roomKey : 'snak_push_fra';
 
     function b64ToBytes(s) {
         const pad = '='.repeat((4 - s.length % 4) % 4);
@@ -2019,7 +2021,7 @@
     async function setupPush(ask) {
         const bar = $('rumside').hidden ? $('pushBar') : $('pushBar2');
         bar.className = 'bar';
-        if ((store.get('snak_push_fra') && !ask) || inApp) { bar.hidden = true; return; }
+        if ((store.get(pushFraKey) && !ask) || inApp) { bar.hidden = true; return; }
         if (!pushPossible) {
             if (isIos && !standalone) {
                 bar.innerHTML = '<b>Få besked på din iPhone:</b> sæt Snak på hjemmeskærmen først. <button type="button" class="link" id="visHjem">Sådan gør du</button>';
@@ -2030,7 +2032,7 @@
         }
         if (Notification.permission === 'default' && ask) await Notification.requestPermission().catch(() => {});
         if (Notification.permission === 'granted') {
-            try { await subscribe(); store.set('snak_push_fra', ''); bar.hidden = true; }
+            try { await subscribe(); store.set(pushFraKey, ''); bar.hidden = true; }
             catch { bar.textContent = 'Beskeder på telefonen kunne ikke slås til lige nu. Prøv igen senere under ⋯.'; bar.hidden = false; }
         } else if (Notification.permission === 'denied') {
             bar.innerHTML = '<b>Du får ikke besked om nye beskeder.</b> Du har sagt nej til beskeder. <button type="button" class="link" id="visHjem">Sådan slår du dem til</button>';
@@ -2046,7 +2048,7 @@
 
     function pushStatus() {
         const s = $('pushStatus');
-        const on = pushPossible && Notification.permission === 'granted' && endpoint && !store.get('snak_push_fra');
+        const on = pushPossible && Notification.permission === 'granted' && endpoint && !store.get(pushFraKey);
         $('pushTil').hidden = !!on; $('pushFra').hidden = !on;
         if (on) s.textContent = 'Slået til. Du får besked, når der kommer en ny besked eller opgave i rummet.';
         else if (!pushPossible && isIos && !standalone) s.textContent = 'På iPhone skal Snak ligge på hjemmeskærmen, før den kan give besked. Se nedenfor, og åbn så Snak fra ikonet.';
@@ -2057,13 +2059,15 @@
         else s.textContent = 'Slået fra. Tryk Slå beskeder til, og sig Tillad.';
     }
 
-    $('pushTil').onclick = async () => { store.set('snak_push_fra', ''); await setupPush(true); pushStatus(); reportSeen(); };
+    $('pushTil').onclick = async () => { store.set(pushFraKey, ''); await setupPush(true); pushStatus(); reportSeen(); };
     $('pushFra').onclick = async () => {
-        store.set('snak_push_fra', '1');
+        store.set(pushFraKey, '1');
         try {
             const reg = await navigator.serviceWorker.ready;
             const sub = await reg.pushManager.getSubscription();
-            if (sub) { await api('POST', '/api/push/fra', { endpoint: sub.endpoint }); await sub.unsubscribe(); }
+            // In a room: only this room. On the front page (Martin's every-room phone): all of it, as before.
+            if (sub && roomKey) await api('POST', base + '/push/fra', { endpoint: sub.endpoint });
+            else if (sub) { await api('POST', '/api/push/fra', { endpoint: sub.endpoint }); await sub.unsubscribe(); }
         } catch { }
         endpoint = ''; $('pushBar').hidden = true; pushStatus(); reportSeen();
     };

@@ -95,6 +95,24 @@ public sealed class WebPushSender : IPushSender
         lock (_gate) { _subs.RemoveAll(x => x.Endpoint == endpoint); Save(); }
     }
 
+    public void UnsubscribeRoom(string endpoint, string room)
+    {
+        lock (_gate) { if (_subs.RemoveAll(x => x.Endpoint == endpoint && x.Room == room) > 0) Save(); }
+    }
+
+    // 2026-12-01 (user: "problems with notifications on the snak rooms"): failed and dropped pushes are kept in the data folder,
+    // so they can be looked at after a deploy (the container log is gone then). Kept small: the newest half when it grows.
+    private void Note(string line)
+    {
+        try
+        {
+            var file = Path.Combine(Path.GetDirectoryName(_subsFile)!, "push-log.txt");
+            File.AppendAllText(file, $"{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} {line}\n");
+            if (new FileInfo(file).Length > 256_000) { var all = File.ReadAllLines(file); File.WriteAllLines(file, all[(all.Length / 2)..]); }
+        }
+        catch (IOException) { }
+    }
+
     public void ForgetRoom(string room)
     {
         lock (_gate) { if (_subs.RemoveAll(x => x.Room == room) > 0) Save(); }
@@ -108,6 +126,7 @@ public sealed class WebPushSender : IPushSender
     }
 
     private void Save() => File.WriteAllText(_subsFile, JsonSerializer.Serialize(_subs));
+    private static string Host(string endpoint) => Uri.TryCreate(endpoint, UriKind.Absolute, out var u) ? u.Host : "?";
 
     /// <summary>To the room's phones and the host's phones, except the sender's own phones. Runs in the background.</summary>
     public void SendToOthers(string room, PushFrom? from, string title, string body, string tag, string url)
@@ -133,10 +152,12 @@ public sealed class WebPushSender : IPushSender
                 catch (WebPushException ex) when (ex.StatusCode is System.Net.HttpStatusCode.Gone or System.Net.HttpStatusCode.NotFound)
                 {
                     Unsubscribe(s.Endpoint);
+                    lock (_gate) Note($"gone {(int)ex.StatusCode} {s.Name} room={room} {Host(s.Endpoint)} - removed (the phone turned it off or got a new address)");
                 }
                 catch (Exception ex)
                 {
                     _log.LogWarning("Snak push to {Name} failed: {Error}", s.Name, ex.Message);
+                    lock (_gate) Note($"FAIL {s.Name} room={room} {Host(s.Endpoint)}: {ex.Message}");
                 }
             }
         });

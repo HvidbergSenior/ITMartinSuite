@@ -50,6 +50,8 @@ public interface IPushSender
     /// <param name="host">The phone is Martin's (set up while he was logged in) - his own messages never ping it.</param>
     void Subscribe(string room, string endpoint, string p256dh, string auth, string name, bool host = false);
     void Unsubscribe(string endpoint);
+    /// <summary>"Slå fra" in one room (2026-12-01): only that room - before, it silenced the phone in every room.</summary>
+    void UnsubscribeRoom(string endpoint, string room) { }
     /// <summary>To the room's phones and the host's phones, except the sender's own phones (PushRules.Targets); runs in the background.</summary>
     void SendToOthers(string room, PushFrom? from, string title, string body, string tag, string url);
     void ForgetRoom(string room);

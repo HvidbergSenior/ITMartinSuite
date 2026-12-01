@@ -337,7 +337,8 @@ room.MapPost("/bunke/{id:int}/{act}", async (HttpContext c, string key, int id, 
     var martin = IsRoomAdmin(c, access, r);
     var a = await piles.ActAsync(id, act, martin ? "" : code, b.Vare, b.Tekst, b.Kr, ct);
     if (!a.Ok) return Results.BadRequest(new { fejl = a.Error });
-    if (a.Said.Length > 0) rooms.GroupOf(r).Write(PileRules.Writer, a.Said, host: true);
+    // The one who acted gets no push about their own change; the other side does (2026-12-01).
+    if (a.Said.Length > 0) rooms.GroupOf(r).Write(PileRules.Writer, a.Said, new PushFrom(b.Endpoint, martin ? HostName : PileRules.NameOf(r), martin), host: true);
     // The deal is over and nothing else is held: the room melts (14 days), so rooms = open deals, not every customer ever.
     if (a.Pile is { Open: false } && (await piles.ForAsync(code, ct)).All(p => !p.Open)) rooms.MarkDone(r.Id, PileRules.Writer, PileRules.DoneText);
     live.Send(r.Id, "bunke", new { });
@@ -629,6 +630,14 @@ room.MapGet("/live",async (HttpContext c, string key, Rooms rooms, ILiveFeed liv
     finally { live.Leave(id); }
 });
 
+// "Slå fra" in this room only (2026-12-01) - the phone keeps its other rooms.
+room.MapPost("/push/fra", (string key, PushBody b, Rooms rooms, IPushSender push) =>
+{
+    if (rooms.ByKey(key) is not { } r) return Results.NotFound();
+    if (!string.IsNullOrWhiteSpace(b.Endpoint)) push.UnsubscribeRoom(b.Endpoint, r.Id);
+    return Results.Ok();
+});
+
 room.MapPost("/push", (HttpContext c, string key, PushBody b, Rooms rooms, IPushSender push, Access access) =>
 {
     if (rooms.ByKey(key) is not { } r) return Results.NotFound();
@@ -664,7 +673,7 @@ public sealed record SlugBody(string? Adresse);
 public sealed record IdeaBody(string? Navn, string? Tekst, string? Endpoint, string? Rolle = null);
 public sealed record RoomBody(string? Titel, string? Kunde, string? Navn, string? Besked, string? Medlemmer = null, string? Kode = null, string? Adresse = null,
     bool Gruppe = false, List<PlannedTaskBody>? Opgaver = null, string? SlutDag = null, bool Genbrug = false);
-public sealed record PileActBody(int Vare = 0, string? Tekst = null, int Kr = 0);
+public sealed record PileActBody(int Vare = 0, string? Tekst = null, int Kr = 0, string? Endpoint = null);
 public sealed record CustomerDoorBody(string? Nummer = null, string? Adgang = null);
 public sealed record PlannedTaskBody(string? Titel, string? Note, string? Dag, string? Hvornaar);
 public sealed record KunChatBody(bool KunChat);
