@@ -30,7 +30,7 @@ public static class Shop
 
 public static class SaleChannels
 {
-    public const string BuyNow = "Køb nu", Auction = "Auktion", Market = "Loppemarked";
+    public const string BuyNow = "Køb nu", Auction = "Auktion", Market = "Loppemarked", Reservation = "Pakke-reservation";
 }
 
 /// <summary>A sale: one or more copies, paid through Stripe Checkout (Køb nu). While it is pending, the copies are
@@ -59,6 +59,8 @@ public sealed class Order
     public string Phone { get; set; } = "";
     public string Address { get; set; } = "";
     public string Delivery { get; set; } = "";   // "Afhentning" / "Send med posten"
+    /// <summary>The 8-digit kundenummer of a pack reservation ("" for Køb nu and market sales).</summary>
+    public string Customer { get; set; } = "";
     public DateTime? PackedAt { get; set; }
     public DateTime? DoneAt { get; set; }        // sent or picked up
     public string Tracking { get; set; } = "";   // the parcel's track-and-trace number
@@ -122,6 +124,57 @@ public sealed class Order
 
     public const string FreeLine = "Solgt uden søgning";
 
+    /// <summary>How long a pack is held for the customer (the terms on /handelsbetingelser: 7 days).</summary>
+    public static readonly TimeSpan HoldFor = TimeSpan.FromDays(7);
+
+    /// <summary>A pack ordered on bogshoppen.dk (2026-12-01): no payment online - the copies are held for the customer for
+    /// 7 days (Pending without a checkout, so they leave the shop like a Køb nu being paid), paid in cash or by bank transfer
+    /// at the handover. Kr = the pack price the customer saw; each copy its piece price. Ends by Solgt, Frigiv or by itself.</summary>
+    public static Order Reservation(IReadOnlyList<(StockItem Item, int Count, int PieceKr)> picks, string customer, string name, string contact, int kr, DateTime now)
+    {
+        var lines = picks.SelectMany(p => Enumerable.Range(0, Math.Max(1, p.Count)).Select(_ => new OrderLine
+        {
+            ItemId = p.Item.Id, Line = p.Item.Line, Kind = p.Item.Kind, Usage = p.Item.Usage, ListKr = p.PieceKr, Kr = p.PieceKr,
+            Offer = p.Item.Deal,
+        })).ToList();
+        if (lines.Count == 0) throw new InvalidOperationException("Pakken er tom.");
+        var first = lines[0].Line;
+        var count = lines.Count;
+        contact = contact.Trim();
+        return new Order
+        {
+            ItemId = lines[0].ItemId,
+            Line = count == 1 ? first : $"{first} + {count - 1} {(count == 2 ? "anden" : "andre")}",
+            Kr = kr > 0 ? kr : lines.Sum(l => l.Kr),
+            Channel = SaleChannels.Reservation, Delivery = "Afhentning",
+            Customer = customer, Name = name.Trim(), Email = contact.Contains('@') ? contact : "", Phone = contact.Contains('@') ? "" : contact,
+            CreatedAt = now, ExpiresAt = now + HoldFor,
+            Lines = lines,
+        };
+    }
+
+    public bool IsReservation => Channel == SaleChannels.Reservation;
+
+    /// <summary>A held pack that is still held.</summary>
+    public bool Holds(DateTime utcNow) => IsReservation && Reserves(utcNow);
+
+    /// <summary>Solgt: the customer got the pack and paid (cash or transfer) - Kr = what was paid (0 = the pack price).
+    /// Done at once, and Lager is told like for any paid order.</summary>
+    public void SellReserved(int kr, DateTime now)
+    {
+        if (!IsReservation || Status != OrderStatuses.Pending) throw new InvalidOperationException($"Reservationen kan ikke sælges - den er {Status.ToLowerInvariant()}.");
+        Status = OrderStatuses.PickedUp;
+        PaidAt = PackedAt = DoneAt = now;
+        PaidKr = kr > 0 ? kr : Kr;
+    }
+
+    /// <summary>Frigiv: the customer did not want it after all - the copies are back in the shop at once.</summary>
+    public void Release()
+    {
+        if (!IsReservation || Status != OrderStatuses.Pending) throw new InvalidOperationException($"Reservationen kan ikke frigives - den er {Status.ToLowerInvariant()}.");
+        Status = OrderStatuses.Cancelled;
+    }
+
     /// <summary>A sale not tied to a thing in Lager (FreeAtMarket).</summary>
     public bool Free => ItemId == 0;
 
@@ -137,9 +190,12 @@ public sealed class Order
 
     /// <summary>What Lager is told when it is paid: one copy per line, with what the item's note should say.</summary>
     public StockSale Sale() => new(Token, Name != "" ? Name : Email,
-        Lines.Select(l => new StockSaleLine(l.ItemId, l.Kr, Channel == SaleChannels.Market
-            ? $"på loppemarkedet for {l.Kr} kr (salg {Id})"
-            : $"i butikken for {l.Kr} kr (ordre {Id}{(l.Offer != "" ? ", " + l.Offer : "")})")).ToList());
+        Lines.Select(l => new StockSaleLine(l.ItemId, l.Kr, Channel switch
+        {
+            SaleChannels.Market => $"på loppemarkedet for {l.Kr} kr (salg {Id})",
+            SaleChannels.Reservation => $"i en pakke for {l.Kr} kr stk. (reservation {Id}{(l.Offer != "" ? ", " + l.Offer : "")})",
+            _ => $"i butikken for {l.Kr} kr (ordre {Id}{(l.Offer != "" ? ", " + l.Offer : "")})",
+        })).ToList());
 
     /// <summary>Paid and Lager does not know yet.</summary>
     public bool NeedsBooking => Paid && !StockBooked;

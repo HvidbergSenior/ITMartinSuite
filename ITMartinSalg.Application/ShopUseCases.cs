@@ -74,7 +74,9 @@ public sealed class ShopUseCases(IStockGateway stock, IOrderRepository orders, I
         // Subgroups only inside one type or kind - for everything at once they would be too many to read.
         // Subgroups only inside ONE category or kind - for several at once they would be too many to read.
         var groups = kinds is null && cats is not { Count: 1 } ? [] : await stock.GroupsAsync(kinds, ct, band, cats, lang, g);
-        return new ShopMarket(CanPay, types, await TodayAsync(ct), await ViewsAsync(found.Items, ct), found.Total, groups, packs, genres);
+        // Held for a customer (Køb nu being paid, or a 7-day pack reservation): not on the shop until it comes back.
+        var items = (await ViewsAsync(found.Items, ct)).Where(i => i.Available > 0 || i.ForShow).ToList();
+        return new ShopMarket(CanPay, types, await TodayAsync(ct), items, found.Total, groups, packs, genres);
     }
 
     /// <summary>The overview: each main category with things for sale (own price), its count and its first few - dearest
@@ -89,7 +91,7 @@ public sealed class ShopUseCases(IStockGateway stock, IOrderRepository orders, I
         foreach (var t in ProductTypes.All.Where(t => t != ProductTypes.Andet && counts.GetValueOrDefault(t) > 0))
         {
             var found = await stock.ListedAsync(null, null, "", ShopSorts.Dearest, 0, perShelf, ct, ShopDeals.Single, [t]);
-            shelves.Add(new ShopShelf(t, counts[t], await ViewsAsync(found.Items, ct)));
+            shelves.Add(new ShopShelf(t, counts[t], (await ViewsAsync(found.Items, ct)).Where(i => i.Available > 0 || i.ForShow).ToList()));
         }
         var deals = await stock.DealsAsync(ct);
         var packs = ShopDeals.Active.Where(d => d.EveryPrice).SelectMany(d => d.Packs(deals.GetValueOrDefault(d.Name))).ToList();
@@ -180,6 +182,56 @@ public sealed class ShopUseCases(IStockGateway stock, IOrderRepository orders, I
     }
 
     public Task<List<Order>> RecentOrdersAsync(CancellationToken ct = default) => orders.RecentAsync(200, ct);
+
+    // ---- the 7-day pack reservation (2026-12-01, promised on /handelsbetingelser) ----
+
+    /// <summary>At most this many copies in one reservation (a few whole piles).</summary>
+    public const int MaxReserved = 300;
+    // Two customers sending the last copy at the same moment: one at a time, so a copy is never held twice.
+    private static readonly SemaphoreSlim ReserveGate = new(1, 1);
+
+    /// <summary>"Send pakken til os": every picked copy is held for the customer for 7 days - it leaves the shop and other
+    /// packs. Refused as a whole when one of them is gone (another customer got it first) - Gone says which, so the page
+    /// can take them out and the customer sends again.</summary>
+    public async Task<ShopReserveAnswer> ReserveAsync(ShopReserve r, CancellationToken ct = default)
+    {
+        if (r.Customer.Length != 8 || !r.Customer.All(char.IsDigit)) return new(false, "Log ind med dit nummer (8 cifre) for at bestille.");
+        var want = (r.Lines ?? []).Where(l => l.ItemId > 0).GroupBy(l => l.ItemId).Select(g => (Id: g.Key, Count: Math.Max(1, g.Sum(l => Math.Max(1, l.Count))))).ToList();
+        if (want.Count == 0) return new(false, "Læg mindst én ting i pakken først.");
+        if (want.Sum(w => w.Count) > MaxReserved) return new(false, $"Højst {MaxReserved} ting i én bestilling.");
+        await ReserveGate.WaitAsync(ct);
+        try
+        {
+            var found = (await stock.ByIdsAsync(want.Select(w => w.Id).ToList(), ct)).ToDictionary(i => i.Id);
+            var held = await orders.ReservedAsync(found.Keys.ToList(), Now, ct);
+            var picks = new List<(StockItem, int, int)>();
+            var gone = new List<int>();
+            foreach (var (id, count) in want)
+            {
+                if (found.GetValueOrDefault(id) is { ForShow: false } item && Shop.BuyNowKr(item, options.ShopAutoMaxKr) is { } kr
+                    && item.Quantity - held.GetValueOrDefault(id) >= count)
+                    picks.Add((item, count, kr));
+                else gone.Add(id);
+            }
+            if (gone.Count > 0)
+                return new(false, gone.Count == 1 ? "Én af tingene er lige blevet taget af en anden. Vi har fjernet den fra din pakke – send igen."
+                    : $"{gone.Count} af tingene er lige blevet taget af en anden. Vi har fjernet dem fra din pakke – send igen.", Gone: gone);
+            var order = Order.Reservation(picks, r.Customer, r.Name ?? "", r.Contact ?? "", r.Kr, Now);
+            await orders.AddAsync(order, ct);
+            return new(true, null, order.Id, order.ExpiresAt);
+        }
+        finally { ReserveGate.Release(); }
+    }
+
+    /// <summary>Solgt: the customer got the pack and paid - Lager takes the copies out (kr 0 = the pack price).</summary>
+    public async Task SellReservedAsync(int orderId, int kr, CancellationToken ct = default)
+    {
+        await StepAsync(orderId, o => o.SellReserved(kr, Now), ct);
+        if (await orders.GetAsync(orderId, ct) is { } order) await CheckAsync(order, ct);
+    }
+
+    /// <summary>Frigiv: the copies are back in the shop at once.</summary>
+    public Task ReleaseAsync(int orderId, CancellationToken ct = default) => StepAsync(orderId, o => o.Release(), ct);
 
     // ---- after payment: Pakket -> Sendt / Afhentet (Salg's Ordrer page) ----
 

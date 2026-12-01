@@ -78,6 +78,13 @@ public sealed class LagerShopGateway(HttpClient http) : IShopGateway
         return (await res.Content.ReadFromJsonAsync<ShopQuote>(ct))!;
     }
 
+    public async Task<ShopReserveAnswer> ReserveAsync(ShopReserve reserve, CancellationToken ct = default)
+    {
+        using var res = await http.PostAsJsonAsync("/api/butik/reserver", reserve, ct);
+        res.EnsureSuccessStatusCode();
+        return await res.Content.ReadFromJsonAsync<ShopReserveAnswer>(ct) ?? new ShopReserveAnswer(false, "Det gik ikke.");
+    }
+
     public async Task<(string? Url, string? Error)> BuyBasketAsync(IReadOnlyList<int> itemIds, string siteBase, CancellationToken ct = default)
     {
         using var res = await http.PostAsJsonAsync("/api/butik/kurv/koeb", new ShopBuy(siteBase, itemIds.ToList()), ct);

@@ -16,6 +16,42 @@
     @if (_error is not null) { <p class="lg-warn" role="alert">⚠ @_error</p> }
 </section>
 
+@* The 7-day pack reservations (2026-12-01): "Send pakken til os" on bogshoppen.dk holds the things for the customer. *@
+@{ var held = _orders.Where(o => o.IsReservation && o.Status == OrderStatuses.Pending).OrderBy(o => o.ExpiresAt).ToList(); }
+<section class="k-card">
+    <h2 class="k-card-title">Reserverede pakker (@held.Count)</h2>
+    <p class="k-small">Tingene er holdt til kunden i 7 dage og er væk fra bogshoppen.dk imens. Tryk <b>Solgt</b>, når kunden har fået pakken og betalt (kontant eller overførsel) – så trækker Lager dem fra. Tryk <b>Frigiv</b>, hvis kunden ikke vil have den – så er tingene tilbage i butikken med det samme. Gør du ingenting, kommer de tilbage af sig selv efter 7 dage.</p>
+    @if (held.Count == 0) { <p>Ingen reserverede pakker lige nu.</p> }
+    <ul class="lg-list">
+        @foreach (var o in held)
+        {
+            var daysLeft = Math.Max(0, (int)Math.Ceiling((o.ExpiresAt - DateTime.UtcNow).TotalDays));
+            <li class="lg-order">
+                <span class="lg-main">
+                    <b>Reservation @o.Id · @o.Kr kr · @o.Lines.Count ting</b>
+                    <span class="k-small">@(o.Name != "" ? o.Name + " · " : "")kundenummer @Show(o.Customer)@(o.Email != "" ? " · " + o.Email : "")@(o.Phone != "" ? " · " + o.Phone : "")</span>
+                    <span class="k-small @(daysLeft <= 1 ? "lg-warn" : "")">Bestilt @o.CreatedAt.ToLocalTime().ToString("d. MMM HH:mm") · holdes til @o.ExpiresAt.ToLocalTime().ToString("dddd d. MMM HH:mm") (@(daysLeft == 1 ? "1 dag" : $"{daysLeft} dage") tilbage)</span>
+                    @foreach (var g in o.Lines.GroupBy(l => (l.ItemId, l.Line, l.Kr)))
+                    {
+                        <span class="k-small">· <a href="@Shop.LagerBase/vare/@g.Key.ItemId">@g.Key.Line</a>@(g.Count() > 1 ? $" × {g.Count()}" : "") (nr. @g.Key.ItemId)</span>
+                    }
+                </span>
+                <input class="k-input" inputmode="numeric" placeholder="@o.Kr kr" @bind="_paid[o.Id]" aria-label="Betalt for reservation @o.Id (tom = @o.Kr kr)" style="max-width:7rem" />
+                <button class="k-btn k-btn-sm k-btn-primary" @onclick="() => Sell(o.Id)">✓ Solgt</button>
+                @if (_releaseAsk == o.Id)
+                {
+                    <button class="k-btn k-btn-sm k-btn-secondary" @onclick="() => Step(() => Shop.ReleaseAsync(o.Id))">Ja, frigiv</button>
+                    <button class="k-btn k-btn-sm k-btn-ghost" @onclick="() => _releaseAsk = 0">Nej</button>
+                }
+                else
+                {
+                    <button class="k-btn k-btn-sm k-btn-ghost" @onclick="() => _releaseAsk = o.Id">Frigiv</button>
+                }
+            </li>
+        }
+    </ul>
+</section>
+
 @foreach (var (title, list) in Groups())
 {
     @if (list.Count > 0)
@@ -84,17 +120,30 @@
     private async Task Load()
     {
         _orders = await Shop.RecentOrdersAsync();
-        foreach (var o in _orders) _tracking.TryAdd(o.Id, "");
+        foreach (var o in _orders) { _tracking.TryAdd(o.Id, ""); _paid.TryAdd(o.Id, ""); }
+        _releaseAsk = 0;
     }
 
     private IEnumerable<(string, List<Order>)> Groups() =>
     [
         ("Skal pakkes", _orders.Where(o => o.Status == OrderStatuses.Paid).ToList()),
         ("Pakket – skal sendes eller afhentes", _orders.Where(o => o.Status == OrderStatuses.Packed).ToList()),
-        ("Venter på betaling", _orders.Where(o => o.Status == OrderStatuses.Pending).ToList()),
+        ("Venter på betaling", _orders.Where(o => o.Status == OrderStatuses.Pending && !o.IsReservation).ToList()),
         ("Klaret – sendt eller afhentet", _orders.Where(o => o.Status is OrderStatuses.Sent or OrderStatuses.PickedUp).ToList()),
-        ("Ikke betalt (udløbet)", _orders.Where(o => o.Status is OrderStatuses.Expired or OrderStatuses.Cancelled).Take(20).ToList()),
+        ("Ikke betalt (udløbet eller frigivet)", _orders.Where(o => o.Status is OrderStatuses.Expired or OrderStatuses.Cancelled).Take(20).ToList()),
     ];
+
+    private readonly Dictionary<int, string?> _paid = [];
+    private int _releaseAsk;
+
+    private static string Show(string n) => n.Length == 8 ? $"{n[..4]} {n[4..]}" : n;
+
+    private Task Sell(int id)
+    {
+        var typed = (_paid.GetValueOrDefault(id) ?? "").Replace("kr", "").Trim();
+        if (typed != "" && !int.TryParse(typed, out _)) { _error = "Skriv beløbet som et tal – eller lad feltet stå tomt for pakkeprisen."; return Task.CompletedTask; }
+        return Step(() => Shop.SellReservedAsync(id, int.TryParse(typed, out var kr) ? kr : 0));
+    }
 
     private Task Send(int id) => Step(() => Shop.SendAsync(id, _tracking.GetValueOrDefault(id) ?? string.Empty));
 

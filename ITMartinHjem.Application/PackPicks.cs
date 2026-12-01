@@ -27,6 +27,11 @@ public static class PackPicks
 {
     public const int Max = 100;
 
+    private static readonly System.Globalization.CultureInfo Da = new("da-DK");
+
+    /// <summary>"tirsdag 8. december kl. 11.05" - when a reservation ends, in Danish.</summary>
+    public static string When(DateTime local) => local.ToString("dddd d. MMMM 'kl.' HH.mm", Da);
+
     /// <summary>A counted pile ("Blandede Anders And-blade") - picked a whole pack at a time.</summary>
     public static bool IsPile(string line) => line.StartsWith("Blandede ", StringComparison.OrdinalIgnoreCase);
 
@@ -53,19 +58,39 @@ public static class PackPicks
     }
 }
 
-public sealed class PackOrderUseCases(ChatUseCases chat)
+/// <summary>What happened to "Send pakken til os": Error null = held until Until (local time); Gone = things another customer
+/// got first (the page takes them out of the pack).</summary>
+public sealed record PackOrderResult(string? Error, DateTime? Until = null, int Reservation = 0, IReadOnlyList<int>? Gone = null)
 {
-    /// <summary>Sends the package to Martin. Null when sent, else why not (in Danish, for the page). Only a logged-in customer
-    /// orders (user 2026-11-30: "they need to login with the 8 customernumbers ... to order") - the number says who it is in Kunder;
-    /// name and mail/phone are extra and may be left out.</summary>
-    public async Task<string?> SendAsync(string visitorKey, string customer, string name, string contact, IReadOnlyList<PackPick> picks)
+    public bool Ok => Error is null;
+}
+
+public sealed class PackOrderUseCases(ChatUseCases chat, IShopGateway shop)
+{
+    /// <summary>Holds the package for the customer for 7 days in Salg (the terms promise it, 2026-12-01), then tells Martin
+    /// in the chat. Only a logged-in customer orders (user 2026-11-30: "they need to login with the 8 customernumbers ... to
+    /// order") - the number says who it is in Kunder; name and mail/phone are extra and may be left out. Nothing is held and
+    /// nothing is sent when Salg does not answer.</summary>
+    public async Task<PackOrderResult> SendAsync(string visitorKey, string customer, string name, string contact, IReadOnlyList<PackPick> picks)
     {
-        if (customer.Length != 8 || !customer.All(char.IsDigit)) return "Log ind med dit nummer (8 cifre) for at bestille.";
+        if (customer.Length != 8 || !customer.All(char.IsDigit)) return new("Log ind med dit nummer (8 cifre) for at bestille.");
         var ok = picks.Where(p => PackPicks.Pickable(p.Deal)).Take(PackPicks.Max).ToList();
-        if (ok.Count == 0) return "Læg mindst én ting i pakken først.";
+        if (ok.Count == 0) return new("Læg mindst én ting i pakken først.");
+        var kr = PackPicks.Progress(ok).Sum(p => p.Kr);
+        ShopReserveAnswer held;
+        try
+        {
+            held = await shop.ReserveAsync(new ShopReserve(customer, name.Trim(), contact.Trim(), kr,
+                ok.Select(p => new ShopReserveLine(p.Id, Math.Max(1, p.Count))).ToList()));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { return new(ShopUseCases.Unreachable); }
+        if (!held.Ok) return new(held.Error ?? "Det gik ikke – prøv igen om lidt.", Gone: held.Gone ?? []);
+        var until = held.Until is { } u ? ITMartinHjem.Domain.Dk.Local(u) : (DateTime?)null;
         var who = string.IsNullOrWhiteSpace(name) ? $"Kunde {ITMartinHjem.Domain.SignUpRules.Show(customer)}" : name.Trim();
         var reach = $"kundenummer {ITMartinHjem.Domain.SignUpRules.Show(customer)}" + (string.IsNullOrWhiteSpace(contact) ? "" : $", {contact.Trim()}");
-        await chat.VisitorWritesAsync(visitorKey, who, PackPicks.Message(ok, reach), contact.Contains('@') ? contact.Trim() : "");
-        return null;
+        var message = PackPicks.Message(ok, reach) + $"\n\nReserveret i Salg (nr. {held.OrderId})" + (until is { } d ? $" til {PackPicks.When(d)}." : ".")
+            + " Tryk Solgt eller Frigiv i Salg → Ordrer.";
+        await chat.VisitorWritesAsync(visitorKey, who, message, contact.Contains('@') ? contact.Trim() : "");
+        return new(null, until, held.OrderId);
     }
 }

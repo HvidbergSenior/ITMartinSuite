@@ -38,6 +38,13 @@ public static class ShopApi
         api.MapPost("/varer/{id:int}/koeb", (int id, ShopBuy body, ShopUseCases shop) => Buy(body.ItemIds is { Count: > 0 } ids ? ids : [id], body, shop));
         api.MapPost("/kurv/koeb", (ShopBuy body, ShopUseCases shop) => Buy(body.ItemIds ?? [], body, shop));
 
+        // The 7-day pack reservation (2026-12-01): the site checked the kundenummer (login) first.
+        api.MapPost("/reserver", async (ShopReserve body, ShopUseCases shop) =>
+        {
+            try { return Results.Ok(await shop.ReserveAsync(body)); }
+            catch (SalgException ex) { return Results.Ok(new ShopReserveAnswer(false, ex.Message)); }
+        });
+
         // "Interessant" (2026-10-26): the site checked the kundenummer in Kunder before it calls these.
         api.MapPost("/varer/{id:int}/interessant", async (int id, ShopInterestMark body, InterestUseCases interest) =>
             await interest.ToggleAsync(body.Customer, id));

@@ -181,8 +181,9 @@ public class ShopTests
         pay.Verify(p => p.StartAsync(It.Is<Order>(o => o.Kr == 80), It.IsAny<string>(),
             It.Is<string>(s => s.StartsWith("https://bogshoppen.dk/varer/koebt?ordre=")), "https://bogshoppen.dk/varer/" + item.Id, 49, "Aarhus C efter aftale", It.IsAny<CancellationToken>()));
 
-        // Reserved: nobody else can start paying for the only copy.
-        (await shop.SearchAsync("mort", null)).Single().Available.Should().Be(0);
+        // Reserved: nobody else can start paying for the only copy - and it is off the shop list meanwhile (2026-12-01).
+        (await shop.SearchAsync("mort", null)).Should().BeEmpty();
+        (await shop.ItemAsync(item.Id))!.Value.Item.Available.Should().Be(0);
         await shop.Invoking(s => s.BuyAsync(item.Id, "https://bogshoppen.dk")).Should().ThrowAsync<SalgException>().WithMessage("*betale*");
 
         // Paid.

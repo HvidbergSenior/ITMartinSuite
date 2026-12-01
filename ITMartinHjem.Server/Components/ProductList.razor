@@ -1010,11 +1010,18 @@
     {
         string key;
         try { key = await JS.InvokeAsync<string>("hjem.visitorKey"); } catch (Exception ex) when (ex is JSException or InvalidOperationException) { key = Guid.NewGuid().ToString("N"); }
-        var error = await PackOrders.SendAsync(key, OrderCustomer, _packName, _packContact, _picks);
-        if (error is not null) { _packMsg = error; return; }
+        var result = await PackOrders.SendAsync(key, OrderCustomer, _packName, _packContact, _picks);
+        if (!result.Ok)
+        {
+            // Another customer got some of them first: out of the pack, so a second press sends the rest.
+            if (result.Gone is { Count: > 0 } gone) { _picks.RemoveAll(p => gone.Contains(p.Id)); await SavePicks(); }
+            _packMsg = result.Error!;
+            return;
+        }
         _picks.Clear();
         await SavePicks();
-        _packMsg = "Tak! Vi har fået din pakke og skriver til dig, når den er pakket.";
+        _packMsg = "Tak! Din pakke er reserveret til dig" + (result.Until is { } u ? $" til {PackPicks.When(u)}" : " i 7 dage")
+            + ". Tingene er taget ud af butikken imens. Vi skriver til dig om, hvor og hvornår du kan hente den.";
     }
 
     private RenderFragment MyPack => __builder =>

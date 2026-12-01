@@ -42,6 +42,15 @@ public sealed record ShopFeatured(ShopItem Item, List<ShopProof> Proof);
 public sealed record ShopFront(bool CanPay, List<ShopFeatured> Items);
 /// <summary>Køb nu for one thing (ItemIds null = the id in the path) or the whole basket.</summary>
 public sealed record ShopBuy(string SiteBase, List<int>? ItemIds = null);
+
+// The 7-day pack reservation (2026-12-01, the terms on /handelsbetingelser promise it): "Send pakken til os" holds the picked
+// copies for the customer - they leave the shop and other people's packs until Martin presses Solgt or Frigiv, or 7 days pass.
+/// <summary>One thing in a pack and how many copies (a pile gives a whole pack at a time).</summary>
+public sealed record ShopReserveLine(int ItemId, int Count = 1);
+/// <summary>Customer = the 8-digit kundenummer; Kr = the pack price bogshoppen.dk showed (packs + pieces, today's julekalender).</summary>
+public sealed record ShopReserve(string Customer, string Name, string Contact, int Kr, List<ShopReserveLine> Lines);
+/// <summary>Ok with the reservation's number and last day; else the reason in Danish and the things another customer got first.</summary>
+public sealed record ShopReserveAnswer(bool Ok, string? Error, int OrderId = 0, DateTime? Until = null, List<int>? Gone = null);
 public sealed record ShopBuyAnswer(string? Url, string? Error);
 
 // The marketplace (user 2026-10-20: "a place where they easily can see products in different categories").

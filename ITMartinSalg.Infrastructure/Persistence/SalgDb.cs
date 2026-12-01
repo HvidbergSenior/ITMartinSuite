@@ -17,6 +17,7 @@ public sealed class SalgDb(DbContextOptions<SalgDb> options) : DbContext(options
     {
         b.Entity<Order>().HasIndex(x => x.Token).IsUnique();
         b.Entity<Order>().HasIndex(x => x.Status);
+        b.Entity<Order>().Property(x => x.Customer).HasDefaultValue("");   // pack reservations (2026-12-01); old rows have none
         b.Entity<Order>().HasMany(o => o.Lines).WithOne().HasForeignKey(l => l.OrderId);
         b.Entity<OrderLine>().HasIndex(x => x.ItemId);
         b.Entity<Interest>().HasIndex(x => new { x.Customer, x.ItemId }).IsUnique();
@@ -49,7 +50,7 @@ public static class SalgDbInitializer
         // Columns added later to tables that already exist (the create script above only makes missing tables).
         foreach (var (table, col, type) in new[] { ("Bundles", "AnswerKr", "INTEGER NULL"), ("Bundles", "ExtraPercent", "INTEGER NULL"),
                      ("Bundles", "FromShop", "INTEGER NOT NULL DEFAULT 0"), ("Bundles", "ShopKr", "INTEGER NULL"), ("Bundles", "AgreedKr", "INTEGER NULL"),
-                     ("Bundles", "UpdatedAt", "TEXT NULL") })
+                     ("Bundles", "UpdatedAt", "TEXT NULL"), ("Orders", "Customer", "TEXT NOT NULL DEFAULT ''") })
             if (!HasColumn(conn, table, col)) Exec(conn, $"ALTER TABLE \"{table}\" ADD COLUMN \"{col}\" {type}");
 
         if (importLagerDb is not null && File.Exists(importLagerDb) && Count(conn, "Orders") == 0 && Count(conn, "Campaigns") == 0)

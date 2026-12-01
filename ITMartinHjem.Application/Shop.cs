@@ -28,6 +28,9 @@ public interface IShopGateway
     Task<ShopQuote> QuoteAsync(IReadOnlyList<int> itemIds, CancellationToken ct = default);
     /// <returns>Stripe's payment page for the whole basket, or the reason in Danish.</returns>
     Task<(string? Url, string? Error)> BuyBasketAsync(IReadOnlyList<int> itemIds, string siteBase, CancellationToken ct = default);
+    /// <summary>The 7-day pack reservation (2026-12-01): Salg holds the copies for the customer.</summary>
+    Task<ShopReserveAnswer> ReserveAsync(ShopReserve reserve, CancellationToken ct = default) =>
+        Task.FromResult(new ShopReserveAnswer(false, "Bestilling er ikke slået til."));
 }
 
 /// <summary>Who sells (Hjem__ShopCompany / ShopCvr / ShopAddress / ShopEmail / ShopPhone). The law wants it shown
