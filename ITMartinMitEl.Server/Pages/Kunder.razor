@@ -16,16 +16,16 @@
 }
 else
 {
-    <p class="k-muted small" style="margin:4px 0 14px">
+    <p class="k-muted small tight-mb">
         Du ser kun de kunder, der selv har givet dig en kode – og kun så længe de lader adgangen stå åben.
     </p>
 
     <div class="k-card">
         <h2 class="k-card-title">Ny kunde</h2>
-        <div class="k-muted small" style="margin-bottom:8px">
+        <div class="k-muted small mb-s">
             Kunden laver koden under <b>Konto</b> i sin egen app og giver dig den.
         </div>
-        <div class="field"><label>Kode</label><input @bind="_code" placeholder="ABCD-EFGH" /></div>
+        <div class="form-row"><label class="k-label">Kode</label><input class="k-input" @bind="_code" placeholder="ABCD-EFGH" /></div>
         <button class="k-btn k-btn-primary" @onclick="Redeem">Hent kunden ind</button>
         @if (_message is not null)
         {
@@ -48,7 +48,7 @@ else
                     Adgang siden @c.GrantedUtc.ToLocalTime().ToString("d. MMM yyyy") ·
                     udløber @c.ExpiresUtc.ToLocalTime().ToString("d. MMM yyyy")
                 </div>
-                <div class="k-muted small" style="margin-top:6px">
+                <div class="k-muted small mt-s">
                     @Summary(c.HouseholdId)
                 </div>
                 <div class="k-row k-mt">

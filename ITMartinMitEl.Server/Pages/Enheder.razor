@@ -13,9 +13,6 @@
 <PageTitle>Enheder – MinElpris</PageTitle>
 
 <h1>Hvad koster hver enhed?</h1>
-<PageHelp Key="help-enheder">
-    <p>Hver maskine og hvert apparat i huset, prissat med jeres egen elpris.</p>
-</PageHelp>
 
 @if (_loading)
 {
@@ -32,10 +29,10 @@ else
        Nothing here can be typed or edited - a wrong one is removed and photographed again. *@
     <div class="k-card">
         <h2 class="k-card-title">Dine maskiner og apparater</h2>
-        <div class="k-muted small" style="margin-bottom:8px">Tag et billede af mærkepladen eller energimærket – så finder appen model, forbrug og hvad en ny sparemodel ville spare.</div>
+        <div class="k-muted small mb-s">Tag et billede af mærkepladen eller energimærket – så finder appen model, forbrug og hvad en ny sparemodel ville spare.</div>
         <CameraButton Text="📷 Tilføj med kamera" BusyText="Læser mærkepladen…" Busy="_reading" OnPhoto="AddFromPhotoAsync" />
-        @if (_photoError is { } pe) { <div class="small err" style="margin-top:8px">@pe</div> }
-        @if (_photoAdded is { } pa) { <div class="small lvl-cheap" style="margin-top:8px">✔ @pa</div> }
+        @if (_photoError is { } pe) { <div class="small err mt-s">@pe</div> }
+        @if (_photoAdded is { } pa) { <div class="small lvl-cheap mt-s">✔ @pa</div> }
 
         @foreach (var a in Store.Get().Appliances.OrderBy(x => x.SortOrder))
         {
@@ -96,7 +93,7 @@ else
     </div>
 
     <div class="k-card">
-        <h2 class="k-card-title" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" @onclick="() => _guideOpen = !_guideOpen">
+        <h2 class="k-card-title fold-row" @onclick="() => _guideOpen = !_guideOpen">
             <span>Sådan finder du strømslugerne</span><span>@(_guideOpen ? "▲" : "▼")</span>
         </h2>
         @if (_guideOpen)
@@ -252,7 +249,7 @@ else
         </section>
     }
 
-    <div class="k-muted small" style="margin-top:8px">
+    <div class="k-muted small mt-s">
         Måned og år er regnet med jeres typiske døgnkurve (snit af de sidste @_profileDays dage@(_snap?.AllIn == false ? ", spotpris" : ", alt inkl.")) – ikke dagens pris alene. Enheder med et fast tidsrum prissættes for netop de timer.
         Ret tal og tidsrum under <a href="/indstillinger">Indstillinger</a>.
     </div>

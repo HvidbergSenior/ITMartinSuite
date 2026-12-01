@@ -8,19 +8,10 @@
 <PageTitle>Regning – MinElpris</PageTitle>
 
 <h1>Din elregning</h1>
-<PageHelp Key="help-regning">
-    <p><b>Det er her:</b></p>
-    <ul>
-        <li><b>📄 Din rigtige regning</b> – læg elselskabets PDF ind, så ser du hvem der får pengene (elselskab, netselskab, staten), hvad hver linje er, og om dit elselskabs pris passer med elpris.dk.</li>
-        <li><b>Regnet fra din måler</b> – samme regning, men regnet time for time fra din elmåler, også for måneden der kører nu.</li>
-    </ul>
-    <p><b>Sådan gør du:</b> Tryk “📎 Vælg regning (PDF)” og vælg regningen – se “Sådan finder du din regning” lige under knappen. Tryk på en linje for at få den forklaret. Vil du skifte elselskab, så tryk “Sammenlign” – dit produkt og forbrug er allerede udfyldt fra regningen.</p>
-    <p class="k-muted">Time for time: <a href="/dag">Dag</a>.</p>
-</PageHelp>
 
 <RealBill />
 
-<h2 style="margin-top:18px">Regnet fra din måler</h2>
+<h2 class="mt-m">Regnet fra din måler</h2>
 
 @if (string.IsNullOrWhiteSpace(Store.Get().Settings.MeteringPointId))
 {
@@ -36,11 +27,11 @@ else if (_bill is null)
 else
 {
     var b = _bill;
-    <div class="day-tabs" style="overflow-x:auto">
+    <div class="day-tabs scroll-x">
         @for (var i = 0; i < _months.Count; i++)
         {
             var idx = i;
-            <button class="tab @(idx == _sel ?"on" : "")" style="flex:none;padding:8px 12px" @onclick="() => SelectAsync(idx)">@_months[idx].ToString("MMM yyyy", Da)</button>
+            <button class="tab btn-compact @(idx == _sel ? "on" : "")" @onclick="() => SelectAsync(idx)">@_months[idx].ToString("MMM yyyy", Da)</button>
         }
     </div>
 
@@ -90,7 +81,7 @@ else
                 }
             </div>
         }
-        <div class="appl-row" style="padding-top:10px;font-weight:700"><span>I alt@(b.IsComplete ? "" : " indtil nu")</span><b>@b.TotalKr.ToString("0.00", Da) kr</b></div>
+        <div class="appl-row total-row"><span>I alt@(b.IsComplete ? "" : " indtil nu")</span><b>@b.TotalKr.ToString("0.00", Da) kr</b></div>
     </section>
 
     <section class="k-card">

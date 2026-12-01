@@ -104,7 +104,7 @@ a { color: var(--accent); text-decoration: none; }
 /* A field that IS the input ("…eller skriv din adresse") looked white in dark mode (2026-10-21). */
 input.field { width: 100%; margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg3); color: var(--text); font: inherit; font-size: 16px; }
 .row2 { display: flex; gap: 10px; }
-.row2 .field { flex: 1; }
+.row2 .field, .row2 .form-row { flex: 1; }
 .switch { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
 .switch:first-child { border-top: none; }
 .switch input { width: 22px; height: 22px; accent-color: var(--accent); }
@@ -540,3 +540,24 @@ details.card.fold[open] > summary { margin-bottom: 8px; }
 .setup-yesno { display: flex; gap: 8px; }
 .setup-yesno .k-btn { flex: 1; }
 .setup-nav { display: grid; gap: 8px; margin: 4px 0 16px; }
+
+/* Kolibri look pass (2026-12-01 prod plan step 4): no style="" in the markup - these named classes instead. */
+.form-row { margin-bottom: 12px; }
+.form-row .k-label { margin-top: 0; }
+.mt-s { margin-top: 8px; }
+.mt-m { margin-top: 14px; }
+.mb-s { margin-bottom: 8px; }
+.total-row { padding-top: 10px; font-weight: 700; }
+.hidden-input { display: none; }
+.token-box { width: 100%; min-height: 70px; margin-top: 8px; }
+.row-sep { padding: 6px 0; border-top: 1px solid var(--border); }
+.indent { padding-left: 10px; }
+.scroll-x { overflow-x: auto; }
+.tight { margin: 4px 0 2px; }
+.tight-mb { margin: 4px 0 14px; }
+.big { font-size: 1.3rem; }
+.btn-compact { flex: none; padding: 8px 12px; }
+.fold-row { display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+/* Log ind / Opret / Glemt: one Kolibri card in the middle. */
+.login-card { max-width: 420px; margin: 24px auto; }
+.login-card .k-alert { margin: 10px 0; }

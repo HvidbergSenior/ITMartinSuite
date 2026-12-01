@@ -68,13 +68,13 @@
                     Tag et billede
                     <InputFile OnChange="AddPhotosAsync" accept="image/*" capture="environment" disabled="@_reading" class="camera-input" />
                 </label>
-                <label class="k-btn k-btn-block camera-btn @(_reading ? "busy" : "")" style="margin-top:8px">
+                <label class="k-btn k-btn-block camera-btn mt-s @(_reading ? "busy" : "")">
                     Vælg billeder fra telefonen
                     <InputFile OnChange="AddPhotosAsync" accept="image/*" multiple disabled="@_reading" class="camera-input" />
                 </label>
                 @if (_pending.Count > 0)
                 {
-                    <button class="k-btn k-btn-primary k-btn-block" style="margin-top:8px" disabled="@_reading" @onclick="ReadAsync">
+                    <button class="k-btn k-btn-primary k-btn-block mt-s" disabled="@_reading" @onclick="ReadAsync">
                         @(_reading ? "Læser billederne…" : $"Læs {_pending.Count} {(_pending.Count == 1 ? "billede" : "billeder")}")
                     </button>
                     <button class="k-btn k-btn-ghost k-btn-sm" disabled="@_reading" @onclick="() => _pending.Clear()">Fjern billederne</button>
@@ -152,7 +152,7 @@
             {
                 <div class="appl-row small"><span>Jeres elselskab</span><b>@supplier</b></div>
             }
-            <button class="k-btn k-btn-primary k-btn-block" style="margin-top:10px" @onclick='() => FinishTo("/elselskab")'>Sammenlign elselskaber</button>
+            <button class="k-btn k-btn-primary k-btn-block mt-s" @onclick='() => FinishTo("/elselskab")'>Sammenlign elselskaber</button>
         </section>
         <div class="setup-nav">
             <button class="k-btn k-btn-block" @onclick='() => FinishTo("/")'>Vis min forside</button>

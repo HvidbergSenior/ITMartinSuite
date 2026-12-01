@@ -9,9 +9,6 @@
 <PageTitle>Indstillinger – MinElpris</PageTitle>
 
 <h1>Indstillinger</h1>
-<PageHelp Key="help-indstillinger">
-    <p>Fælles for alle der bruger appen.</p>
-</PageHelp>
 
 @* The first-time setup (/kom-i-gang, 2026-12-01) runs once after Opret; here it can be continued or run again. *@
 <div class="k-card">
@@ -36,9 +33,9 @@
 
 <section class="k-card">
     <h2 class="k-card-title">Pris</h2>
-    <div class="field">
-        <label>Prisområde</label>
-        <select @bind="_s.PriceArea">
+    <div class="form-row">
+        <label class="k-label">Prisområde</label>
+        <select class="k-select" @bind="_s.PriceArea">
             <option value="DK1">DK1 – Jylland og Fyn</option>
             <option value="DK2">DK2 – Sjælland, Lolland-Falster, Bornholm</option>
         </select>
@@ -49,25 +46,25 @@
     </div>
     @if (_s.ShowAllIn)
     {
-        <div class="field">
-            <label>Netselskab</label>
-            <select @bind="_s.GridCompanyId">
+        <div class="form-row">
+            <label class="k-label">Netselskab</label>
+            <select class="k-select" @bind="_s.GridCompanyId">
                 @foreach (var g in GridCompanyPreset.All) { <option value="@g.Id">@g.Name @(string.IsNullOrEmpty(g.Region) ? "" : $"– {g.Region}")</option> }
             </select>
         </div>
         @if (_s.GridCompanyId == "custom")
         {
-            <div class="field"><label>Nettarif, øre/kWh ekskl. moms</label><input type="number" step="0.1" @bind="_s.CustomNettarifOre" /></div>
+            <div class="form-row"><label class="k-label">Nettarif, øre/kWh ekskl. moms</label><input class="k-input" type="number" step="0.1" @bind="_s.CustomNettarifOre" /></div>
         }
-        <div class="field">
-            <label>Elleverandør</label>
-            <select @bind="_s.SupplierId">
+        <div class="form-row">
+            <label class="k-label">Elleverandør</label>
+            <select class="k-select" @bind="_s.SupplierId">
                 @foreach (var sp in SupplierPreset.All) { <option value="@sp.Id">@sp.Name</option> }
             </select>
         </div>
         @if (_s.SupplierId == "custom")
         {
-            <div class="field"><label>Leverandørtillæg, øre/kWh ekskl. moms</label><input type="number" step="0.1" @bind="_s.CustomTillaegOre" /></div>
+            <div class="form-row"><label class="k-label">Leverandørtillæg, øre/kWh ekskl. moms</label><input class="k-input" type="number" step="0.1" @bind="_s.CustomTillaegOre" /></div>
         }
     }
 </section>
@@ -76,10 +73,10 @@
    cheapest start includes the night (a machine with a delayed start), and "Ikke om natten?" gives the best daytime one. *@
 <section class="k-card">
     <h2 class="k-card-title">Din elmåler (eloverblik.dk)</h2>
-    <div class="k-muted small" style="margin-bottom:8px">
+    <div class="k-muted small mb-s">
         Log ind på <a href="https://eloverblik.dk" target="_blank">eloverblik.dk</a> med MitID → profilikonet øverst → <b>Datadeling</b> → <b>Opret token</b>. Kopiér den lange tekst herind. Tokenet gælder i et år og kan kun læse dit forbrug.
     </div>
-    <div class="field"><label>Token</label><input type="text" @bind="_s.EloverblikToken" placeholder="eyJ…" autocomplete="off" /></div>
+    <div class="form-row"><label class="k-label">Token</label><input class="k-input" type="text" @bind="_s.EloverblikToken" placeholder="eyJ…" autocomplete="off" /></div>
     @if (!string.IsNullOrWhiteSpace(_s.MeteringPointId))
     {
         <div class="note ok">Forbundet: @_s.MeteringPointAddress <span class="k-muted small">(@_s.MeteringPointId)</span></div>
@@ -91,7 +88,7 @@
 </section>
 
 <button class="k-btn k-btn-primary k-btn-block" @onclick="Save">Gem</button>
-<p class="k-muted small" style="text-align:center;margin-top:12px"><a href="/logout">Log ud af MinElpris</a></p>
+<p class="k-muted small k-center mt-m"><a href="/logout">Log ud af MinElpris</a></p>
 @if (_saved) { <div class="note ok">Gemt ✓</div> }
 
 @code {

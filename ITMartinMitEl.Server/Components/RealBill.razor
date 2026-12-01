@@ -14,13 +14,13 @@
     <div class="k-card">
         <h2 class="k-card-title">Læg din rigtige elregning ind</h2>
         <p class="small">Upload regningen som PDF – den du får på mail eller finder i elselskabets app. Så læser vi den for dig: hvem du betaler til, hvad hver linje er, og om dit elselskab er dyrere end andre.</p>
-        <label class="k-btn k-btn-primary k-btn-block" style="text-align:center">
+        <label class="k-btn k-btn-primary k-btn-block k-center">
             📎 Vælg regning (PDF)
-            <InputFile OnChange="UploadAsync" accept=".pdf,application/pdf" style="display:none" />
+            <InputFile class="hidden-input" OnChange="UploadAsync" accept=".pdf,application/pdf" />
         </label>
         @if (_busy) { <p class="k-muted small">Læser regningen…</p> }
         @if (_error.Length > 0) { <p class="small lvl-expensive">@_error</p> }
-        <details class="install-dev" style="margin-top:10px" data-remember="realbill-howto">
+        <details class="install-dev mt-s" data-remember="realbill-howto">
             <summary>Sådan finder du din regning som PDF</summary>
             <ol class="small">
                 <li><b>Tjek din mail og e-Boks / Digital Post.</b> De fleste elselskaber sender regningen dér som PDF. Søg på elselskabets navn eller “elregning”.</li>
@@ -52,19 +52,19 @@ else
             var lines = b.Lines.Where(l => l.Party == party).ToList();
             if (lines.Count == 0) continue;
             var sum = b.PartKr(party);
-            <div class="bill-line" style="margin-top:10px">
+            <div class="bill-line mt-s">
                 <div class="appl-row">
                     <span><b>@PartyTitle(party, b)</b></span>
                     <b>@sum.ToString("0.00", Da) kr · @Pct(sum, b.TotalKr)</b>
                 </div>
                 <div class="bill-bar"><i style="width:@((b.TotalKr > 0 ? sum / b.TotalKr * 100 : 0).ToString("0.#", CultureInfo.InvariantCulture))%"></i></div>
-                <p class="k-muted small" style="margin:4px 0 2px">@ElBillParser.ExplainParty(party)</p>
+                <p class="k-muted small tight">@ElBillParser.ExplainParty(party)</p>
             </div>
             @foreach (var l in lines)
             {
                 var key = party + l.Name;
                 var open = _open == key;
-                <div class="bill-line" style="padding-left:10px" @onclick="() => _open = open ? null : key">
+                <div class="bill-line indent" @onclick="() => _open = open ? null : key">
                     <div class="appl-row small">
                         <span>@l.Name@(l.RateKr is { } r ? $" · {l.Kwh?.ToString("0", Da)} kWh × {r.ToString("0.000", Da)} kr" : "")</span>
                         <b>@l.Kr.ToString("0.00", Da) kr</b>
@@ -73,7 +73,7 @@ else
                 </div>
             }
         }
-        <div class="appl-row" style="padding-top:10px;font-weight:700"><span>I alt inkl. moms</span><b>@b.TotalKr.ToString("0.00", Da) kr</b></div>
+        <div class="appl-row total-row"><span>I alt inkl. moms</span><b>@b.TotalKr.ToString("0.00", Da) kr</b></div>
     </section>
 
     @if (_check is not null)
@@ -88,9 +88,9 @@ else
 
     <div class="k-card">
         <div class="small k-muted">Målernr. @(b.MeterNumber.Length > 0 ? b.MeterNumber : "–") · Aftagenr. @(b.MeteringPointId.Length > 0 ? b.MeteringPointId : "–")@(b.InvoiceDate is { } d ? $" · faktura {d.ToString("d. MMM yyyy", Da)}" : "")</div>
-        <label class="k-btn" style="margin-top:8px">
+        <label class="k-btn mt-s">
             📎 Læg en nyere regning ind
-            <InputFile OnChange="UploadAsync" accept=".pdf,application/pdf" style="display:none" />
+            <InputFile class="hidden-input" OnChange="UploadAsync" accept=".pdf,application/pdf" />
         </label>
         @if (_busy) { <p class="k-muted small">Læser regningen…</p> }
         @if (_error.Length > 0) { <p class="small lvl-expensive">@_error</p> }

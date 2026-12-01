@@ -10,19 +10,10 @@
 
 <h1>Elselskab</h1>
 
-<PageHelp Key="help-elselskab">
-    <ul>
-        <li>Her kan du sammenligne <b>elselskaber</b> – dem der sælger dig strømmen. Det kan du frit skifte.</li>
-        <li><b>“ca. kr/år”</b> er kun den del der er forskellig fra selskab til selskab: tillæg pr. kWh, abonnement og gebyrer, inkl. moms. Spotpris, elafgift og nettarif er ens uanset hvem du køber hos.</li>
-        <li>Skriv dit <b>forbrug</b> (står på din regning – en typisk familie bruger 3.000–5.000 kWh om året) og vælg dit <b>nuværende</b> produkt, så viser vi hvad du kan spare.</li>
-        <li>Tryk på et selskab for alle detaljer og et link til produktet.</li>
-        <li>Korte introtilbud og særaftaler er ikke med, og kun produkter der passer til dit forbrug vises.</li>
-    </ul>
-</PageHelp>
 
 <div class="k-card">
     <div class="row2">
-        <div class="field"><label>Dit forbrug, kWh om året</label><input type="number" min="100" max="50000" step="100" @bind="_kwh" @bind:after="SaveKwhAsync" /></div>
+        <div class="form-row"><label class="k-label">Dit forbrug, kWh om året</label><input class="k-input" type="number" min="100" max="50000" step="100" @bind="_kwh" @bind:after="SaveKwhAsync" /></div>
     </div>
     <div class="chips">
         <button class="chip @(!_fixed ?"on" : "")" @onclick="() => _fixed = false">Variabel pris</button>
@@ -63,9 +54,9 @@ else
                 <div class="now-compare">Billigst med @(_fixed ? "fast" : "variabel") pris: <b>@cheapest.Company – @cheapest.Name</b>, ca. @Kr0(cheapest.YearlyKr(_kwh)) kr/år@(cheapest.Binding.Length > 0 && !cheapest.Binding.StartsWith("0") ? $" · binding {cheapest.Binding}" : " · ingen binding")</div>
                 @if (cheapest.Link.Length > 0)
                 {
-                    <a class="k-btn k-btn-primary" style="margin-top:8px" href="@cheapest.Link" target="_blank" rel="noopener">Se og skift til @cheapest.Company ↗</a>
+                    <a class="k-btn k-btn-primary mt-s" href="@cheapest.Link" target="_blank" rel="noopener">Se og skift til @cheapest.Company ↗</a>
                 }
-                <div class="k-muted small" style="margin-top:6px">Strømmen og leveringen er præcis den samme – kun prisen er forskellig. Det nye selskab klarer skiftet.</div>
+                <div class="k-muted small mt-s">Strømmen og leveringen er præcis den samme – kun prisen er forskellig. Det nye selskab klarer skiftet.</div>
             }
             else
             {
@@ -190,7 +181,7 @@ else
                     </div>
                 }
             </div>
-            <p class="k-muted" style="margin-top:6px">Om vinteren (oktober–marts) er aftentimerne typisk flere gange dyrere end om sommeren.</p>
+            <p class="k-muted mt-s">Om vinteren (oktober–marts) er aftentimerne typisk flere gange dyrere end om sommeren.</p>
         }
     </div>
 </section>
@@ -204,7 +195,7 @@ else
 
 <a class="k-card cta-link" href="/regning">🧾 Forstå din elregning – linje for linje →</a>
 
-<p class="k-muted small" style="margin-top:8px">Data: <a href="https://elpris.dk" target="_blank" rel="noopener">elpris.dk</a> – Forsyningstilsynets officielle prisportal, som alle elselskaber skal indberette til. Opdateres dagligt. Kun produkter til private.</p>
+<p class="k-muted small mt-s">Data: <a href="https://elpris.dk" target="_blank" rel="noopener">elpris.dk</a> – Forsyningstilsynets officielle prisportal, som alle elselskaber skal indberette til. Opdateres dagligt. Kun produkter til private.</p>
 
 @code {
     private static readonly CultureInfo Da = new("da-DK");

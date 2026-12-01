@@ -5,9 +5,6 @@
 <PageTitle>Besked – MinElpris</PageTitle>
 
 <h1>Besked på telefonen</h1>
-<PageHelp Key="help-besked">
-    <p>Få en besked en time før dagens billigste strøm – så du kan nå at fylde vaskemaskinen.</p>
-</PageHelp>
 
 <div class="k-card">
     @switch (_state)
@@ -32,9 +29,9 @@
             break;
 
         default:
-            <div class="field">
-                <label>Hvem er du? (så I kan se hvem der er tilmeldt)</label>
-                <input type="text" @bind="_name" placeholder="fx Martin" disabled="@(_state == "on")" />
+            <div class="form-row">
+                <label class="k-label">Hvem er du? (så I kan se hvem der er tilmeldt)</label>
+                <input class="k-input" type="text" @bind="_name" placeholder="fx Martin" disabled="@(_state == "on")" />
             </div>
             <div class="switch">
                 <span>🟢 En time før dagens <b>billigste</b> strøm</span>
@@ -47,7 +44,7 @@
 
             @if (_state == "on")
             {
-                <div class="ok" style="margin-top:10px">✓ Denne telefon får beskeder@(string.IsNullOrWhiteSpace(_name) ? "" : $" ({_name})")</div>
+                <div class="ok mt-s">✓ Denne telefon får beskeder@(string.IsNullOrWhiteSpace(_name) ? "" : $" ({_name})")</div>
                 <div class="btn-row">
                     <button class="k-btn" @onclick="SaveAsync" disabled="@_busy">Gem valg</button>
                     <button class="k-btn" @onclick="TestAsync" disabled="@_busy">Send test</button>

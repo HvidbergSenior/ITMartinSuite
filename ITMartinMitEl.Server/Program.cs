@@ -131,6 +131,7 @@ var app = builder.Build();
 // Start loading every grid company's tariff (Energinet, ~1 min) now, not on the first visitor's click.
 app.Services.GetRequiredService<GridTariffs>();
 app.MapKolibri();
+LoginPages.Info = app.Services.GetRequiredService<KolibriAppInfo>();   // /login, /opret ... in the Kolibri shell
 
 // First start after the accounts change: household.json becomes household #1.
 StartupMigration.Run(app.Services, app.Configuration, app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("MitEl"));

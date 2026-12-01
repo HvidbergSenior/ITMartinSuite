@@ -9,14 +9,11 @@
 <PageTitle>Konto – MinElpris</PageTitle>
 
 <h1>Konto</h1>
-<PageHelp Key="help-konto">
-    <p>@Tenant.DisplayName · @Tenant.Email</p>
-</PageHelp>
 
 <div class="k-card">
     <h2 class="k-card-title">Skift adgangskode</h2>
-    <div class="field"><label>Nuværende</label><input type="password" @bind="_current" /></div>
-    <div class="field"><label>Ny (mindst @AccountService.MinPasswordLength tegn)</label><input type="password" @bind="_replacement" /></div>
+    <div class="form-row"><label class="k-label">Nuværende</label><input class="k-input" type="password" @bind="_current" /></div>
+    <div class="form-row"><label class="k-label">Ny (mindst @AccountService.MinPasswordLength tegn)</label><input class="k-input" type="password" @bind="_replacement" /></div>
     <button class="k-btn k-btn-primary" @onclick="ChangePassword">Gem ny adgangskode</button>
     @if (_passwordMessage is not null)
     {
@@ -28,7 +25,7 @@
 {
     <section class="k-card">
         <h2 class="k-card-title">Giv Martin adgang</h2>
-        <div class="k-muted small" style="margin-bottom:8px">
+        <div class="k-muted small mb-s">
             Skal Martin kigge med i dine tal og hjælpe dig med at spare? Lav en kode og giv ham den.
             Han kan først se noget, når koden er brugt – og du kan altid trække adgangen tilbage igen.
         </div>
@@ -42,7 +39,7 @@
 
         @if (_grants.Count > 0)
         {
-            <div style="margin-top:14px">
+            <div class="mt-m">
                 @foreach (var g in _grants)
                 {
                     <div class="grant">
@@ -79,7 +76,7 @@
     @* More logins for the same home - same meter, same machines, each with their own password. *@
     <section class="k-card">
         <h2 class="k-card-title">Husstanden</h2>
-        <div class="k-muted small" style="margin-bottom:8px">Alle her ser det samme: måler, maskiner og historik. Hver har sit eget login.</div>
+        <div class="k-muted small mb-s">Alle her ser det samme: måler, maskiner og historik. Hver har sit eget login.</div>
         @foreach (var m in _members)
         {
             <div class="member-row">
@@ -90,15 +87,15 @@
         }
         @if (_newMemberPassword is { } pw)
         {
-            <div class="note" style="margin-top:10px">
+            <div class="note mt-s">
                 <b>@_newMemberEmail</b> kan nu logge ind på <b>minelpris.itmartin.dk</b> med adgangskoden
                 <b class="code">@pw</b><br />
                 Den vises kun nu – giv den videre, og bed om at den skiftes under Konto.
             </div>
         }
-        <div class="row2" style="margin-top:10px">
-            <div class="field"><label for="mname">Navn</label><input id="mname" type="text" @bind="_memberName" placeholder="Fx Vibeke" /></div>
-            <div class="field"><label for="mmail">Mail</label><input id="mmail" type="text" inputmode="email" @bind="_memberEmail" placeholder="navn@mail.dk" /></div>
+        <div class="row2 mt-s">
+            <div class="form-row"><label class="k-label" for="mname">Navn</label><input class="k-input" id="mname" type="text" @bind="_memberName" placeholder="Fx Vibeke" /></div>
+            <div class="form-row"><label class="k-label" for="mmail">Mail</label><input class="k-input" id="mmail" type="text" inputmode="email" @bind="_memberEmail" placeholder="navn@mail.dk" /></div>
         </div>
         @if (_memberError is { } me) { <div class="small err">@me</div> }
         <button class="k-btn k-btn-primary" @onclick="AddMember">+ Giv adgang til husstanden</button>
@@ -115,11 +112,11 @@
 
     @if (!_confirmDelete)
     {
-        <button class="k-btn k-btn-danger" style="margin-top:10px" @onclick="() => _confirmDelete = true">Slet min konto</button>
+        <button class="k-btn k-btn-danger mt-s" @onclick="() => _confirmDelete = true">Slet min konto</button>
     }
     else
     {
-        <p class="small err" style="margin-top:10px">
+        <p class="small err mt-s">
             @(_members.Count > 1
                 ? "Sletter du kontoen, forsvinder kun dit login – hjemmet og dataene bliver hos de andre i husstanden."
                 : "Sletter du kontoen, forsvinder hjemmet, målertoken, forbrugshistorik og alle adgange. Det kan ikke fortrydes.")

@@ -39,6 +39,20 @@ public static class KolibriStaticPages
     public static string Footer(KolibriAppInfo info) =>
         $"""<footer class="k-footer"><span>&copy; {DateTime.Now.Year} ITMartin · {E(info.T("Den digitale kolibri", "The digital hummingbird"))}</span> <a href="/om">{E(info.T("Om", "About"))} {E(info.Name)}</a> <a href="#k-install" class="k-footer-install">{E(info.T("Læg på telefonen", "Add to phone"))}</a> <a href="/hjaelp">{E(info.T("Noget virker ikke?", "Something not working?"))}</a> <a href="https://itmartin.dk/vilkaar" target="_blank" rel="noopener">{E(info.T("Vilkår & privatliv", "Terms & privacy"))}</a></footer>""";
 
+    /// <summary>
+    /// A whole Kolibri page around <paramref name="body"/> for pages that must render without Blazor - a login before the
+    /// circuit exists (MinElpris /login, /opret, 2026-12-01). Same header, footer and kolibri.css as every other page;
+    /// no "Tilbage" button (a login page has nowhere to go back to).
+    /// </summary>
+    public static string Shell(KolibriAppInfo info, string title, string body, string manifest = "/manifest.webmanifest", string extraHead = "") => $"""
+        <!doctype html><html lang="{E(info.Language)}" data-family="{E(info.Family)}"><head><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>{E(title)} – {E(info.Name)}</title>
+        <link rel="stylesheet" href="/_content/ITMartin.Shared.UI/css/kolibri.css"><script src="/_content/ITMartin.Shared.UI/kolibri.js" defer></script>
+        <link rel="manifest" href="{E(manifest)}"><link rel="apple-touch-icon" href="/{E(info.IconPath.TrimStart('/'))}">{extraHead}</head>
+        <body>{Header(info)}<div class="k-main"><div class="k-content">
+        {body}</div></div>{Footer(info)}</body></html>
+        """;
+
     private static string Page(KolibriAppInfo info, string title, string body) => $"""
         <!doctype html><html lang="{E(info.Language)}" data-family="{E(info.Family)}"><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>{E(title)}</title>

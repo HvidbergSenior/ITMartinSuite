@@ -7,9 +7,6 @@
 <PageTitle>Historik – MinElpris</PageTitle>
 
 <h1>Historik</h1>
-<PageHelp Key="help-historik">
-    <p>Hver tur du har registreret, prissat kvarter for kvarter for den tid den kørte.</p>
-</PageHelp>
 
 @if (_runs.Count == 0)
 {
@@ -39,7 +36,7 @@ else
         <h2 class="k-card-title">Pr. maskine (@_monthStart.ToString("MMM", Da))</h2>
         @foreach (var g in month.GroupBy(r => r.ApplianceName).OrderByDescending(g => g.Sum(r => r.CostKr)))
         {
-            <div class="appl-row" style="padding:6px 0;border-top:1px solid var(--border)">
+            <div class="appl-row row-sep">
                 <span>@g.First().Icon @g.Key <span class="k-muted small">· @g.Count() ture · snit @g.Average(r => r.CostKr).ToString("0.00", Da) kr</span></span>
                 <b>@g.Sum(r => r.CostKr).ToString("0.00", Da) kr</b>
             </div>
@@ -55,7 +52,7 @@ else
             @foreach (var r in day.OrderByDescending(r => r.StartedAt))
             {
                 <div class="hist-row">
-                    <span style="font-size:1.3rem">@r.Icon</span>
+                    <span class="big">@r.Icon</span>
                     <span>@r.ApplianceName<br /><span class="k-muted">kl. @r.StartedAt.ToString("HH:mm")–@r.StartedAt.AddHours(r.DurationHours).ToString("HH:mm") · @r.KwhPerRun.ToString("0.#", Da) kWh · @r.AvgKrPerKwh.ToString("0.00", Da) kr/kWh@(r.CheapestThatDayKr is { } c && c < r.CostKr - 0.05 ? $" · bedst {c.ToString("0.00", Da)}" : "")</span>
                         <br /><span class="small @(r.MeasuredKwh is not null && !r.MeasuredUncertain ? "lvl-cheap" : "k-muted")">@Measured(r)</span></span>
                     <b class="@Verdict(r)">@r.CostKr.ToString("0.00", Da) kr</b>

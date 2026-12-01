@@ -12,14 +12,14 @@
 
 <div class="k-card">
     <h2 class="k-card-title">Nulstil en adgangskode</h2>
-    <div class="k-muted small" style="margin-bottom:8px">
+    <div class="k-muted small mb-s">
         Der er ingen mailserver i systemet endnu, så en glemt adgangskode sættes her og siges til kunden.
     </div>
     <form method="post" @formname="reset">
         <AntiforgeryToken />
-        <div class="field"><label>Admin-PIN</label><input type="password" name="Form.Pin" autocomplete="off" /></div>
-        <div class="field"><label>Mail</label><input name="Form.Email" value="@Form.Email" autocomplete="username" /></div>
-        <div class="field"><label>Ny adgangskode</label><input type="password" name="Form.Password" autocomplete="new-password" /></div>
+        <div class="form-row"><label class="k-label">Admin-PIN</label><input class="k-input" type="password" name="Form.Pin" autocomplete="off" /></div>
+        <div class="form-row"><label class="k-label">Mail</label><input class="k-input" name="Form.Email" value="@Form.Email" autocomplete="username" /></div>
+        <div class="form-row"><label class="k-label">Ny adgangskode</label><input class="k-input" type="password" name="Form.Password" autocomplete="new-password" /></div>
         <button class="k-btn k-btn-primary" type="submit">Sæt ny adgangskode</button>
     </form>
     @if (_message is not null)

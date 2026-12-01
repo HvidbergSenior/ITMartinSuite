@@ -25,7 +25,7 @@ else if (InWizard && _connected)
                 <div class="appl-row small"><span>@f.Label</span><b class="@(f.Ok ?"" : "lvl-mid")">@f.Value</b></div>
             }
         </div>
-        <button class="k-btn k-btn-primary k-btn-block" style="margin-top:10px" @onclick="() => OnChanged.InvokeAsync()">Videre</button>
+        <button class="k-btn k-btn-primary k-btn-block mt-s" @onclick="() => OnChanged.InvokeAsync()">Videre</button>
     </div>
 }
 else if (!_connected)
@@ -43,8 +43,8 @@ else if (!_connected)
             </ol>
             <p class="k-muted small">Nøglen kan kun <b>læse</b> dit forbrug – ikke ændre noget. Den gælder et år, og du kan slette den på eloverblik.dk når som helst.</p>
         </details>
-        <textarea class="field" style="width:100%;min-height:70px;margin-top:8px" @bind="_token" placeholder="Sæt din token ind her (starter med eyJ…)" aria-label="Token fra eloverblik.dk"></textarea>
-        <button class="k-btn k-btn-primary k-btn-block" style="margin-top:8px" @onclick="FetchAllAsync" disabled="@(_busy || string.IsNullOrWhiteSpace(_token))">@(_busy ? "Henter dine data…" : "Hent mine data")</button>
+        <textarea class="k-textarea token-box" @bind="_token" placeholder="Sæt din token ind her (starter med eyJ…)" aria-label="Token fra eloverblik.dk"></textarea>
+        <button class="k-btn k-btn-primary k-btn-block mt-s" @onclick="FetchAllAsync" disabled="@(_busy || string.IsNullOrWhiteSpace(_token))">@(_busy ? "Henter dine data…" : "Hent mine data")</button>
         @if (_steps.Count > 0)
         {
             <ul class="onb-steps small">
@@ -62,7 +62,7 @@ else if (!_seen)
         <div class="onb-headline">@(_yearlyKwh > 0 ? $"I bruger ca. {_yearlyKwh.ToString("#,##0", Da)} kWh om året" : "Vi har fundet jeres måler")</div>
         <p class="small k-muted">@(_yearlyKwh > 0 ? "Næste skridt: se om et andet elselskab er billigere til netop jeres forbrug." : "Forbruget kommer om 1–2 dage (Datahub er bagud). Imens kan du sammenligne elselskaber.")</p>
         <a class="k-btn k-btn-primary k-btn-block" href="/elselskab" @onclick="DoneAsync">🏢 Find et billigere elselskab</a>
-        <details class="install-dev" data-remember="onb-found" style="margin-top:10px">
+        <details class="install-dev mt-s" data-remember="onb-found">
             <summary>Det har vi fundet om jer</summary>
             <div class="onb-found">
                 @foreach (var f in Found())
@@ -79,7 +79,7 @@ else if (!_seen)
                 <a class="teaser" href="/enheder"><b>📸 Tag billede af maskinerne</b><span>Hvad netop jeres bruger</span></a>
             </div>
         </details>
-        <button class="k-btn k-btn-block" style="margin-top:10px" @onclick="DoneAsync">Vis min forside</button>
+        <button class="k-btn k-btn-block mt-s" @onclick="DoneAsync">Vis min forside</button>
     </div>
 }
 
