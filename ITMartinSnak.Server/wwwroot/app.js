@@ -44,6 +44,7 @@
         if (r.status === 403 && roomKey) {
             const d = await r.clone().json().catch(() => null);
             if (d && d.doer) { showLogin(); throw new Error('login'); }
+            if (d && d.kunde) { showCustomerDoor(); throw new Error('login'); }
         }
         if (r.status === 401) { boot(); throw new Error('login'); }
         const data = r.headers.get('content-type')?.includes('json') ? await r.json() : null;
@@ -52,7 +53,7 @@
     }
 
     function showOnly(id) {
-        for (const s of ['login', 'forside', 'vaek', 'rumside', 'app']) $(s).hidden = s !== id;
+        for (const s of ['login', 'forside', 'vaek', 'rumside', 'app', 'kundeLaas']) $(s).hidden = s !== id;
         if (id !== 'app' && live) { live.close(); live = null; }
     }
 
@@ -61,9 +62,16 @@
     async function boot() {
         try {
             if (roomKey) {
+                // A Bogshoppen customer's link carries a pass (2026-12-01): it lets this browser in once, then it is taken off the address.
+                const adgang = new URLSearchParams(location.search).get('adgang');
+                if (adgang) {
+                    await fetch(base + '/kunde', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ adgang }) }).catch(() => null);
+                    history.replaceState(null, '', location.pathname);
+                }
                 const r = await fetch(base, { credentials: 'same-origin' });
                 if (r.status === 404) return showOnly('vaek');
                 room = await r.json();
+                if (room.kundeLaas) return showCustomerDoor();
                 admin = !!room.admin; alleRum = !!room.alleRum; pushKey = room.pushKey || ''; vaert = room.vaert || 'Martin'; firma = room.firma || 'ITMartin';
                 document.body.classList.add('wow');
                 store.set('snak_rum', roomKey);   // a phone that opens "/" (home-screen icon) comes back here
@@ -77,6 +85,7 @@
                     return showLogin();
                 }
                 if (admin) navn = room.gruppe ? (member(navn) ? navn : '') : vaert;
+                if (!admin && room.kundeNavn) { navn = room.kundeNavn; store.set('snak_navn', navn); }   // a customer never types a name
                 if (!navn) return showLogin();
                 return enter();
             }
@@ -90,6 +99,19 @@
             showOnly('forside');
             if (indgang) { const d = document.querySelector('#forside details'); if (d) d.open = true; }
         } catch { showOnly(roomKey ? 'login' : 'forside'); }
+    }
+
+    function showCustomerDoor() {
+        showOnly('kundeLaas');
+        $('kundeForm').onsubmit = async e => {
+            e.preventDefault();
+            const f = $('kundeFejl'); f.hidden = true;
+            const r = await fetch(base + '/kunde', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nummer: $('kundeNummer').value }) }).catch(() => null);
+            if (r && r.ok) return boot();
+            const d = r ? await r.json().catch(() => null) : null;
+            f.textContent = (d && d.fejl) || 'Det virkede ikke. Prøv igen.'; f.hidden = false;
+        };
     }
 
     function showLogin() {

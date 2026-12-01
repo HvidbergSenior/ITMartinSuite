@@ -21,6 +21,27 @@ public static class PileRules
         r.CustomerRef.StartsWith(Prefix, StringComparison.Ordinal) && r.CustomerRef[Prefix.Length..] is { Length: 8 } code && code.All(char.IsDigit)
             ? code : null;
 
+    // Only the customer and Martin (user 2026-12-01: "These customer rooms are only for one customer and me"): the link the customer
+    // gets carries a pass and lets that browser in for good; the bare link asks for the customer's 8-digit number first.
+
+    /// <summary>The browser's pass for this room (also the cookie value) - a hash, so the number never sits in the browser.</summary>
+    public static string Pass(Room r, string code) => AccessRules.Token(code, $"kunde:{r.Id}:{r.Key}");
+
+    public static string Cookie(Room r) => "snak_k_" + r.Id;
+
+    /// <summary>The room is a customer's, and this browser has not shown the pass or the number yet.</summary>
+    public static bool Shut(Room r, string? cookie) => CustomerOf(r) is { } code && cookie != Pass(r, code);
+
+    /// <summary>The typed number or the link's pass opens it.</summary>
+    public static bool Opens(Room r, string? typed, string? pass) =>
+        CustomerOf(r) is { } code && (pass == Pass(r, code) || new string((typed ?? "").Where(char.IsDigit).ToArray()) == code);
+
+    /// <summary>The customer's name from the room's title ("Bogshoppen · Anna" -> "Anna"), so they never have to type it.</summary>
+    public static string NameOf(Room r) => r.Title.StartsWith("Bogshoppen · ", StringComparison.Ordinal) ? r.Title["Bogshoppen · ".Length..] : "Kunde";
+
+    /// <summary>The line when the deal is over: the room melts (scaling - rooms = open deals, not every customer ever).</summary>
+    public const string DoneText = "Handlen er afsluttet – tak! Rummet bliver slettet om 14 dage. Lægger du noget nyt til side på bogshoppen.dk, får du et nyt rum.";
+
     /// <summary>The room's title for a customer ("Bogshoppen · Anna").</summary>
     public static string Title(string? name) => $"Bogshoppen · {(string.IsNullOrWhiteSpace(name) ? "din bunke" : name.Trim())}";
 }

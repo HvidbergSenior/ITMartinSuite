@@ -98,11 +98,11 @@ public sealed class Rooms
     }
 
     /// <summary>"Sagen er klaret": says so in the room, and the room is deleted 14 days later.</summary>
-    public bool MarkDone(string id, string hostName)
+    public bool MarkDone(string id, string hostName, string? text = null)
     {
         var r = ById(id);
         if (r is null || r.Gruppe) return false;   // a group has no end
-        GroupOf(r).Write(hostName, RoomRules.DoneText, host: true);
+        GroupOf(r).Write(hostName, text ?? RoomRules.DoneText, host: true);
         Update(id, x => x with { DoneAt = _clock.GetUtcNow().UtcDateTime });
         return true;
     }

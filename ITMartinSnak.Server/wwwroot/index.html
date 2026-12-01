@@ -16,11 +16,11 @@
     <meta name="apple-mobile-web-app-title" content="Snak" />
     <title>Snak</title>
     <link rel="stylesheet" href="/_content/ITMartin.Shared.UI/css/kolibri.css?v=10" />
-    <link rel="stylesheet" href="/app.css?v=38" />
+    <link rel="stylesheet" href="/app.css?v=39" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/_content/ITMartin.Shared.UI/kolibri-icon.svg" />
     <script src="/_content/ITMartin.Shared.UI/kolibri.js?v=11" defer></script>
-    <script src="/app.js?v=47" defer></script>
+    <script src="/app.js?v=48" defer></script>
 </head>
 <body>
 <!-- The ITMartin/Kolibri header every app has (KolibriHeader; copied here because Snak's page is static, like Spilleder). -->
@@ -38,6 +38,17 @@
     </details>
 
     <!-- A room's door: the link is the key, so only the name the others will see. -->
+    <!-- 2026-12-01 a Bogshoppen customer's room: only that customer and Martin. -->
+    <section id="kundeLaas" class="login" hidden>
+        <h1>Bogshoppen</h1>
+        <p class="lead">Her er din bunke og vores snak. Skriv dit kundenummer – det står i mailen fra Bogshoppen.</p>
+        <form id="kundeForm" class="k-stack">
+            <label class="k-label" for="kundeNummer">Dit nummer (8 cifre)</label>
+            <input class="k-input" id="kundeNummer" inputmode="numeric" autocomplete="off" maxlength="12" required />
+            <button class="k-btn k-btn-primary k-btn-block" type="submit">Åbn</button>
+            <p class="k-help" id="kundeFejl" role="alert" hidden></p>
+        </form>
+    </section>
     <section id="login" class="login" hidden>
         <h1 id="loginTitel">Snak</h1>
         <p class="lead" id="loginLead">Her skriver du og Martin sammen om din sag. Alt står ét sted, så vi hurtigt får det klaret.</p>

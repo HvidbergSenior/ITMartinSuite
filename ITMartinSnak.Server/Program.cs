@@ -181,6 +181,12 @@ app.MapPost("/api/rum", (HttpContext c, RoomBody b, Access access, Rooms rooms) 
             : (b.Genbrug && !string.IsNullOrWhiteSpace(b.Kunde) ? rooms.OpenByCustomer(b.Kunde.Trim()) : null)
               ?? rooms.Create(b.Titel, b.Kunde, b.Medlemmer, b.Kode, b.Adresse, b.Gruppe);
         if (!string.IsNullOrWhiteSpace(b.Besked)) rooms.GroupOf(r).Write(string.IsNullOrWhiteSpace(b.Navn) ? "Kunde" : b.Navn, b.Besked);
+        if (PileRules.CustomerOf(r) is { } code)
+        {
+            // Only the chat and the pile - Martin alone can turn other parts on (2026-12-01).
+            if ((r.Off ?? []).Count < RoomRules.Parts.Length) rooms.SetOff(r.Id, RoomRules.Parts);
+            return Results.Json(new { id = r.Id, titel = r.Title, link = rooms.Link(r) + "?adgang=" + PileRules.Pass(r, code), nemLink = (string?)null }, web);
+        }
         return Results.Json(new { id = r.Id, titel = r.Title, link = rooms.Link(r), nemLink = rooms.EasyLink(r) }, web);
     }
     catch (InvalidOperationException ex) { return Results.BadRequest(new { fejl = ex.Message }); }
@@ -253,6 +259,14 @@ room.AddEndpointFilter(async (ctx, next) =>
     var c = ctx.HttpContext;
     var key = c.Request.RouteValues["key"] as string;
     var rooms = c.RequestServices.GetRequiredService<Rooms>();
+    // A Bogshoppen customer's room (2026-12-01): only that customer (pass or number) and Martin.
+    if (rooms.ByKey(key) is { } pr && PileRules.Shut(pr, c.Request.Cookies[PileRules.Cookie(pr)])
+        && !IsRoomAdmin(c, c.RequestServices.GetRequiredService<Access>(), pr))
+    {
+        var rest = (c.Request.Path.Value ?? "")[("/api/r/" + key).Length..].TrimEnd('/');
+        if (rest is not ("" or "/kunde"))
+            return Results.Json(new { fejl = "Skriv dit kundenummer først.", kunde = true }, statusCode: 403);
+    }
     if (rooms.ByKey(key) is { } r && DoorRules.Locked(r) && !IsRoomAdmin(c, c.RequestServices.GetRequiredService<Access>(), r))
     {
         var rest = (c.Request.Path.Value ?? "")[("/api/r/" + key).Length..].TrimEnd('/');
@@ -267,7 +281,9 @@ room.AddEndpointFilter(async (ctx, next) =>
 });
 
 room.MapGet("", (HttpContext c, string key, Rooms rooms, Access access, IPushSender push, IPiles piles) =>
-    rooms.ByKey(key) is { } r
+    rooms.ByKey(key) is { } sr && PileRules.Shut(sr, c.Request.Cookies[PileRules.Cookie(sr)]) && !IsRoomAdmin(c, access, sr)
+        ? Results.Json(new { id = sr.Id, titel = "Bogshoppen", kundeLaas = true }, web)
+    : rooms.ByKey(key) is { } r
         ? Results.Json(new
         {
             id = r.Id, titel = r.Title, klaret = r.IsDone, sletDato = r.DeleteAt, admin = IsRoomAdmin(c, access, r), alleRum = IsAdmin(c, access),
@@ -276,8 +292,31 @@ room.MapGet("", (HttpContext c, string key, Rooms rooms, Access access, IPushSen
             harKalender = !string.IsNullOrEmpty(r.CalendarUrl), kalender = IsAdmin(c, access) ? r.CalendarUrl ?? "" : "", adresse = r.Slug,
             laast = DoorRules.Locked(r), mitNavn = DoorRules.NameOf(r, DeviceHash(c)), kunChat = r.KunChat, fra = r.Off ?? [],
             bunke = piles.Enabled && PileRules.CustomerOf(r) is not null,
+            kundeNavn = PileRules.CustomerOf(r) is not null ? PileRules.NameOf(r) : null,
         }, web)
         : Results.Json(new { fejl = "Rummet findes ikke (mere)." }, statusCode: 404));
+
+// The customer's way in (2026-12-01): the link's pass, or the 8-digit number. Ten wrong numbers in 15 minutes = wait.
+var wrongNumbers = new System.Collections.Concurrent.ConcurrentDictionary<string, List<DateTime>>();
+room.MapPost("/kunde", async (HttpContext c, string key, CustomerDoorBody b, Rooms rooms) =>
+{
+    if (rooms.ByKey(key) is not { } r || PileRules.CustomerOf(r) is not { } code) return Results.NotFound();
+    var tries = wrongNumbers.GetOrAdd(r.Id, _ => []);
+    lock (tries)
+    {
+        tries.RemoveAll(t => DateTime.UtcNow - t > AccessRules.WrongTriesWindow);
+        if (tries.Count >= AccessRules.MaxWrongTries) return Results.Json(new { fejl = "For mange forkerte numre. Prøv igen om et kvarter." }, statusCode: 429);
+    }
+    if (!PileRules.Opens(r, b.Nummer, b.Adgang))
+    {
+        lock (tries) tries.Add(DateTime.UtcNow);
+        await Task.Delay(800);
+        return Results.BadRequest(new { fejl = "Det nummer passer ikke til rummet. Det står i mailen fra Bogshoppen." });
+    }
+    c.Response.Cookies.Append(PileRules.Cookie(r), PileRules.Pass(r, code),
+        new CookieOptions { HttpOnly = true, Secure = c.Request.IsHttps, SameSite = SameSiteMode.Lax, MaxAge = TimeSpan.FromDays(400), Path = "/" });
+    return Results.Ok(new { ind = true });
+});
 
 // The pile of a Bogshoppen customer's room (2026-12-01): what is put aside, where and when - both see it, both act on it.
 room.MapGet("/bunke", async (HttpContext c, string key, Rooms rooms, Access access, IPiles piles, CancellationToken ct) =>
@@ -297,6 +336,8 @@ room.MapPost("/bunke/{id:int}/{act}", async (HttpContext c, string key, int id, 
     var a = await piles.ActAsync(id, act, martin ? "" : code, b.Vare, b.Tekst, b.Kr, ct);
     if (!a.Ok) return Results.BadRequest(new { fejl = a.Error });
     if (a.Said.Length > 0) rooms.GroupOf(r).Write(PileRules.Writer, a.Said, host: true);
+    // The deal is over and nothing else is held: the room melts (14 days), so rooms = open deals, not every customer ever.
+    if (a.Pile is { Open: false } && (await piles.ForAsync(code, ct)).All(p => !p.Open)) rooms.MarkDone(r.Id, PileRules.Writer, PileRules.DoneText);
     live.Send(r.Id, "bunke", new { });
     return Results.Json(new { bunke = a.Pile }, web);
 });
@@ -622,6 +663,7 @@ public sealed record IdeaBody(string? Navn, string? Tekst, string? Endpoint, str
 public sealed record RoomBody(string? Titel, string? Kunde, string? Navn, string? Besked, string? Medlemmer = null, string? Kode = null, string? Adresse = null,
     bool Gruppe = false, List<PlannedTaskBody>? Opgaver = null, string? SlutDag = null, bool Genbrug = false);
 public sealed record PileActBody(int Vare = 0, string? Tekst = null, int Kr = 0);
+public sealed record CustomerDoorBody(string? Nummer = null, string? Adgang = null);
 public sealed record PlannedTaskBody(string? Titel, string? Note, string? Dag, string? Hvornaar);
 public sealed record KunChatBody(bool KunChat);
 public sealed record PartsBody(List<string>? Fra);
