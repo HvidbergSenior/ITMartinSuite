@@ -6,6 +6,7 @@
 @inject ConsumptionStore Consumption
 @inject GridTariffs Grids
 @inject SupplierCatalog Catalog
+@inject NavigationManager Nav
 
 @* First login (user 2026-09-28): the user does ONE thing - connect the meter with MitID - and the app
    fetches everything it can find by itself, then shows "Det har vi fundet om jer": all the
@@ -158,5 +159,7 @@ else if (!_seen)
         Store.Update(d => d.OnboardingSeen = true);
         _seen = true;
         await OnChanged.InvokeAsync();
+        // Done once - back to the front page (Kom i gang lives on Indstillinger since 2026-12-01).
+        Nav.NavigateTo("/");
     }
 }
