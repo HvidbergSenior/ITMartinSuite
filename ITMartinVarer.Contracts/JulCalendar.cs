@@ -9,7 +9,10 @@ public static class JulCalendar
     public sealed record DayOffer(int Day, string Text, IReadOnlyDictionary<string, int> Counts);
 
     private static DayOffer One(int day, ShopDeal d, int count) =>
-        new(day, $"{d.Group}: {count} for {d.Steps[0].Kr} kr (normalt {d.Steps[0].Count})", new Dictionary<string, int> { [d.Name] = count });
+        new(day, $"{Plural(d)} – {count} stk. for {d.Steps[0].Kr} kr.", new Dictionary<string, int> { [d.Name] = count });
+
+    // The offer as the user wrote it (2026-12-01): "CD'er – 13 stk. for 100 kr."
+    private static string Plural(ShopDeal d) => d.Group == "CD" ? "CD'er" : d.Group;
 
     private static DayOffer Many(int day, string text, params (ShopDeal Deal, int Count)[] deals) =>
         new(day, text, deals.ToDictionary(x => x.Deal.Name, x => x.Count));
