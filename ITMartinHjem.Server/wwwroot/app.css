@@ -1386,8 +1386,8 @@ html[data-theme="dark"] .bs-jul-head,html[data-theme="dark"] .bs-jul-head h2{col
 .bs-jul-today .bs-jul-new{display:block;padding:0;margin:4px 0 0;background:none;color:inherit;font-weight:400;font-size:.9rem;border-radius:0}
 
 /* December 2026 pause (PauseRules, 2026-12-01): "åbner 1. januar" as a calm fact card on top of both sites. */
-.k-pause{margin:0 0 16px;padding:14px 16px;border-radius:12px;background:var(--k-surface,#fff);border:2px solid var(--k-accent,#b3261e);color:var(--k-text,inherit)}
+.k-pause{margin:0 0 16px;padding:14px 16px;border-radius:12px;background:var(--k-card);border:2px solid var(--k-accent);color:var(--k-text)}
 .k-pause h2{margin:0 0 6px;font-size:1.2rem}
 .k-pause p{margin:0 0 6px;line-height:1.45}
 .k-pause p:last-child{margin-bottom:0}
-.bs-pause-order{margin:10px 0;padding:10px 12px;border-radius:10px;border:2px solid var(--k-accent,#b3261e);font-weight:700}
+.bs-pause-order{margin:10px 0;padding:10px 12px;border-radius:10px;border:2px solid var(--k-accent);background:var(--k-card);color:var(--k-text);font-weight:700}
