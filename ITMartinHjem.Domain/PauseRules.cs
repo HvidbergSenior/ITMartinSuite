@@ -14,6 +14,9 @@ public static class PauseRules
     /// <summary>The answer every closed order/reserve/bid/sign-up path gives.</summary>
     public const string Message = "Bogshoppen åbner 1. januar 2027 – indtil da kan du kigge, men ikke lægge til side eller bestille.";
 
+    /// <summary>After the julekalender's offer while closed (user 2026-12-01: "desværre I kunne have haft dette").</summary>
+    public const string MissedOffer = "Desværre – det kunne I have haft. Vi åbner 1. januar 2027.";
+
     public const string BogshoppenTitle = "Bogshoppen åbner 1. januar 2027";
     // Word for word the same as itmartin.dk (user 2026-12-01: "begge steder?" - yes); Bogshoppen adds only BogshoppenText2.
     public const string BogshoppenText = ItMartinText;
