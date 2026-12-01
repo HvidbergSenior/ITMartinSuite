@@ -61,6 +61,9 @@ public sealed class Order
     public string Delivery { get; set; } = "";   // "Afhentning" / "Send med posten"
     /// <summary>The 8-digit kundenummer of a pack reservation ("" for Køb nu and market sales).</summary>
     public string Customer { get; set; } = "";
+    /// <summary>Where and when the pack is handed over (Martin writes it), and the customer's "Det passer".</summary>
+    public string Meeting { get; set; } = "";
+    public bool MeetingOk { get; set; }
     public DateTime? PackedAt { get; set; }
     public DateTime? DoneAt { get; set; }        // sent or picked up
     public string Tracking { get; set; } = "";   // the parcel's track-and-trace number
@@ -168,6 +171,60 @@ public sealed class Order
         PaidKr = kr > 0 ? kr : Kr;
     }
 
+    public const int MaxMeeting = 200;
+
+    /// <summary>The copies still in the pile (a thing taken out keeps its line, marked - nothing is hidden).</summary>
+    public IEnumerable<OrderLine> Held => Lines.Where(l => l.RemovedAt is null);
+
+    private void MustBeOpen()
+    {
+        if (!IsReservation || Status != OrderStatuses.Pending)
+            throw new InvalidOperationException($"Bunken kan ikke ændres – den er {Status.ToLowerInvariant()}.");
+    }
+
+    /// <summary>A thing taken out of the pile (all its copies): back in the shop at once, the price counted again with the pack rules
+    /// of the day it was ordered. The last thing out = the pile is gone (Annulleret). Returns the line's name.</summary>
+    public string RemoveItem(int itemId, DateTime now)
+    {
+        MustBeOpen();
+        var lines = Held.Where(l => l.ItemId == itemId).ToList();
+        if (lines.Count == 0) throw new InvalidOperationException("Den er ikke i bunken.");
+        foreach (var l in lines) l.RemovedAt = now;
+        Reprice();
+        if (!Held.Any()) Status = OrderStatuses.Cancelled;
+        return lines[0].Line;
+    }
+
+    /// <summary>The pile's price: per pack kind its pack price for the pieces left; things outside a pack at their own price.</summary>
+    public void Reprice()
+    {
+        var day = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(CreatedAt, DateTimeKind.Utc), Dk);
+        Kr = Held.GroupBy(l => l.Offer).Sum(g => ITMartinVarer.Contracts.ShopDeals.Named(g.Key) is { EveryPrice: true } deal
+            ? ITMartinVarer.Contracts.PackPricing.Kr(deal, g.Count(), day) : g.Sum(l => l.Kr));
+        var held = Held.ToList();
+        if (held.Count > 0) Line = held.Count == 1 ? held[0].Line : $"{held[0].Line} + {held.Count - 1} {(held.Count == 2 ? "anden" : "andre")}";
+    }
+
+    private static readonly TimeZoneInfo Dk = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
+
+    /// <summary>Martin writes where and when ("Hos mig, Skelagervej 222 · torsdag kl. 16"); the customer is asked again.</summary>
+    public void SetMeeting(string? text)
+    {
+        MustBeOpen();
+        var t = (text ?? "").Trim();
+        if (t.Length == 0) throw new InvalidOperationException("Skriv hvor og hvornår.");
+        Meeting = t.Length > MaxMeeting ? t[..MaxMeeting] : t;
+        MeetingOk = false;
+    }
+
+    /// <summary>The customer's "Det passer".</summary>
+    public void ConfirmMeeting()
+    {
+        MustBeOpen();
+        if (Meeting == "") throw new InvalidOperationException("Der er ikke aftalt et sted endnu.");
+        MeetingOk = true;
+    }
+
     /// <summary>Frigiv: the customer did not want it after all - the copies are back in the shop at once.</summary>
     public void Release()
     {
@@ -190,7 +247,7 @@ public sealed class Order
 
     /// <summary>What Lager is told when it is paid: one copy per line, with what the item's note should say.</summary>
     public StockSale Sale() => new(Token, Name != "" ? Name : Email,
-        Lines.Select(l => new StockSaleLine(l.ItemId, l.Kr, Channel switch
+        Held.Select(l => new StockSaleLine(l.ItemId, l.Kr, Channel switch
         {
             SaleChannels.Market => $"på loppemarkedet for {l.Kr} kr (salg {Id})",
             SaleChannels.Reservation => $"i en pakke for {l.Kr} kr stk. (reservation {Id}{(l.Offer != "" ? ", " + l.Offer : "")})",
@@ -251,6 +308,8 @@ public sealed class OrderLine
     public int ListKr { get; set; }              // the normal shop price
     public int Kr { get; set; }                  // what it was sold for
     public string Offer { get; set; } = "";      // "10 for 800 kr", "50 % på bøger" or ""
+    /// <summary>Taken out of a pile (2026-12-01) - kept so both sides can see what happened; not reserved, not sold.</summary>
+    public DateTime? RemovedAt { get; set; }
 }
 
 /// <summary>What Stripe says about a checkout.</summary>

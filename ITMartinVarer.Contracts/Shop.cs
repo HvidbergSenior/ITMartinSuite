@@ -50,6 +50,17 @@ public sealed record ShopReserveLine(int ItemId, int Count = 1);
 /// <summary>Customer = the 8-digit kundenummer; Kr = the pack price bogshoppen.dk showed (packs + pieces, today's julekalender).</summary>
 public sealed record ShopReserve(string Customer, string Name, string Contact, int Kr, List<ShopReserveLine> Lines);
 /// <summary>Ok with the reservation's number and last day; else the reason in Danish and the things another customer got first.</summary>
+// The pile in the customer's Snak room (2026-12-01, "a vendor at a loppemarked, not a webshop"): both see the same reservation and
+// both may take things out; Martin sets where and when, the customer says "Det passer".
+public sealed record ShopPileLine(int ItemId, string Line, int Count, string Deal);
+/// <summary>Open = still held (things can be taken out); Kr = the price of what is left.</summary>
+public sealed record ShopPile(int OrderId, string Status, bool Open, int Kr, DateTime CreatedAt, DateTime ExpiresAt, string Meeting, bool MeetingOk,
+    List<ShopPileLine> Lines, int PaidKr = 0);
+public sealed record ShopPiles(List<ShopPile> Piles);
+/// <summary>Customer = the 8-digit number of the one who acts; "" = Martin (the caller - Snak - checked that).</summary>
+public sealed record ShopPileAction(string? Customer, int ItemId = 0, string? Text = null, int Kr = 0);
+public sealed record ShopPileAnswer(bool Ok, string? Error, ShopPile? Pile = null, string Said = "");
+
 public sealed record ShopReserveAnswer(bool Ok, string? Error, int OrderId = 0, DateTime? Until = null, List<int>? Gone = null);
 public sealed record ShopBuyAnswer(string? Url, string? Error);
 

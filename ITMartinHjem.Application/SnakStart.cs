@@ -8,6 +8,10 @@ namespace ITMartinHjem.Application;
 public interface ISnakRooms
 {
     Task<string?> CreateAsync(string title, string name, string firstMessage, CancellationToken ct = default);
+    /// <summary>A Bogshoppen customer's room (2026-12-01): the open one they already have, else a new one - with this message in it.
+    /// CustomerRef = "bogshoppen:" + kundenummer, so Snak shows the pile there.</summary>
+    Task<string?> CustomerRoomAsync(string customerRef, string title, string name, string message, CancellationToken ct = default) =>
+        Task.FromResult<string?>(null);
 }
 
 // "Skriv til mig" -> one Snak room per person (user 2026-11-05). Martin's phone gets the push from Snak itself.

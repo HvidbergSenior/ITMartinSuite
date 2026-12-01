@@ -31,12 +31,14 @@ public static class PackJoinRules
     }
 
     /// <summary>The mail the customer gets when the pack is held (sent by Kunder to the e-mail behind the number).</summary>
-    public static (string Subject, string Body) Confirmation(string code, int reservation, string until, IEnumerable<string> lines, int kr) =>
-        ($"Din pakke er reserveret til {until}",
-         $"Hej\n\nTak for din bestilling på bogshoppen.dk. Vi holder varerne til dig til {until} (reservation nr. {reservation}).\n\n"
+    public static (string Subject, string Body) Confirmation(string code, int reservation, string until, IEnumerable<string> lines, int kr, string? room = null) =>
+        ($"Jeg har lagt dine ting til side til {until}",
+         $"Hej\n\nTak! Jeg har lagt dine ting fra bogshoppen.dk til side og holder dem til dig til {until} (nr. {reservation}).\n\n"
          + string.Join("\n", lines) + $"\n\nI alt {kr} kr.\n\n"
-         + "Vi skriver til dig om, hvor og hvornår du kan hente pakken: hos os, på et loppemarked eller et mødested. "
-         + "Du betaler kontant, når du får den – eller med bankoverførsel. Det er en reservation – den binder dig ikke.\n\n"
+         + (room is { Length: > 0 }
+             ? $"Bunken og vores snak er her – der kan du tage ting ud, og jeg skriver, hvor og hvornår vi mødes:\n{room}\n\n"
+             : "Jeg skriver til dig om, hvor og hvornår vi mødes: hos mig, på et loppemarked eller et mødested.\n\n")
+         + "Du betaler kontant, når vi mødes – eller med bankoverførsel. Det binder dig ikke.\n\n"
          + $"Dit kundenummer er {SignUpRules.Show(code)}. Gem det – du logger ind med det på bogshoppen.dk.\n\n"
          + "Venlig hilsen\nMartin Hvidberg\nBogshoppen · ITMartin");
 }

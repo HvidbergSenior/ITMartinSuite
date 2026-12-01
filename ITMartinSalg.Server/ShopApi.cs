@@ -45,6 +45,10 @@ public static class ShopApi
             catch (SalgException ex) { return Results.Ok(new ShopReserveAnswer(false, ex.Message)); }
         });
 
+        // The pile in the customer's Snak room (2026-12-01): Snak shows it and passes on what the customer or Martin does.
+        api.MapGet("/bunker/{customer}", async (string customer, ShopUseCases shop) => new ShopPiles(await shop.PilesAsync(customer)));
+        api.MapPost("/bunker/{id:int}/{act}", async (int id, string act, ShopPileAction body, ShopUseCases shop) => await shop.PileActAsync(id, act, body));
+
         // "Interessant" (2026-10-26): the site checked the kundenummer in Kunder before it calls these.
         api.MapPost("/varer/{id:int}/interessant", async (int id, ShopInterestMark body, InterestUseCases interest) =>
             await interest.ToggleAsync(body.Customer, id));

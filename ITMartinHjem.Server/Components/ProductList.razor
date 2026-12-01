@@ -1025,8 +1025,9 @@
         }
         _picks.Clear();
         await SavePicks();
-        _packMsg = "Tak! Din pakke er reserveret til dig" + (result.Until is { } u ? $" til {PackPicks.When(u)}" : " i 7 dage")
-            + ". Tingene er taget ud af butikken imens. Vi skriver til dig om, hvor og hvornår du kan hente den.";
+        _packMsg = "Tak! Jeg har lagt dine ting til side" + (result.Until is { } u ? $" til {PackPicks.When(u)}" : " i 7 dage")
+            + ". De er taget ud af butikken imens." + (result.Room is null ? " Jeg skriver til dig om, hvor og hvornår vi mødes." : "");
+        _packRoom = result.Room;
     }
 
     private RenderFragment MyPack => __builder =>
@@ -1076,12 +1077,12 @@
                 {
                     <div class="bs-pk-total"><span>I alt</span><b>@total kr</b></div>
                     <div class="bs-order">
-                        <h4>Bestil pakken</h4>
+                        <h4>Læg dem til side til mig</h4>
                         @if (OrderCustomer == "")
                         {
                         <ol class="bs-howto">
                             <li class="@(OrderCustomer != "" ? "is-done" : "")">Få dit nummer herunder – det er gratis. Har du et, så log ind.</li>
-                            <li>Tryk <b>Send pakken til os</b>.</li>
+                            <li>Tryk <b>Læg dem til side</b>.</li>
                             <li>Vi holder varerne til dig i 7 dage og skriver til dig, så vi kan aftale, hvor du får dem: hos os, på et loppemarked eller et mødested. Du betaler kontant, når du får pakken – eller med bankoverførsel. <a href="/handelsbetingelser">Handelsbetingelser</a></li>
                         </ol>
                         }
@@ -1111,14 +1112,14 @@
                         {
                             @if (NytNummer == "1")
                             {
-                                <p class="bs-new-code" role="status">Velkommen! Dit nummer er <b>@ShowCode(OrderCustomer)</b> – gem det. Vi har også sendt det på mail. Tryk nu <b>Send pakken til os</b>.</p>
+                                <p class="bs-new-code" role="status">Velkommen! Dit nummer er <b>@ShowCode(OrderCustomer)</b> – gem det. Vi har også sendt det på mail. Tryk nu <b>Læg dem til side</b>.</p>
                             }
                             else
                             {
                             <p class="bs-order-who">Du bestiller som nummer <b>@ShowCode(OrderCustomer)</b></p>
                             }
                             <input class="k-input" @bind="_packContact" placeholder="Din mail eller dit telefonnummer (kan springes over)" aria-label="Mail eller telefon" />
-                            <button type="button" class="k-btn k-btn-primary bs-order-send" @onclick="SendPack">Send pakken til os · @total kr</button>
+                            <button type="button" class="k-btn k-btn-primary bs-order-send" @onclick="SendPack">Læg dem til side · @total kr</button>
                             <p class="k-help">Det er en reservation – den binder dig ikke. Vi holder varerne i 7 dage og skriver til dig om, hvor du henter dem. Du betaler kontant, når du får pakken – eller med bankoverførsel. <a href="/handelsbetingelser">Handelsbetingelser</a></p>
                         }
                     </div>
@@ -1130,6 +1131,11 @@
                 }
             }
             @if (_packMsg != "") { <p class="bs-pk-msg" role="status">@_packMsg</p> }
+            @if (_packRoom is { Length: > 0 } roomLink)
+            {
+                @* 2026-12-01: the pile + the talk with Martin in the customer's own Snak room - like a stall, not a webshop. *@
+                <a class="k-btn k-btn-primary bs-pk-room" href="@roomLink" target="_blank" rel="noopener">Se din bunke og snak med Martin →</a>
+            }
         </section>
         @* Always in sight on the phone while there is something in the pack. *@
         @if (_picks.Count > 0 && !open)
@@ -1139,6 +1145,7 @@
     };
 
     private bool _packOpen, _fejlSeen;
+    private string? _packRoom;
     // Closing also lets go of the message and a log-in error, else they would keep it open.
     // Open/closed remembered in this browser (user 2026-11-30: "remember show hide boxes").
     private async Task TogglePack(bool open)

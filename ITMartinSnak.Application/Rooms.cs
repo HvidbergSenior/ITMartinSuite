@@ -44,6 +44,13 @@ public sealed class Rooms
         return r;
     }
 
+    /// <summary>The newest room of this customer that is not klaret (a Bogshoppen customer keeps one room for all piles).</summary>
+    public Room? OpenByCustomer(string customerRef)
+    {
+        if (string.IsNullOrWhiteSpace(customerRef)) return null;
+        lock (_gate) return _rooms.Where(r => r.CustomerRef == customerRef && !r.IsDone).OrderByDescending(r => r.CreatedAt).FirstOrDefault();
+    }
+
     public Room? ByKey(string? key)
     {
         if (!RoomRules.ValidKey(key)) return null;

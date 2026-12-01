@@ -233,6 +233,62 @@ public sealed class ShopUseCases(IStockGateway stock, IOrderRepository orders, I
     /// <summary>Frigiv: the copies are back in the shop at once.</summary>
     public Task ReleaseAsync(int orderId, CancellationToken ct = default) => StepAsync(orderId, o => o.Release(), ct);
 
+    // ---- the pile in the customer's Snak room (2026-12-01): both see it, both act on it ----
+
+    /// <summary>A customer's piles, newest first (open ones and the last few that ended).</summary>
+    public async Task<List<ShopPile>> PilesAsync(string customer, CancellationToken ct = default) =>
+        (await orders.ByCustomerAsync(customer, 10, ct)).Select(Pile).ToList();
+
+    /// <summary>One action on a pile. Customer "" = Martin; a customer may only touch their own pile, and only take out, cancel and
+    /// say "Det passer". Said = the line for the room's chat.</summary>
+    public async Task<ShopPileAnswer> PileActAsync(int orderId, string act, ShopPileAction a, CancellationToken ct = default)
+    {
+        var who = (a.Customer ?? "").Trim();
+        var martin = who == "";
+        if (await orders.GetAsync(orderId, ct) is not { IsReservation: true } order || (!martin && order.Customer != who))
+            return new(false, "Bunken findes ikke.");
+        string said;
+        try
+        {
+            switch (act)
+            {
+                case "fjern":
+                    var name = order.RemoveItem(a.ItemId, Now);
+                    said = $"{(martin ? "Martin" : "Kunden")} tog {name} ud af bunken{(martin && !string.IsNullOrWhiteSpace(a.Text) ? $" – {a.Text.Trim()}" : "")}. "
+                        + (order.Status == OrderStatuses.Cancelled ? "Bunken er tom nu." : $"Nu {order.Kr} kr.");
+                    break;
+                case "annuller":
+                    order.Release();
+                    said = martin ? "Martin har frigivet bunken – tingene er tilbage i butikken." : "Kunden vil ikke have bunken alligevel – tingene er tilbage i butikken.";
+                    break;
+                case "passer":
+                    if (martin) return new(false, "Det er kunden, der siger det passer.");
+                    order.ConfirmMeeting();
+                    said = $"Det passer: {order.Meeting}";
+                    break;
+                case "sted":
+                    if (!martin) return new(false, "Det er Martin, der skriver hvor og hvornår – skriv dit ønske i chatten.");
+                    order.SetMeeting(a.Text);
+                    said = $"Hvor og hvornår: {order.Meeting}. Tryk Det passer, eller skriv, hvis det ikke passer.";
+                    break;
+                case "solgt":
+                    if (!martin) return new(false, "Kun Martin kan sige, at den er solgt.");
+                    order.SellReserved(a.Kr, Now);
+                    said = $"Solgt og betalt: {order.PaidKr} kr. Tak for handlen!";
+                    break;
+                default:
+                    return new(false, "Det kan man ikke her.");
+            }
+        }
+        catch (InvalidOperationException ex) { return new(false, ex.Message); }
+        await orders.UpdateAsync(order, ct);
+        if (order.NeedsBooking) await CheckAsync(order, ct);
+        return new(true, null, Pile(order), said);
+    }
+
+    private static ShopPile Pile(Order o) => new(o.Id, o.Status, o.Status == OrderStatuses.Pending, o.Kr, o.CreatedAt, o.ExpiresAt, o.Meeting, o.MeetingOk,
+        o.Held.GroupBy(l => (l.ItemId, l.Line, l.Offer)).Select(g => new ShopPileLine(g.Key.ItemId, g.Key.Line, g.Count(), g.Key.Offer)).ToList(), o.PaidKr);
+
     // ---- after payment: Pakket -> Sendt / Afhentet (Salg's Ordrer page) ----
 
     public Task PackAsync(int orderId, CancellationToken ct = default) => StepAsync(orderId, o => o.Pack(Now), ct);

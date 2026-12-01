@@ -11,6 +11,29 @@ internal sealed class HttpSnakRooms(HttpClient http, string key, ILogger<HttpSna
 {
     private sealed record Answer(string? Id, string? Titel, string? Link, string? Fejl);
 
+    public async Task<string?> CustomerRoomAsync(string customerRef, string title, string name, string message, CancellationToken ct = default)
+    {
+        if (key.Length < 16) return null;
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Post, "/api/rum")
+            {
+                Content = JsonContent.Create(new { titel = title, kunde = customerRef, navn = name, besked = message, genbrug = true }),
+            };
+            req.Headers.Add("X-Snak-Key", key);
+            using var res = await http.SendAsync(req, ct);
+            var a = res.IsSuccessStatusCode ? await res.Content.ReadFromJsonAsync<Answer>(ct) : null;
+            if (a?.Link is { Length: > 0 } link) return link;
+            log.LogWarning("Snak said {Status} to a customer room", (int)res.StatusCode);
+            return null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            log.LogWarning(ex, "Snak not reached for a customer room");
+            return null;
+        }
+    }
+
     public async Task<string?> CreateAsync(string title, string name, string firstMessage, CancellationToken ct = default)
     {
         if (key.Length < 16) { log.LogWarning("Hjem__SnakKey is not set - Skriv til mig falls back to the old chat"); return null; }

@@ -53,6 +53,7 @@ string? Smtp(string k) => builder.Configuration["Snak:Smtp:" + k] ?? builder.Con
 builder.Services.AddSnakInfrastructure(dataDir, new SmtpSettings(Smtp("Host") ?? "send.one.com",
     int.TryParse(Smtp("Port"), out var smtpPort) ? smtpPort : 587, Smtp("User") ?? "info@itmartin.dk", Smtp("Password"),
     Smtp("ReplyTo") ?? "ITMartin@Mensa.dk"));
+builder.Services.AddSnakPiles(builder.Configuration["Snak:SalgApi"], builder.Configuration["Snak:SalgKey"]);
 builder.Services.AddHostedService<FinishedRoomsSweeper>();
 builder.Services.AddHostedService<TaskReminders>();
 builder.Services.AddHostedService<MailNudges>();
@@ -176,7 +177,9 @@ app.MapPost("/api/rum", (HttpContext c, RoomBody b, Access access, Rooms rooms) 
         // Easy-Pass trip rooms (2026-11-18): tasks on days + a melt day, through the API key only.
         var r = b.Opgaver is { Count: > 0 } || !string.IsNullOrWhiteSpace(b.SlutDag)
             ? rooms.CreatePlanned(b.Titel, b.Kunde, b.Medlemmer, (b.Opgaver ?? []).Select(o => (o.Titel ?? "", o.Note ?? "", o.Dag ?? "", o.Hvornaar ?? "")), b.SlutDag)
-            : rooms.Create(b.Titel, b.Kunde, b.Medlemmer, b.Kode, b.Adresse, b.Gruppe);
+            // A Bogshoppen customer (2026-12-01): the open room they already have is used again for the next pile.
+            : (b.Genbrug && !string.IsNullOrWhiteSpace(b.Kunde) ? rooms.OpenByCustomer(b.Kunde.Trim()) : null)
+              ?? rooms.Create(b.Titel, b.Kunde, b.Medlemmer, b.Kode, b.Adresse, b.Gruppe);
         if (!string.IsNullOrWhiteSpace(b.Besked)) rooms.GroupOf(r).Write(string.IsNullOrWhiteSpace(b.Navn) ? "Kunde" : b.Navn, b.Besked);
         return Results.Json(new { id = r.Id, titel = r.Title, link = rooms.Link(r), nemLink = rooms.EasyLink(r) }, web);
     }
@@ -263,7 +266,7 @@ room.AddEndpointFilter(async (ctx, next) =>
     return await next(ctx);
 });
 
-room.MapGet("", (HttpContext c, string key, Rooms rooms, Access access, IPushSender push) =>
+room.MapGet("", (HttpContext c, string key, Rooms rooms, Access access, IPushSender push, IPiles piles) =>
     rooms.ByKey(key) is { } r
         ? Results.Json(new
         {
@@ -272,8 +275,31 @@ room.MapGet("", (HttpContext c, string key, Rooms rooms, Access access, IPushSen
             gruppe = r.Gruppe, om = r.About ?? [], emner = r.Topics ?? [], links = r.Links ?? [],
             harKalender = !string.IsNullOrEmpty(r.CalendarUrl), kalender = IsAdmin(c, access) ? r.CalendarUrl ?? "" : "", adresse = r.Slug,
             laast = DoorRules.Locked(r), mitNavn = DoorRules.NameOf(r, DeviceHash(c)), kunChat = r.KunChat, fra = r.Off ?? [],
+            bunke = piles.Enabled && PileRules.CustomerOf(r) is not null,
         }, web)
         : Results.Json(new { fejl = "Rummet findes ikke (mere)." }, statusCode: 404));
+
+// The pile of a Bogshoppen customer's room (2026-12-01): what is put aside, where and when - both see it, both act on it.
+room.MapGet("/bunke", async (HttpContext c, string key, Rooms rooms, Access access, IPiles piles, CancellationToken ct) =>
+{
+    if (rooms.ByKey(key) is not { } r) return Results.NotFound();
+    var code = PileRules.CustomerOf(r);
+    var list = code is null ? [] : await piles.ForAsync(code, ct);
+    return Results.Json(new { bunker = list, martin = IsRoomAdmin(c, access, r) }, web);
+});
+
+room.MapPost("/bunke/{id:int}/{act}", async (HttpContext c, string key, int id, string act, PileActBody b, Rooms rooms, Access access,
+    IPiles piles, ILiveFeed live, CancellationToken ct) =>
+{
+    if (rooms.ByKey(key) is not { } r || PileRules.CustomerOf(r) is not { } code) return Results.NotFound();
+    if (!PileRules.Acts.Contains(act)) return Results.BadRequest(new { fejl = "Det kan man ikke her." });
+    var martin = IsRoomAdmin(c, access, r);
+    var a = await piles.ActAsync(id, act, martin ? "" : code, b.Vare, b.Tekst, b.Kr, ct);
+    if (!a.Ok) return Results.BadRequest(new { fejl = a.Error });
+    if (a.Said.Length > 0) rooms.GroupOf(r).Write(PileRules.Writer, a.Said, host: true);
+    live.Send(r.Id, "bunke", new { });
+    return Results.Json(new { bunke = a.Pile }, web);
+});
 
 // The door (2026-11-12): the phone taps a name. First phone on a name takes it; another phone waits for the admin ("venter").
 room.MapPost("/doer", (HttpContext c, string key, DoorBody b, Rooms rooms) =>
@@ -594,7 +620,8 @@ public sealed record LoginBody(string? Kode);
 public sealed record SlugBody(string? Adresse);
 public sealed record IdeaBody(string? Navn, string? Tekst, string? Endpoint, string? Rolle = null);
 public sealed record RoomBody(string? Titel, string? Kunde, string? Navn, string? Besked, string? Medlemmer = null, string? Kode = null, string? Adresse = null,
-    bool Gruppe = false, List<PlannedTaskBody>? Opgaver = null, string? SlutDag = null);
+    bool Gruppe = false, List<PlannedTaskBody>? Opgaver = null, string? SlutDag = null, bool Genbrug = false);
+public sealed record PileActBody(int Vare = 0, string? Tekst = null, int Kr = 0);
 public sealed record PlannedTaskBody(string? Titel, string? Note, string? Dag, string? Hvornaar);
 public sealed record KunChatBody(bool KunChat);
 public sealed record PartsBody(List<string>? Fra);

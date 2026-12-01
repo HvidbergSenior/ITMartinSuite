@@ -38,7 +38,16 @@ public class PackJoinTests
     {
         var (subject, body) = PackJoinRules.Confirmation("12345678", 42, "tirsdag 8. december kl. 11.05", ["• Alien (nr. 7)"], 100);
         subject.Should().Contain("8. december");
-        body.Should().Contain("reservation nr. 42").And.Contain("• Alien (nr. 7)").And.Contain("1234 5678").And.Contain("100 kr");
+        body.Should().Contain("(nr. 42)").And.Contain("• Alien (nr. 7)").And.Contain("1234 5678").And.Contain("100 kr");
         body.Should().Contain("kontant").And.NotContain("MobilePay");
+    }
+
+    [Test]
+    public void The_mail_points_to_the_room_when_there_is_one()
+    {
+        var (subject, body) = PackJoinRules.Confirmation("12345678", 7, "fredag", ["• Alien"], 10, "https://snak.itmartin.dk/r/abc");
+        subject.Should().StartWith("Jeg har lagt dine ting til side");
+        body.Should().Contain("https://snak.itmartin.dk/r/abc").And.Contain("tage ting ud");
+        PackJoinRules.Confirmation("12345678", 7, "fredag", ["• Alien"], 10).Body.Should().NotContain("snak.itmartin.dk");
     }
 }

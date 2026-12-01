@@ -58,3 +58,22 @@ public static class JulCalendar
     /// <summary>One piece today (100 kr / count, whole kroner, at least 1).</summary>
     public static int PieceKr(ShopDeal deal, DateTime day) => Math.Max(1, deal.Steps[0].Kr / Count(deal, day));
 }
+
+/// <summary>What a pile of pieces from one 100 kr pack costs on a given day (2026-12-01): full packs at the pack price, the rest at the
+/// piece price - the same on bogshoppen.dk (Din pakke) and in Salg (a reservation recalculated when a thing is taken out).</summary>
+public static class PackPricing
+{
+    public static int Kr(ShopDeal deal, int pieces, DateTime day)
+    {
+        if (pieces <= 0) return 0;
+        var size = JulCalendar.Count(deal, day);
+        return pieces / size * deal.Steps[0].Kr + pieces % size * JulCalendar.PieceKr(deal, day);
+    }
+
+    /// <summary>Pieces needed to fill the last pack (0 = it is full).</summary>
+    public static int Missing(ShopDeal deal, int pieces, DateTime day)
+    {
+        var size = JulCalendar.Count(deal, day);
+        return pieces % size == 0 ? 0 : size - pieces % size;
+    }
+}

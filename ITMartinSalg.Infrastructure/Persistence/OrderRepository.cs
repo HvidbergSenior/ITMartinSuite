@@ -44,8 +44,15 @@ public sealed class OrderRepository(IDbContextFactory<SalgDb> dbf) : IOrderRepos
         if (itemIds.Count == 0) return [];
         await using var db = await dbf.CreateDbContextAsync(ct);
         return await db.OrderLines
-            .Where(l => itemIds.Contains(l.ItemId) && db.Orders.Any(o => o.Id == l.OrderId && o.Status == OrderStatuses.Pending && o.ExpiresAt > utcNow))
+            .Where(l => itemIds.Contains(l.ItemId) && l.RemovedAt == null && db.Orders.Any(o => o.Id == l.OrderId && o.Status == OrderStatuses.Pending && o.ExpiresAt > utcNow))
             .GroupBy(l => l.ItemId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
+    }
+
+    public async Task<List<Order>> ByCustomerAsync(string customer, int max, CancellationToken ct)
+    {
+        await using var db = await dbf.CreateDbContextAsync(ct);
+        return await db.Orders.Include(o => o.Lines).Where(o => o.Customer == customer && o.Channel == SaleChannels.Reservation)
+            .OrderByDescending(o => o.Id).Take(max).ToListAsync(ct);
     }
 
     public async Task<List<Order>> RecentAsync(int max, CancellationToken ct)

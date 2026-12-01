@@ -330,6 +330,7 @@
             $('holdKalender').value = room.kalender || '';
         }
         calTabs();
+        loadPile();
         // A course room opens on its calendar (the "front page"); a family room on its tasks; a customer on the chat.
         const tab = store.get('snak_tab') || (hasCal() ? 'kal' : shared() && !isGroup() ? 'opg' : 'chat');
         const ok = t => !$('tab' + t[0].toUpperCase() + t.slice(1)).hidden;
@@ -425,6 +426,102 @@
         }
     }
 
+    // ---------- bunken (2026-12-01) ----------
+    // A Bogshoppen customer's room: what is put aside, where and when. "Not a webshop - a vendor at a loppemarked": both see the
+    // same pile (Bogshoppen Salg holds it), both may take things out, and every change is a line in the chat.
+
+    let piles = [], pileMartin = false, pileAsk = '';
+    const pileDag = new Intl.DateTimeFormat('da-DK', { weekday: 'long', day: 'numeric', month: 'long' });
+    function mk(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+    async function loadPile() {
+        if (!room || !room.bunke) { $('bunke').hidden = true; return; }
+        try { const d = await api('GET', base + '/bunke'); piles = d.bunker || []; pileMartin = !!d.martin; } catch { return; }
+        renderPile();
+    }
+
+    async function pileAct(id, act, body) {
+        try { await api('POST', base + '/bunke/' + id + '/' + act, body || {}); pileAsk = ''; await loadPile(); }
+        catch (e) { const f = $('bunkeFejl'); if (f) { f.textContent = e.message; f.hidden = false; } }
+    }
+
+    function renderPile() {
+        const box = $('bunke'); box.replaceChildren();
+        const open = piles.filter(p => p.open), last = piles.find(p => !p.open);
+        if (!open.length && !last) { box.hidden = true; return; }
+        box.hidden = false;
+        const head = mk('details', 'bunke-boks'); head.open = store.get('snak_bunke_' + roomKey) !== '0';
+        head.addEventListener('toggle', () => store.set('snak_bunke_' + roomKey, head.open ? '1' : '0'));
+        const sum = mk('summary', 'bunke-titel', pileMartin ? 'Kundens bunke' : 'Det, jeg har lagt til side til dig');
+        head.append(sum);
+        for (const p of open) head.append(pileCard(p));
+        if (!open.length && last) head.append(mk('p', 'bunke-slut', last.status === 'Afhentet' ? `Sidste bunke: solgt for ${last.paidKr || last.kr} kr. Tak for handlen!` : 'Sidste bunke er frigivet – tingene er tilbage i butikken.'));
+        const err = mk('p', 'bunke-fejl'); err.id = 'bunkeFejl'; err.hidden = true; err.setAttribute('role', 'alert');
+        head.append(err);
+        box.append(head);
+    }
+
+    function pileCard(p) {
+        const card = mk('div', 'bunke-kort');
+        card.append(mk('p', 'bunke-hold', `Holdes til ${pileDag.format(new Date(p.expiresAt))} · ${p.lines.reduce((n, l) => n + l.count, 0)} ting · ${p.kr} kr`));
+        const ul = mk('ul', 'bunke-ting');
+        for (const l of p.lines) {
+            const li = mk('li', null);
+            li.append(mk('span', 'bunke-navn', l.line + (l.count > 1 ? ' × ' + l.count : '')));
+            const k = 'fjern' + p.orderId + '-' + l.itemId;
+            if (pileAsk === k) {
+                const ja = mk('button', 'k-btn k-btn-sm', 'Ja, tag den ud'); ja.type = 'button'; ja.onclick = () => pileAct(p.orderId, 'fjern', { vare: l.itemId });
+                const nej = mk('button', 'k-btn k-btn-sm k-btn-ghost', 'Nej'); nej.type = 'button'; nej.onclick = () => { pileAsk = ''; renderPile(); };
+                li.append(ja, nej);
+            } else {
+                const x = mk('button', 'bunke-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Tag ' + l.line + ' ud af bunken');
+                x.onclick = () => { pileAsk = k; renderPile(); };
+                li.append(x);
+            }
+            ul.append(li);
+        }
+        card.append(ul);
+
+        // Hvor og hvornår
+        const where = mk('div', 'bunke-hvor');
+        where.append(mk('p', 'bunke-hvor-titel', 'Hvor og hvornår'));
+        if (p.meeting) where.append(mk('p', 'bunke-hvor-tekst', p.meeting + (p.meetingOk ? ' · ✓ det passer' : '')));
+        else where.append(mk('p', 'bunke-hvor-tekst', pileMartin ? 'Skriv, hvor og hvornår I mødes.' : 'Martin skriver, hvor og hvornår – du kan også foreslå det i chatten.'));
+        if (pileMartin) {
+            const f = mk('form', 'bunke-hvor-form'); const inp = mk('input', 'k-input'); inp.maxLength = 200;
+            inp.placeholder = 'Fx Hos mig, Skelagervej 222 · torsdag kl. 16'; inp.value = p.meeting || ''; inp.setAttribute('aria-label', 'Hvor og hvornår');
+            const gem = mk('button', 'k-btn k-btn-sm', 'Gem'); gem.type = 'submit';
+            f.append(inp, gem); f.onsubmit = e => { e.preventDefault(); pileAct(p.orderId, 'sted', { tekst: inp.value }); };
+            where.append(f);
+        } else if (p.meeting && !p.meetingOk) {
+            const ok = mk('button', 'k-btn k-btn-primary k-btn-sm', 'Det passer'); ok.type = 'button'; ok.onclick = () => pileAct(p.orderId, 'passer');
+            where.append(ok);
+        }
+        card.append(where);
+
+        // The end of the deal
+        const end = mk('div', 'bunke-slut-knapper');
+        if (pileMartin) {
+            const kr = mk('input', 'k-input bunke-kr'); kr.inputMode = 'numeric'; kr.placeholder = p.kr + ' kr'; kr.setAttribute('aria-label', 'Betalt (tom = ' + p.kr + ' kr)');
+            const solgt = mk('button', 'k-btn k-btn-primary k-btn-sm', '✓ Solgt'); solgt.type = 'button';
+            solgt.onclick = () => pileAct(p.orderId, 'solgt', { kr: parseInt(kr.value, 10) || 0 });
+            end.append(kr, solgt);
+        }
+        const k = 'annuller' + p.orderId;
+        if (pileAsk === k) {
+            const ja = mk('button', 'k-btn k-btn-sm', pileMartin ? 'Ja, frigiv' : 'Ja, læg dem tilbage'); ja.type = 'button'; ja.onclick = () => pileAct(p.orderId, 'annuller');
+            const nej = mk('button', 'k-btn k-btn-sm k-btn-ghost', 'Nej'); nej.type = 'button'; nej.onclick = () => { pileAsk = ''; renderPile(); };
+            end.append(ja, nej);
+        } else {
+            const b = mk('button', 'k-btn k-btn-sm k-btn-ghost', pileMartin ? 'Frigiv' : 'Jeg vil ikke have dem alligevel'); b.type = 'button';
+            b.onclick = () => { pileAsk = k; renderPile(); };
+            end.append(b);
+        }
+        card.append(end);
+        if (!pileMartin) card.append(mk('p', 'bunke-hjaelp', 'Du betaler kontant, når vi mødes – eller med bankoverførsel. Vil du have mere, så læg det til side på bogshoppen.dk.'));
+        return card;
+    }
+
     // ---------- tabs ----------
 
     function show(which) {
@@ -455,7 +552,8 @@
         if (live) live.close();
         live = new EventSource(base + '/live');
         // "hej" comes on every (re)connect: fetch whatever was missed while the line was down.
-        live.addEventListener('hej', () => { loadMessages(true); loadTasks(); loadFiles(); loadIdeas(); loadReads(); loadCalendar(); });
+        live.addEventListener('hej', () => { loadMessages(true); loadTasks(); loadFiles(); loadIdeas(); loadReads(); loadCalendar(); loadPile(); });
+        live.addEventListener('bunke', () => loadPile());
         live.addEventListener('besked-ret', e => {
             const m = JSON.parse(e.data), i = msgs.findIndex(x => x.id === m.id);
             if (i >= 0) { msgs[i] = m; keepPlace(renderMessages); }

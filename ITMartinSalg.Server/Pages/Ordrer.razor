@@ -28,10 +28,11 @@
             var daysLeft = Math.Max(0, (int)Math.Ceiling((o.ExpiresAt - DateTime.UtcNow).TotalDays));
             <li class="lg-order">
                 <span class="lg-main">
-                    <b>Reservation @o.Id · @o.Kr kr · @o.Lines.Count ting</b>
+                    <b>Reservation @o.Id · @o.Kr kr · @o.Held.Count() ting</b>
                     <span class="k-small">@(o.Name != "" ? o.Name + " · " : "")kundenummer @Show(o.Customer)@(o.Email != "" ? " · " + o.Email : "")@(o.Phone != "" ? " · " + o.Phone : "")</span>
                     <span class="k-small @(daysLeft <= 1 ? "lg-warn" : "")">Bestilt @o.CreatedAt.ToLocalTime().ToString("d. MMM HH:mm") · holdes til @o.ExpiresAt.ToLocalTime().ToString("dddd d. MMM HH:mm") (@(daysLeft == 1 ? "1 dag" : $"{daysLeft} dage") tilbage)</span>
-                    @foreach (var g in o.Lines.GroupBy(l => (l.ItemId, l.Line, l.Kr)))
+                    @if (o.Meeting != "") { <span class="k-small">Hvor og hvornår: @o.Meeting@(o.MeetingOk ? " · ✓ kunden siger det passer" : "")</span> }
+                    @foreach (var g in o.Held.GroupBy(l => (l.ItemId, l.Line, l.Kr)))
                     {
                         <span class="k-small">· <a href="@Shop.LagerBase/vare/@g.Key.ItemId">@g.Key.Line</a>@(g.Count() > 1 ? $" × {g.Count()}" : "") (nr. @g.Key.ItemId)</span>
                     }
@@ -65,7 +66,7 @@
                         <span class="lg-main">
                             <b>Ordre @o.Id · @o.Kr kr@(o.PaidKr > o.Kr ? $" + fragt = {o.PaidKr} kr" : "")</b>
                             <span class="k-small">@o.Status · @o.CreatedAt.ToLocalTime().ToString("d. MMM HH:mm")@(o.Tracking != "" ? $" · pakke {o.Tracking}" : "")</span>
-                            @foreach (var l in o.Lines)
+                            @foreach (var l in o.Held)
                             {
                                 <span class="k-small">· <a href="@Shop.LagerBase/vare/@l.ItemId">@l.Line</a>@(l.Usage == Usages.New ? " (ny)" : "") – @l.Kr kr@(l.Offer != "" ? $" ({l.Offer}, normalt {l.ListKr} kr)" : "")</span>
                             }

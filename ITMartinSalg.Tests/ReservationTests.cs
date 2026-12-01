@@ -150,4 +150,67 @@ public class ReservationTests
         answer.Ok.Should().BeFalse();
         answer.Error.Should().Contain("8 cifre");
     }
+
+    // ---- the pile in the customer's Snak room (2026-12-01) ----
+
+    [Test]
+    public async Task Taking_a_film_out_puts_it_back_in_the_shop_and_counts_the_pack_again()
+    {
+        var films = Enumerable.Range(1, 10).Select(n => Film($"Film {n}")).ToList();
+        var shop = Make(Monday);
+        var id = (await shop.ReserveAsync(Pack(films.Select(f => (f.Id, 1)).ToArray()))).OrderId;
+        (await shop.PilesAsync(Customer)).Single().Kr.Should().Be(100);   // 10 for 100 kr
+
+        var a = await shop.PileActAsync(id, "fjern", new(Customer, films[0].Id));
+
+        a.Ok.Should().BeTrue();
+        a.Pile!.Lines.Should().HaveCount(9);
+        a.Pile.Kr.Should().Be(90);   // 9 pieces at 10 kr - not a full pack any more
+        a.Said.Should().StartWith("Kunden tog Film 1 ud");
+        (await shop.SearchAsync("film 1", null)).Should().Contain(i => i.Id == films[0].Id);   // back in the shop
+    }
+
+    [Test]
+    public async Task A_customer_only_touches_their_own_pile_and_cannot_sell_it()
+    {
+        var a = Film("Alien");
+        var shop = Make(Monday);
+        var id = (await shop.ReserveAsync(Pack((a.Id, 1)))).OrderId;
+
+        (await shop.PileActAsync(id, "fjern", new("99999999", a.Id))).Error.Should().Be("Bunken findes ikke.");
+        (await shop.PileActAsync(id, "solgt", new(Customer))).Ok.Should().BeFalse();
+        (await shop.PileActAsync(id, "sted", new(Customer, Text: "hos mig"))).Ok.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Martin_sets_where_and_when_the_customer_says_it_fits_and_the_last_thing_out_ends_the_pile()
+    {
+        var a = Film("Alien");
+        var shop = Make(Monday);
+        var id = (await shop.ReserveAsync(Pack((a.Id, 1)))).OrderId;
+
+        (await shop.PileActAsync(id, "sted", new("", Text: "Hos mig, torsdag kl. 16"))).Said.Should().Contain("torsdag kl. 16");
+        var ok = await shop.PileActAsync(id, "passer", new(Customer));
+        (ok.Pile!.Meeting, ok.Pile.MeetingOk).Should().Be(("Hos mig, torsdag kl. 16", true));
+
+        var gone = await shop.PileActAsync(id, "fjern", new("", a.Id, "kunne ikke finde den"));
+        gone.Said.Should().Contain("Martin tog Alien ud af bunken – kunne ikke finde den").And.Contain("tom");
+        gone.Pile!.Open.Should().BeFalse();
+        (await shop.PileActAsync(id, "passer", new(Customer))).Ok.Should().BeFalse();   // nothing to change any more
+    }
+
+    [Test]
+    public async Task Solgt_from_the_room_books_only_what_is_left()
+    {
+        var a = Film("Alien");
+        var b = Film("Blade Runner");
+        var shop = Make(Monday);
+        var id = (await shop.ReserveAsync(Pack((a.Id, 1), (b.Id, 1)))).OrderId;
+        await shop.PileActAsync(id, "fjern", new(Customer, a.Id));
+
+        var sold = await shop.PileActAsync(id, "solgt", new(""));
+
+        sold.Pile!.Status.Should().Be(OrderStatuses.PickedUp);
+        _stock.Booked.Single().Lines.Select(l => l.ItemId).Should().Equal(b.Id);
+    }
 }

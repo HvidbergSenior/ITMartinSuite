@@ -69,3 +69,19 @@ public interface IRoomMailer
 {
     Task<bool> SendAsync(string to, string subject, string body, CancellationToken ct = default);
 }
+
+// The pile in a Bogshoppen customer's room (2026-12-01): Bogshoppen Salg holds it, Snak shows it and passes on what is done.
+public sealed record PileLine(int ItemId, string Line, int Count, string Deal);
+public sealed record Pile(int OrderId, string Status, bool Open, int Kr, DateTime CreatedAt, DateTime ExpiresAt, string Meeting, bool MeetingOk,
+    List<PileLine> Lines, int PaidKr = 0);
+public sealed record PileAnswer(bool Ok, string? Error, Pile? Pile = null, string Said = "");
+
+public interface IPiles
+{
+    /// <summary>Salg's address and key are set.</summary>
+    bool Enabled { get; }
+    /// <summary>The customer's piles, newest first; empty when Salg does not answer.</summary>
+    Task<List<Pile>> ForAsync(string customer, CancellationToken ct = default);
+    /// <summary>Customer "" = Martin.</summary>
+    Task<PileAnswer> ActAsync(int orderId, string act, string customer, int itemId, string? text, int kr, CancellationToken ct = default);
+}

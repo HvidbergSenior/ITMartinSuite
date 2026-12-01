@@ -63,6 +63,8 @@ public interface IOrderRepository
     /// <summary>Copies reserved per item right now (lines of pending, not expired orders).</summary>
     Task<Dictionary<int, int>> ReservedAsync(IReadOnlyCollection<int> itemIds, DateTime utcNow, CancellationToken ct);
     Task<List<Order>> RecentAsync(int max, CancellationToken ct);
+    /// <summary>A customer's pack reservations, newest first.</summary>
+    Task<List<Order>> ByCustomerAsync(string customer, int max, CancellationToken ct);
 }
 
 /// <summary>Kunder, the Kundekartotek for all apps (2026-10-21): a paid order makes the buyer a customer there - as a

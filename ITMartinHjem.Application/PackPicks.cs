@@ -15,9 +15,9 @@ public sealed record PackProgress(ShopDeal Deal, List<PackPick> Picks)
     public int Size => JulCalendar.Count(Deal, ITMartinHjem.Domain.Dk.Today);
     public int Pieces => Picks.Sum(p => Math.Max(1, p.Count));
     public int Full => Pieces / Size;
-    public int Missing => Pieces % Size == 0 ? 0 : Size - Pieces % Size;
-    /// <summary>Full packs at the pack price, the rest at the piece price.</summary>
-    public int Kr => Full * Deal.Steps[0].Kr + (Pieces % Size) * JulCalendar.PieceKr(Deal, ITMartinHjem.Domain.Dk.Today);
+    public int Missing => PackPricing.Missing(Deal, Pieces, ITMartinHjem.Domain.Dk.Today);
+    /// <summary>Full packs at the pack price, the rest at the piece price (shared with Salg, 2026-12-01).</summary>
+    public int Kr => PackPricing.Kr(Deal, Pieces, ITMartinHjem.Domain.Dk.Today);
     public bool OnOffer => JulCalendar.OnOffer(Deal, ITMartinHjem.Domain.Dk.Today);
 }
 
@@ -58,7 +58,7 @@ public static class PackPicks
     /// <summary>The message Martin gets: each package with its things and the price.</summary>
     public static string Message(IReadOnlyList<PackPick> picks, string contact)
     {
-        var lines = new List<string> { "Pakke-bestilling fra bogshoppen.dk", "" };
+        var lines = new List<string> { "Lagt til side på bogshoppen.dk", "" };
         lines.AddRange(Lines(picks));
         lines.Add("");
         lines.Add($"I alt {Progress(picks).Sum(p => p.Kr)} kr. Kontakt: {contact}");
@@ -68,7 +68,7 @@ public static class PackPicks
 
 /// <summary>What happened to "Send pakken til os": Error null = held until Until (local time); Gone = things another customer
 /// got first (the page takes them out of the pack).</summary>
-public sealed record PackOrderResult(string? Error, DateTime? Until = null, int Reservation = 0, IReadOnlyList<int>? Gone = null)
+public sealed record PackOrderResult(string? Error, DateTime? Until = null, int Reservation = 0, IReadOnlyList<int>? Gone = null, string? Room = null)
 {
     public bool Ok => Error is null;
 }
@@ -97,7 +97,8 @@ public sealed class SignUpThrottle(TimeProvider clock)
 /// <summary>"Få dit nummer" in Din pakke. LoggedIn = a new customer, log them in with Code; else Message says what happens.</summary>
 public sealed record PackJoinResult(string Code, bool LoggedIn, string? Message);
 
-public sealed class PackOrderUseCases(ChatUseCases chat, IShopGateway shop, Customers customers, SignUpThrottle throttle, ICustomerNotifier notifier)
+public sealed class PackOrderUseCases(ChatUseCases chat, IShopGateway shop, Customers customers, SignUpThrottle throttle, ICustomerNotifier notifier,
+    ISnakRooms snak)
 {
     /// <summary>A new customer from Din pakke: kundenummer from Kunder (welcome mail + Martin told, as every sign-up). Only a
     /// NEW e-mail is logged straight in; a known one gets its number by mail again.</summary>
@@ -131,17 +132,20 @@ public sealed class PackOrderUseCases(ChatUseCases chat, IShopGateway shop, Cust
         var until = held.Until is { } u ? ITMartinHjem.Domain.Dk.Local(u) : (DateTime?)null;
         var who = string.IsNullOrWhiteSpace(name) ? $"Kunde {ITMartinHjem.Domain.SignUpRules.Show(customer)}" : name.Trim();
         var reach = $"kundenummer {ITMartinHjem.Domain.SignUpRules.Show(customer)}" + (string.IsNullOrWhiteSpace(contact) ? "" : $", {contact.Trim()}");
-        var message = PackPicks.Message(ok, reach) + $"\n\nReserveret i Salg (nr. {held.OrderId})" + (until is { } d ? $" til {PackPicks.When(d)}." : ".")
-            + " Tryk Solgt eller Frigiv i Salg → Ordrer.";
-        await chat.VisitorWritesAsync(visitorKey, who, message, contact.Contains('@') ? contact.Trim() : "");
+        var message = PackPicks.Message(ok, reach) + $"\n\nHoldt til {(until is { } d ? PackPicks.When(d) : "om 7 dage")} (nr. {held.OrderId}). "
+            + "Bunken står øverst i rummet – I kan begge tage ting ud, og Martin skriver hvor og hvornår.";
+        // The customer's own room (2026-12-01, "a vendor at a loppemarked"): the pile + the talk in one place. Martin's phone gets
+        // the push from Snak. Only when Snak is not there, the old chat on the site gets it.
+        var room = await snak.CustomerRoomAsync("bogshoppen:" + customer, $"Bogshoppen · {who}", who, message);
+        if (room is null) await chat.VisitorWritesAsync(visitorKey, who, message, contact.Contains('@') ? contact.Trim() : "");
         // The customer's own copy, through Kunder (it holds the e-mail behind the number) - best effort, the order is saved.
         try
         {
             var (subject, body) = ITMartinHjem.Domain.PackJoinRules.Confirmation(customer, held.OrderId,
-                until is { } t ? PackPicks.When(t) : "om 7 dage", PackPicks.Lines(ok), kr);
+                until is { } t ? PackPicks.When(t) : "om 7 dage", PackPicks.Lines(ok), kr, room);
             await notifier.NotifyAsync(customer, subject, body);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { }
-        return new(null, until, held.OrderId);
+        return new(null, until, held.OrderId, Room: room);
     }
 }
