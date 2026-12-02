@@ -302,6 +302,13 @@ window.kig = (() => {
     }
     function recSize() { return rec ? Math.round(rec.bytes / 1048576) : 0; }   // MB so far
     // Stops and saves the file (Chrome's Downloads). Returns "name|MB", or "" if nothing was recorded.
+    // Is the PC's sound in the screen share? "none" = no screen shared, "yes", or "no" (a window was shared, or
+    // "Del systemlyd" was off - Chrome only offers it for the whole screen).
+    function screenSound() {
+        if (!screen) return 'none';
+        return screen.getAudioTracks().some(t => t.readyState === 'live') ? 'yes' : 'no';
+    }
+
     function recStop() {
         const r = rec; if (!r) return Promise.resolve('');
         rec = null;
@@ -348,7 +355,7 @@ window.kig = (() => {
     }
 
     return { viewer, setName, play, stop, unmute, guestStart, guestStop, guestMute, devices, preview, setMode, publish, unpublish, publishing, cameraOff, float,
-        recStart, recStop, recording, recSize, scrollEnd };
+        recStart, recStop, recording, recSize, scrollEnd, screenSound };
 })();
 
 // Studio "Inviter seere": copy the link / the system share menu (Windows, phones).

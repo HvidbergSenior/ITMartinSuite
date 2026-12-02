@@ -60,7 +60,17 @@
                     <button class="k-btn @(_mode == "skaerm" ? "k-btn-primary" : "")" @onclick='() => ModeAsync("skaerm")'>Skærm</button>
                     <button class="k-btn @(_mode == "begge" ? "k-btn-primary" : "")" @onclick='() => ModeAsync("begge")'>Skærm med mig i hjørnet</button>
                 </div>
-                <p class="k-help">Ved skærm vælger du i Chromes vindue, hvad der deles: hele skærmen, ét vindue (fx din editor) eller en fane. Lyden er altid din mikrofon. Stop deling i Chromes bjælke → tilbage til kameraet.</p>
+                <p class="k-help">Ved skærm vælger du i Chromes vindue, hvad der deles: hele skærmen, ét vindue (fx din editor) eller en fane. Live hører seerne kun din mikrofon. Stop deling i Chromes bjælke → tilbage til kameraet.</p>
+                @if (_pcSound == "yes")
+                {
+                    <p class="k-help"><b>✓ PC-lyd er med i optagelsen</b> (Discord og spillet).</p>
+                }
+                else if (_pcSound == "no")
+                {
+                    <p class="k-help"><b>PC-lyd er IKKE med</b> – så kommer Discord ikke med i optagelsen. Tryk <b>Del igen med lyd</b>, vælg fanen
+                        <b>Hele skærmen</b> øverst i Chromes vindue, og slå <b>Del systemlyd</b> til nederst.</p>
+                    <button class="k-btn" @onclick="ReshareAsync">Del igen med lyd</button>
+                }
             }
             <label class="k-label" for="k-title">Hvad laver du? <span class="k-help">(står over videoen)</span></label>
             <input id="k-title" class="k-input" @bind="_title" maxlength="120" placeholder="Fx: Jeg bygger Kig med-appen" />
@@ -431,12 +441,24 @@
         _mode = await JS.InvokeAsync<string>("kig.setMode", mode, _self);
         if (_mode != mode) _note = "Skærmdeling blev ikke startet.";
         else _note = "";
+        _pcSound = await JS.InvokeAsync<string>("kig.screenSound");
+    }
+
+    // "none" / "yes" / "no": is the PC's sound (Discord, the game) in the screen share? (user 2026-12-02: no teammates in the file)
+    private string _pcSound = "none";
+
+    // Stop the share and ask again, so the whole screen + "Del systemlyd" can be picked.
+    private async Task ReshareAsync()
+    {
+        var want = _mode == "kamera" ? "skaerm" : _mode;
+        await ModeAsync("kamera");
+        await ModeAsync(want);
     }
 
     private bool _sending;   // this studio page is sending video right now (Hub.Live alone can be left over from a reload)
     [JSInvokable] public void OnVideoLost() { _sending = false; _note = "Videoen faldt ud – tryk Gå live igen."; InvokeAsync(StateHasChanged); }
 
-    [JSInvokable] public void OnModeLost() { _mode = "kamera"; _note = "Skærmdelingen stoppede – seerne ser kameraet igen."; InvokeAsync(StateHasChanged); }
+    [JSInvokable] public void OnModeLost() { _mode = "kamera"; _pcSound = "none"; _note = "Skærmdelingen stoppede – seerne ser kameraet igen."; InvokeAsync(StateHasChanged); }
 
     private async Task GoLiveAsync()
     {
