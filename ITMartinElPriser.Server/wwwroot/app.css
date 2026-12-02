@@ -439,3 +439,14 @@ html, body, button, .bar-col, .chip { touch-action: manipulation; }
 
 /* No "Læg på telefonen" on ElPriser (user 2026-11-27: "remove the læg på telefonen") - it covered the chart's prices. */
 .k-install-pill, .k-footer-install, #k-install { display: none !important; }
+
+/* ── the coming days, a guess with a 90 % interval (2026-12-02) ── */
+.fc-rows { display: grid; gap: 10px; }
+.fc-row { display: grid; grid-template-columns: 3.6em 1fr auto; align-items: center; column-gap: 10px; row-gap: 2px; }
+.fc-day { font-weight: 600; text-transform: capitalize; }
+.fc-track { position: relative; height: 14px; border-radius: 7px; background: var(--bg3); }
+.fc-band { position: absolute; top: 2px; bottom: 2px; border-radius: 5px; background: color-mix(in srgb, var(--accent) 35%, transparent); min-width: 6px; }
+.fc-dot { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg); }
+.fc-val { text-align: right; font-weight: 600; white-space: nowrap; }
+.fc-val small { display: block; font-weight: 400; color: var(--muted); font-size: .75rem; }
+.fc-cheap { grid-column: 2 / -1; font-size: .8rem; color: var(--muted); }

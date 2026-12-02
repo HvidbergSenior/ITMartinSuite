@@ -22,6 +22,13 @@ public static class DependencyInjection
             g.Warm();
             return g;
         });
+        services.AddSingleton<IForecastSource>(sp =>
+        {
+            // elpriser.org's Cloudflare wants a User-Agent (a generic one - nothing about us).
+            var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("elpriser-app/1.0");
+            return new ForecastArchive(http, sp.GetRequiredService<ILogger<ForecastArchive>>());
+        });
         services.AddSingleton<IPriceSource>(sp => sp.GetRequiredService<ElectricityPriceService>());
         services.AddSingleton<ICo2Source>(sp => sp.GetRequiredService<Co2Service>());
         services.AddSingleton<ISupplierSource>(sp => sp.GetRequiredService<SupplierCatalog>());

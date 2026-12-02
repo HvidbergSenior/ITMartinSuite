@@ -9,6 +9,7 @@ public static class DependencyInjection
     {
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<GetPriceSnapshot>();
+        services.AddSingleton<ForecastUseCases>();
         services.AddSingleton<PushUseCases>();
         services.AddSingleton<NotifyUseCases>();
         services.AddSingleton<BillCheckUseCases>();
