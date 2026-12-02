@@ -23,7 +23,7 @@ public static class PauseRules
         "A-kassen tillader ingen drift, mens der er dagpenge i december – også selvom vi er på kursus i at blive " +
         "selvstændige :-) Derfor holder vi pause og åbner igen " +
         "1. januar 2027 på fuld tid – samme navn, samme CVR.";
-    public const string BogshoppenSign = "Hilsen Bogshoppen";
+    public const string BogshoppenSign = "Hilsen Rico og Martin"; // user 2026-12-02 (was "Hilsen Bogshoppen")
     public const string BogshoppenText2 =
         "Du kan kigge, men læg til side og \"Få dit nummer\" åbner først 1. januar.";
 
