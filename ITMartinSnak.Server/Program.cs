@@ -561,8 +561,8 @@ room.MapGet("/filer/{id:long}", (HttpContext c, string key, long id, Rooms rooms
     if (g.File(id) is not { } f || g.OpenFile(f) is not { } s) return Results.NotFound();
     c.Response.Headers.XContentTypeOptions = "nosniff";
     c.Response.Headers.CacheControl = "private, max-age=3600";
-    // PDF and pictures open in the phone's viewer; everything else is saved.
-    var inline = f.ContentType == "application/pdf" || f.ContentType.StartsWith("image/");
+    // PDF, pictures and mp4/webm videos open in the phone's viewer (videos stream with range requests); everything else is saved.
+    var inline = f.ContentType == "application/pdf" || f.ContentType.StartsWith("image/") || f.ContentType is "video/mp4" or "video/webm";
     var disp = new Microsoft.Net.Http.Headers.ContentDispositionHeaderValue(inline ? "inline" : "attachment");
     disp.SetHttpFileName(f.Name);
     c.Response.Headers.ContentDisposition = disp.ToString();

@@ -286,13 +286,15 @@ window.kig = (() => {
         const scanT = setInterval(scan, 2000);
         const type = recType();
         const mr = new MediaRecorder(new MediaStream([c.captureStream(30).getVideoTracks()[0], ...dest.stream.getAudioTracks()]),
-            { mimeType: type || undefined, videoBitsPerSecond: 6000000, audioBitsPerSecond: 128000 });
+            // 2.5 Mbit/s ≈ 19 MB a minute: a 4-minute plan stays under Snak's 90 MB per file
+            { mimeType: type || undefined, videoBitsPerSecond: 2500000, audioBitsPerSecond: 128000 });
         const parts = [];
-        mr.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+        mr.ondataavailable = e => { if (e.data.size) { parts.push(e.data); if (rec) rec.bytes += e.data.size; } };
         mr.start(1000);
-        rec = { mr, parts, tick, ac, scanT, src, follow, type: mr.mimeType || type || 'video/webm', ext: (mr.mimeType || type).includes('mp4') ? 'mp4' : 'webm' };
+        rec = { mr, parts, tick, ac, scanT, src, follow, bytes: 0, type: mr.mimeType || type || 'video/webm', ext: (mr.mimeType || type).includes('mp4') ? 'mp4' : 'webm' };
         return rec.ext;
     }
+    function recSize() { return rec ? Math.round(rec.bytes / 1048576) : 0; }   // MB so far
     // Stops and saves the file (Chrome's Downloads). Returns "name|MB", or "" if nothing was recorded.
     function recStop() {
         const r = rec; if (!r) return Promise.resolve('');
@@ -340,7 +342,7 @@ window.kig = (() => {
     }
 
     return { viewer, setName, play, stop, unmute, guestStart, guestStop, guestMute, devices, preview, setMode, publish, unpublish, publishing, cameraOff, float,
-        recStart, recStop, recording, scrollEnd };
+        recStart, recStop, recording, recSize, scrollEnd };
 })();
 
 // Studio "Inviter seere": copy the link / the system share menu (Windows, phones).

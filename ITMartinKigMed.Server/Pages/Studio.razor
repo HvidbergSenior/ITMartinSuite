@@ -94,9 +94,14 @@
                 else
                 {
                     <button class="k-btn k-btn-danger" disabled="@_recBusy" @onclick="RecStopAsync">■ Stop og gem</button>
-                    <span class="k-help">Optager … @Clock(_recAt.Value)</span>
+                    <span class="k-help">Optager … @Clock(_recAt.Value) · @_recMb MB</span>
                 }
             </div>
+            @if (_recAt is not null && _recMb >= 75)
+            {
+                <p class="k-help"><b>Snart for stor til Snak</b> – et rum tager højst 90 MB pr. fil. Stop snart, og optag resten som en ny fil.</p>
+            }
+            else { <p class="k-help">Ca. 19 MB pr. minut – højst ca. 4 minutter pr. fil, hvis den skal i et Snak-rum (90 MB).</p> }
             @if (_recNote.Length > 0) { <p class="k-help"><b>@_recNote</b></p> }
         </div>
 
@@ -349,6 +354,7 @@
 
     // ── Optag: recorded in this browser, saved to Downloads at Stop; the clock ticks once a second while it runs ──
     private DateTime? _recAt;
+    private int _recMb;
     private bool _recBusy;
     private string _recNote = "";
     private Timer? _recTick;
@@ -360,8 +366,12 @@
         try
         {
             var ext = await JS.InvokeAsync<string>("kig.recStart");
-            _recAt = DateTime.UtcNow;
-            _recTick = new Timer(_ => InvokeAsync(StateHasChanged), null, 1000, 1000);
+            _recAt = DateTime.UtcNow; _recMb = 0;
+            _recTick = new Timer(_ => InvokeAsync(async () =>
+            {
+                try { _recMb = await JS.InvokeAsync<int>("kig.recSize"); } catch { }
+                StateHasChanged();
+            }), null, 1000, 1000);
             if (ext == "webm") _recNote = "Optager som .webm (din browser kan ikke lave .mp4) – den spiller i Chrome og VLC.";
         }
         catch (JSException ex) { _recNote = "Kunne ikke optage: " + ex.Message; }
@@ -375,7 +385,7 @@
         var saved = await JS.InvokeAsync<string>("kig.recStop");
         _recAt = null;
         _recNote = saved.Split('|') is [var name, var mb]
-            ? $"Gemt: {name} ({mb} MB) i Overførsler. Læg den i jeres rum på Snak under Filer, så holdet kan se den."
+            ? $"Gemt: {name} ({mb} MB) i Overførsler. Læg den i jeres rum på Snak (snak.itmartin.dk/rainbow) under Filer, så holdet kan se den."
             : "Der kom ikke noget med i optagelsen.";
         _recBusy = false;
     }

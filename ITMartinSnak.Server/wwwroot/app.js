@@ -731,15 +731,20 @@
     // A picture opens on top of the room, not in a new tab (user 2026-11-15: "When i open the picture on fx SonjaSnak i can
     // not navigate back" - a home-screen app has no back button for a new tab). Tilbage, a tap outside, Esc or the phone's
     // own back all close it.
-    function isPicture(f) { return f.contentType.startsWith('image/') && f.contentType !== 'image/heic'; }
+    // Videos (mp4/webm, fx a Kig med recording of an R6 plan, 2026-12-02) play in the same view - no download first.
+    function isVideo(f) { return f.contentType === 'video/mp4' || f.contentType === 'video/webm'; }
+    function isPicture(f) { return (f.contentType.startsWith('image/') && f.contentType !== 'image/heic') || isVideo(f); }
 
     function showPicture(url, name) {
         if (document.querySelector('.billede-visning')) return;
+        const video = /\.(mp4|webm)$/i.test(name || '');
         const box = document.createElement('div'); box.className = 'billede-visning';
-        box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', name || 'Billede');
+        box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', name || (video ? 'Video' : 'Billede'));
         const back = document.createElement('button'); back.type = 'button'; back.className = 'k-btn k-btn-primary billede-tilbage'; back.textContent = 'Tilbage';
-        const img = document.createElement('img'); img.src = url; img.alt = name || '';
-        const get = document.createElement('a'); get.className = 'k-btn k-btn-sm k-btn-ghost billede-hent'; get.href = url; get.download = name || ''; get.textContent = 'Gem billedet';
+        let img;
+        if (video) { img = document.createElement('video'); img.src = url; img.controls = true; img.autoplay = true; img.playsInline = true; }
+        else { img = document.createElement('img'); img.src = url; img.alt = name || ''; }
+        const get = document.createElement('a'); get.className = 'k-btn k-btn-sm k-btn-ghost billede-hent'; get.href = url; get.download = name || ''; get.textContent = video ? 'Gem videoen' : 'Gem billedet';
         box.append(back, img, get);
         let open = true;
         const close = fromHistory => {
@@ -762,13 +767,14 @@
         const f = files.find(x => x.id === id);
         if (!f) { const p = document.createElement('div'); p.className = 'boble slettet'; p.textContent = 'Filen er slettet.'; return p; }
         const a = document.createElement('a'); a.href = base + '/filer/' + f.id; a.target = '_blank'; a.rel = 'noopener';
-        if (isPicture(f)) {
+        if (isPicture(f) && !isVideo(f)) {
             a.className = 'chat-billede';
             a.removeAttribute('target');
             a.onclick = e => { e.preventDefault(); showPicture(a.href, f.name); };
             const img = document.createElement('img'); img.src = a.href; img.alt = f.name; img.loading = 'lazy';
             a.appendChild(img);
         } else {
+            if (isVideo(f)) { a.removeAttribute('target'); a.onclick = e => { e.preventDefault(); showPicture(a.href, f.name); }; }
             a.className = 'chat-fil';
             const ic = document.createElement('span'); ic.className = 'ikon'; ic.textContent = icon(f); ic.setAttribute('aria-hidden', 'true');
             const t = document.createElement('span'); t.className = 'chat-fil-tekst';
