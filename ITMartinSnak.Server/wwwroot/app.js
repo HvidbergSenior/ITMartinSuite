@@ -238,7 +238,7 @@
 
     async function showRooms() {
         showOnly('rumside');
-        $('hjemKnap2').hidden = standalone || inApp;
+        $('hjemKnap2').hidden = true; // 2026-12-02: no 'Læg på telefonen' how-to in any app (user)
         $('hjemKnap2').onclick = () => { location.href = '/om'; };
         setupPush(false);
         await loadRooms();
@@ -326,7 +326,7 @@
         $('tilbage').hidden = !alleRum;
         $('tilbage').onclick = () => { location.href = '/'; };
         $('nytNavn').value = navn;
-        $('hjemKnap').hidden = standalone || inApp;
+        $('hjemKnap').hidden = true; // 2026-12-02: no 'Læg på telefonen' how-to in any app (user)
         $('hjemKnap').onclick = () => show('mig');
         $('nyOpg').hidden = !canAdd();
         renderRolle();

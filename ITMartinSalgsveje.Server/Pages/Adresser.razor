@@ -180,7 +180,7 @@ else
 
     private string InviteText(Member m) =>
         $"Hej {m.Name}! Her er dit link til {_group!.Name} – opgaver og adresser: {Link(m)}\n" +
-        "Åbn det i Chrome (Android) eller Safari (iPhone) og tryk \"Læg på telefonen\". Linket er kun til dig. Hilsen " + _member!.Name;
+        "Linket er kun til dig. Hilsen " + _member!.Name;
 
     private string SmsUrl(Member m, string phone) => $"sms:{phone}?&body={Uri.EscapeDataString(InviteText(m))}";
 

@@ -25,7 +25,7 @@ public sealed class TeamMembers(ITeamStore teams, IMailSender mail)
             "Her finder du foreningens beskeder, møder, opgaver og dokumenter samlet ét sted.\n\n" +
             $"Tryk på linket for at komme ind (ingen adgangskode):\n{link}\n\n" +
             "Næste gang kan du også bare skrive din mail på log ind-siden, så får du et nyt link.\n" +
-            "Læg den på telefonen: åbn linket og tryk \"Læg på telefonen\" nederst på siden.\n\n" +
+            "\n" +
             "Linket er dit personlige - del det ikke med andre.\n";
         return await mail.SendAsync(member.Email!, from.Name, $"Invitation: {group.Name}", text);
     }

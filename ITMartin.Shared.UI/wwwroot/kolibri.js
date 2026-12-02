@@ -161,6 +161,11 @@
 
     function renderInstall() {
         var box = document.getElementById('k-install');
+        // 2026-12-02 (user: "the feature should still be there but [not] the how to put on phone"): the apps stay installable
+        // (manifest, home screen, push), but no bar, pill, sheet or footer link explains how any more - in every app.
+        if (box) box.remove();
+        if (document.body) document.body.style.paddingBottom = '';
+        return;
         if (installed()) { if (box) box.remove(); if (document.body) document.body.style.paddingBottom = ''; return; }
         if (!document.body) return;
         if (!box) {
