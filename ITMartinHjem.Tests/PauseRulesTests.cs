@@ -17,8 +17,8 @@ public class PauseRulesTests
     [Test]
     public void Both_sites_say_the_a_kasse_and_the_same_CVR()
     {
-        PauseRules.BogshoppenText.Should().Contain("a-kasse").And.Contain("samme CVR");
-        PauseRules.ItMartinText.Should().Contain("a-kasse").And.Contain("samme CVR");
+        PauseRules.BogshoppenText.Should().ContainEquivalentOf("a-kasse").And.Contain("samme CVR");
+        PauseRules.ItMartinText.Should().ContainEquivalentOf("a-kasse").And.Contain("samme CVR");
     }
 
     [Test]

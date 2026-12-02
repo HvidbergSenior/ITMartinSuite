@@ -20,7 +20,8 @@ public static class PauseRules
     public const string BogshoppenTitle = "Bogshoppen åbner 1. januar 2027";
     // Own "vi" version (user 2026-12-02: "skriv gerne vi i stedet for jeg på bogshoppen. hilsen bogshoppen").
     public const string BogshoppenText =
-        "A-kassen tillader ingen drift, mens der er dagpenge i december. Derfor holder vi pause og åbner igen " +
+        "A-kassen tillader ingen drift, mens der er dagpenge i december – også selvom vi er på kursus i at blive " +
+        "selvstændige :-) Derfor holder vi pause og åbner igen " +
         "1. januar 2027 på fuld tid – samme navn, samme CVR.";
     public const string BogshoppenSign = "Hilsen Bogshoppen";
     public const string BogshoppenText2 =
@@ -29,6 +30,7 @@ public static class PauseRules
     // Shortened 2026-12-02 (user: "the message about a kasse needs to be shorter").
     public const string ItMartinTitle = "ITMartin åbner igen 1. januar 2027";
     public const string ItMartinText =
-        "Min a-kasse tillader ingen drift, mens jeg får dagpenge i december. Derfor holder jeg pause og åbner igen " +
+        "Min a-kasse tillader ingen drift, mens jeg får dagpenge i december – også selvom jeg er på kursus i at blive " +
+        "selvstændig :-) Derfor holder jeg pause og åbner igen " +
         "1. januar 2027 på fuld tid – samme navn, samme CVR.";
 }
