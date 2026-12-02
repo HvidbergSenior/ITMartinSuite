@@ -322,6 +322,8 @@ public sealed class Item
             Usage = Usages.Normalise(f.Usage), Publisher = f.Publisher, Language = Languages.Normalise(f.Language),
             BoxId = boxId, PhotoId = photoId,
         };
+        // Misspelled title, Fejltryk, Trykvariant, Signeret -> rare, out of the packs, into Vurdering (2026-12-02).
+        SpecialEditions.Apply(item, f);
         item.Touch();
         return item;
     }

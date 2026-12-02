@@ -57,6 +57,7 @@ public sealed class ClaudeCoverReader(IConfiguration cfg, IDbContextFactory<Lage
                           "quantity":   { "type": "integer", "minimum": 1 },
                           "confidence": { "type": "number", "description": "0-1: how sure the title/number reading is" },
                           "note":       { "type": "string", "description": "Short note if something is unreadable or damaged" },
+                          "known_title": { "type": "string", "description": "Only when the title PRINTED on this item is spelled differently from the work's well-known correct title (a spelling/printing error on the cover, e.g. printed 'Maskarade' for Terry Pratchett's 'Maskerade'): the correct well-known title. Empty when the printed title is right or you do not know the work." },
                           "sticker_kr": { "type": ["integer", "null"], "description": "A price written ON the item itself: a price sticker, label, stamp or pencil mark (e.g. '69', '69,-', 'kr. 25'). Only the number in kroner. null when none is seen. Never the price printed by the publisher as part of the cover design." },
                           "sticker_area": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4,
                                             "description": "Only when sticker_kr is set: where that sticker/label/pencil price lies in IMAGE 1, [left, top, right, bottom] as parts of the width/height, 0-1, tight around it. It is covered on the item's picture." },
@@ -132,6 +133,9 @@ public sealed class ClaudeCoverReader(IConfiguration cfg, IDbContextFactory<Lage
           at netop DENNE vare er en særlig udgave, så skriv det med disse ord i note, så prisen kan findes: "Signeret" (en håndskrevet
           signatur), "I pose" eller "Til læg" (forseglet med tillæg/gave), "Uden dato" (et ugeblad, hvor datoen mangler i toppen,
           hvor den normalt står), "Fejltryk" (tydelig trykfejl), "Trykvariant" (afviger fra den normale forside). Kun det, du KAN se.
+        - Stavefejl i titlen (user 2026-12-02): title er ALTID som trykt. Kender du værket, og er titlen på forsiden stavet
+          anderledes end værkets kendte titel (fx "Maskarade" trykt på Terry Pratchetts "Maskerade"), så skriv den kendte titel i
+          known_title. Ellers tom. Kun når du er sikker på værket - aldrig for et navn, du bare ville stave anderledes.
         - Stand ud fra hvad der kan ses (rifter, fold, slid, mangler): Som ny, Meget god, God, Slidt, Defekt.
         - usage: "Ny" kun når tingen tydeligt er ny og aldrig solgt (forseglet i plastik, butikkens mærkat). Ellers "Brugt".
         - language: sproget på varens egen tekst (titel, omslag): Dansk, Engelsk eller Andet sprog.
@@ -562,7 +566,8 @@ public sealed class ClaudeCoverReader(IConfiguration cfg, IDbContextFactory<Lage
         Publisher: (r.Publisher ?? "").Trim(), Area: PhotoArea.From(r.Area), Language: Languages.Normalise(r.Language),
         Barcode: r.Kolofon == true ? (r.Isbn ?? "").Trim() : "", Kolofon: r.Kolofon == true, Edition: r.Kolofon == true ? (r.Edition ?? "").Trim() : "",
         StickerKr: r.StickerKr is > 0 and < 100000 ? r.StickerKr : null,
-        StickerArea: r.StickerKr is > 0 and < 100000 ? PhotoArea.From(r.StickerArea, 0.004) : null);
+        StickerArea: r.StickerKr is > 0 and < 100000 ? PhotoArea.From(r.StickerArea, 0.004) : null,
+        KnownTitle: (r.KnownTitle ?? "").Trim());
 
     internal sealed class Report { public List<RawItem> Items { get; set; } = []; public string? Retake { get; set; } }
     internal sealed class KolofonReport { public List<KolofonRow> Items { get; set; } = []; }
@@ -603,5 +608,6 @@ public sealed class ClaudeCoverReader(IConfiguration cfg, IDbContextFactory<Lage
         public string? Isbn { get; set; }
         [System.Text.Json.Serialization.JsonPropertyName("sticker_kr")] public int? StickerKr { get; set; }
         [System.Text.Json.Serialization.JsonPropertyName("sticker_area")] public List<double>? StickerArea { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("known_title")] public string? KnownTitle { get; set; }
     }
 }

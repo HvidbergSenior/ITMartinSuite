@@ -8,7 +8,10 @@ public sealed record Found(string Kind, string Title, string Artist, string Seri
     // The price written on the thing itself (user 2026-11-15: "for instance agression book says 69 on it") - a sticker, label or pencil.
     int? StickerKr = null,
     // Where that price sticker sits in the pile photo (user 2026-11-15, option 1: "cover the sticker") - covered on the cut-out.
-    PhotoArea? StickerArea = null);
+    PhotoArea? StickerArea = null,
+    // The work's well-known title when the cover spells it differently (user 2026-12-02: Pratchett "Maskarade" printed for
+    // "Maskerade") - a possible printing error, so Lager marks it rare for a person and Rico. Empty when the cover is right.
+    string KnownTitle = "");
 
 // Where one thing lies in the pile photo it was read from, as parts of the width and height (0-1, left/top first) - so
 // Lager can cut out a picture of just that thing (user 2026-10-31: "there should be pictures on each item").
