@@ -104,6 +104,15 @@ else
                 }
                 <label>Note <input class="k-input" @bind="_item.Note" /></label>
             </div>
+            @if (ITMartinLager.Domain.NoteLinks.Find(_item.Note) is { Count: > 0 } links)
+            {
+                <p class="k-small">Links i noten:
+                    @for (var n = 0; n < links.Count; n++)
+                    {
+                        @(n > 0 ? " · " : "")<a href="@links[n].Url" target="_blank" rel="noopener">@links[n].Label</a>
+                    }
+                </p>
+            }
             <label class="lg-interest-label">Det interessante (vises i butikken – kun hvis den er speciel for en samler) <textarea class="k-input lg-interest" rows="2" @bind="_item.Interest" placeholder="fx 1. udgave, signeret, med plakat"></textarea></label>
             @* Din pris right here (user 2026-11-24: "im not sure what should be filled out" -> "yes" to a price field on this page).
                Empty = the suggestion / the fixed price of the kind is used. Your own price always wins. *@

@@ -3,6 +3,22 @@
     'use strict';
     function $(id) { return document.getElementById(id); }
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+// Links in the comment, clickable under it (user 2026-12-02: price sources on Maskarade - "and links").
+function noteLinks(text) {
+    var box = $('vu-note-links'); if (!box) return;
+    var urls = String(text || '').match(/https?:\/\/[^\s"'<>]+/g) || [];
+    box.textContent = '';
+    urls.forEach(function (u, n) {
+        u = u.replace(/[.,;)]+$/, '');
+        var a = document.createElement('a');
+        a.href = u; a.target = '_blank'; a.rel = 'noopener';
+        try { a.textContent = new URL(u).hostname.replace(/^www\./, ''); } catch (e) { a.textContent = u; }
+        if (n) box.appendChild(document.createTextNode(' · '));
+        box.appendChild(a);
+    });
+    if (urls.length) box.insertBefore(document.createTextNode('Links: '), box.firstChild);
+    box.hidden = urls.length === 0;
+}
 
     // Mørk / Lys like the other helpers: the button says what you GET.
     function sync() { var b = $('themeToggleBtn'); if (b) b.textContent = (document.documentElement.getAttribute('data-theme') || 'light') === 'light' ? 'Mørk' : 'Lys'; }
@@ -77,6 +93,7 @@
                 // Sjælden - vurderes manuelt (2026-11-16): the mark, the person's comment, and auction in Lager.
                 $('vu-rare-tag').hidden = !item.rare;
                 $('vu-note').value = item.note || '';
+                noteLinks(item.note);
                 $('vu-rare-toggle').textContent = item.rare ? 'Ikke sjælden' : 'Marker som sjælden';
                 $('vu-auction').href = 'https://lager.bogshoppen.dk/vare/' + item.id;
                 $('vu-price').value = '';
@@ -116,6 +133,7 @@
             .finally(function () { b.disabled = false; b.textContent = 'Find priser nu'; });
     });
     $('vu-skip').addEventListener('click', function () { if (item) { skip.push(item.id); load(); } });
+    $('vu-note').addEventListener('input', function () { noteLinks($('vu-note').value); });
     $('vu-note-save').addEventListener('click', function () {
         if (!item) return;
         fetch('/api/note', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: item.id, note: $('vu-note').value }) })
