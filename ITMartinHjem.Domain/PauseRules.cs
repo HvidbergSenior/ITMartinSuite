@@ -18,8 +18,11 @@ public static class PauseRules
     public const string MissedOffer = "Desværre – det kunne I have haft. Vi åbner 1. januar 2027.";
 
     public const string BogshoppenTitle = "Bogshoppen åbner 1. januar 2027";
-    // Word for word the same as itmartin.dk (user 2026-12-01: "begge steder?" - yes); Bogshoppen adds only BogshoppenText2.
-    public const string BogshoppenText = ItMartinText;
+    // Own "vi" version (user 2026-12-02: "skriv gerne vi i stedet for jeg på bogshoppen. hilsen bogshoppen").
+    public const string BogshoppenText =
+        "A-kassen tillader ingen drift, mens der er dagpenge i december. Derfor holder vi pause og åbner igen " +
+        "1. januar 2027 på fuld tid – samme navn, samme CVR.";
+    public const string BogshoppenSign = "Hilsen Bogshoppen";
     public const string BogshoppenText2 =
         "Du kan kigge, men læg til side og \"Få dit nummer\" åbner først 1. januar.";
 
