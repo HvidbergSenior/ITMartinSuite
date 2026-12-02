@@ -21,13 +21,11 @@ public static class PauseRules
     // Word for word the same as itmartin.dk (user 2026-12-01: "begge steder?" - yes); Bogshoppen adds only BogshoppenText2.
     public const string BogshoppenText = ItMartinText;
     public const string BogshoppenText2 =
-        "Du er velkommen til at kigge, men læg til side og \"Få dit nummer\" åbner først 1. januar. Glæd dig – der er tusindvis " +
-        "af bøger, film, musik og tegneserier klar.";
+        "Du kan kigge, men læg til side og \"Få dit nummer\" åbner først 1. januar.";
 
+    // Shortened 2026-12-02 (user: "the message about a kasse needs to be shorter").
     public const string ItMartinTitle = "ITMartin åbner igen 1. januar 2027";
     public const string ItMartinText =
-        "Jeg spurgte min a-kasse, om der var en vej, så jeg kunne fortsætte i december. Jeg er i december på et iværksætterkursus, " +
-        "som a-kassen selv har sat i gang, og 1. januar starter jeg op på fuld tid. Alligevel er reglerne strikse: ingen drift i " +
-        "virksomheden, mens jeg får dagpenge. Derfor lukker jeg mit CVR pr. 30. november og åbner det igen 1. januar 2027 – samme " +
-        "navn, samme CVR. 100 procent.";
+        "Min a-kasse tillader ingen drift, mens jeg får dagpenge i december. Derfor holder jeg pause og åbner igen " +
+        "1. januar 2027 på fuld tid – samme navn, samme CVR.";
 }
