@@ -197,7 +197,13 @@ window.kig = (() => {
         onModeLost = dotnet || onModeLost;
         if (m !== 'kamera' && !screen) {
             try {
-                screen = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 }, width: { max: 1920 } }, audio: false });
+                // The PC's sound too (user 2026-12-02: Discord teammates in the R6 recording): Chrome's "Del systemlyd" switch when the
+                // whole screen is shared. It goes into the RECORDING only - the live stream keeps the mic alone. restrictOwnAudio
+                // leaves out this page's own sound (the guests), so they are not in the file twice.
+                screen = await navigator.mediaDevices.getDisplayMedia({
+                    video: { frameRate: { ideal: 30 }, width: { max: 1920 } },
+                    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, restrictOwnAudio: true },
+                    systemAudio: 'include', selfBrowserSurface: 'exclude' });
             } catch { return mode; }
             screen.getVideoTracks()[0].addEventListener('ended', async () => {
                 // "Stop sharing" in Chrome's bar: back to the camera
@@ -277,11 +283,11 @@ window.kig = (() => {
             const s = Math.min(c.width / src.videoWidth, c.height / src.videoHeight), w = src.videoWidth * s, h = src.videoHeight * s;
             g.drawImage(src, (c.width - w) / 2, (c.height - h) / 2, w, h);
         };
-        // sound: the microphone + every guest on the floor (their <video data-guest> in the studio), mixed into one track
+        // sound: the microphone + the PC's sound while the screen is shared + every guest on the floor (their <video data-guest> in the studio), mixed into one track
         const ac = new AudioContext(); await ac.resume().catch(() => { });
         const dest = ac.createMediaStreamDestination(), linked = new Set();
         const link = stream => stream?.getAudioTracks().forEach(t => { if (!linked.has(t.id)) { linked.add(t.id); ac.createMediaStreamSource(new MediaStream([t])).connect(dest); } });
-        const scan = () => { link(cam); document.querySelectorAll('video[data-guest]').forEach(v => link(v.srcObject)); };
+        const scan = () => { link(cam); link(screen); document.querySelectorAll('video[data-guest]').forEach(v => link(v.srcObject)); };
         scan();
         const scanT = setInterval(scan, 2000);
         const type = recType();
