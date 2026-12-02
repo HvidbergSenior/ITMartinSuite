@@ -52,8 +52,9 @@ authInternalUsers:
 
 paths:
   live:
-  # the viewer Martin gives the floor ("Ræk hånden op") - a new guest replaces the old one
-  gaest:
+  # the viewers Martin gives the floor ("Ræk hånden op"), one path per slot gaest1..gaest4 (2026-12-02: more than one
+  # at a time) - a new guest in the same slot replaces the old one
+  ~^gaest[1-9]$:
     overridePublisher: yes
   # Møde: one path per person in a meeting room
   ~^mode-[a-z0-9-]+$:

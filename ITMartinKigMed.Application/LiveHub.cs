@@ -64,14 +64,15 @@ public sealed class LiveHub
 
     // ── the floor ("Ræk hånden op") ──
     public List<Hand> Hands() { lock (_lock) return [.. _floor.Hands]; }
-    public Stage? OnStage { get { lock (_lock) return _floor.OnStage; } }
+    public List<Stage> Speakers() { lock (_lock) return [.. _floor.Speakers.OrderBy(s => s.Slot)]; }
+    public bool FloorFull { get { lock (_lock) return _floor.Full; } }
     public void RaiseHand(string viewer, string name) { lock (_lock) _floor.Raise(viewer, name, Now); Changed?.Invoke(); }
     public void LowerHand(string viewer) { lock (_lock) _floor.Lower(viewer); Changed?.Invoke(); }
     public void GiveFloor(string viewer) { lock (_lock) _floor.Give(viewer, Now); Changed?.Invoke(); }
-    public void EndFloor(string? viewer = null) { lock (_lock) _floor.End(viewer, Now); Changed?.Invoke(); }
+    public void EndFloor(string viewer) { lock (_lock) _floor.End(viewer, Now); Changed?.Invoke(); }
     public bool FreeTalk { get { lock (_lock) return _floor.FreeTalk; } }
     public void SetFreeTalk(bool on) { lock (_lock) _floor.SetFreeTalk(on, Now); Changed?.Invoke(); }
-    public bool GuestTokenOk(string? token) { lock (_lock) return _floor.TokenOk(token); }
+    public bool GuestTokenOk(int slot, string? token) { lock (_lock) return _floor.TokenOk(slot, token); }
 
     // ── Martin (studio) ──
     // A new live starts with Fri tale ON (user 2026-11-13: "as listener you can join") - Martin can still switch it off.

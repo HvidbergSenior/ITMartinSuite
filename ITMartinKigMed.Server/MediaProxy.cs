@@ -7,6 +7,10 @@ namespace ITMartinKigMed.Server;
 // Publishing needs the studio cookie; the app adds MediaMTX's publish login itself.
 public static class MediaProxy
 {
+    // gaest1/whip (first call, needs the token) or gaest1/whip/<session> (WHIP's follow-up PATCH/DELETE)
+    private static readonly System.Text.RegularExpressions.Regex GuestWhip =
+        new(@"^gaest([1-9])/whip(/.*)?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
     public static void AddMediaProxy(this IServiceCollection services) =>
         services.AddHttpClient("media", c => c.Timeout = TimeSpan.FromSeconds(30))
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
@@ -64,11 +68,11 @@ public static class MediaProxy
                 await Proxy(ctx, http, $"{mediaWebRtc}/{path}", "/media", publish: true);
                 return;
             }
-            // The viewer who has the floor publishes to gaest/whip with the one-time token Martin gave them.
-            if (path.StartsWith("gaest/whip", StringComparison.OrdinalIgnoreCase))
+            // A viewer who has the floor publishes to their own slot gaest<N>/whip with the one-time token Martin gave them.
+            if (GuestWhip.Match(path) is { Success: true } g)
             {
-                var first = path.Equals("gaest/whip", StringComparison.OrdinalIgnoreCase);
-                if (first && !hub.GuestTokenOk(ctx.Request.Query["t"])) { ctx.Response.StatusCode = 401; return; }
+                var first = g.Groups[2].Value.Length == 0;
+                if (first && !hub.GuestTokenOk(int.Parse(g.Groups[1].Value), ctx.Request.Query["t"])) { ctx.Response.StatusCode = 401; return; }
                 await Proxy(ctx, http, $"{mediaWebRtc}/{path}", "/media", publish: true, ownerOnly: false);
                 return;
             }

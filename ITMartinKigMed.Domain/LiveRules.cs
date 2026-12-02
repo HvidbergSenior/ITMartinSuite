@@ -1,10 +1,10 @@
 namespace ITMartinKigMed.Domain;
 
-// Limits that keep a live session pleasant: one message per 3 s per viewer, at most 8 reactions per 5 s -
-// enough to be happy, not enough to flood.
+// Limits that keep a live session pleasant: one chat message per second per viewer (2026-12-02: it is a chat now,
+// 3 s felt slow), at most 8 reactions per 5 s - enough to be happy, not enough to flood.
 public sealed class SendLimits
 {
-    public static readonly TimeSpan MessageGap = TimeSpan.FromSeconds(3), ReactionWindow = TimeSpan.FromSeconds(5);
+    public static readonly TimeSpan MessageGap = TimeSpan.FromSeconds(1), ReactionWindow = TimeSpan.FromSeconds(5);
     public const int ReactionsPerWindow = 8;
 
     private readonly Dictionary<string, DateTime> _lastSend = [];

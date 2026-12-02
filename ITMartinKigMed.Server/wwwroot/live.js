@@ -31,14 +31,15 @@ window.kig = (() => {
 
     // ── viewer player ──
     const players = {};
-    // path = MediaMTX path: 'live' (Martin) or 'gaest' (the viewer who has the floor); cb = the .NET method told the state
+    // path = MediaMTX path: 'live' (Martin) or 'gaest1'..'gaest4' (viewers who have the floor);
+    // cb = the .NET method told the state, called as cb(state, elementId)
     async function play(id, onState, path = 'live', cb = 'OnPlayer') {
         stop(id);
         const video = document.getElementById(id); if (!video) return;
         const p = players[id] = { pc: null, hls: null, retry: null };
         // no video yet (Martin not sending, or he just reloaded the studio): wait and try again - never a silent black box
         const again = (ms) => { if (players[id] === p) p.retry = setTimeout(() => { if (players[id] === p) play(id, onState, path, cb); }, ms); };
-        const say = s => { try { onState && onState.invokeMethodAsync(cb, s); } catch { } };
+        const say = s => { try { onState && onState.invokeMethodAsync(cb, s, id); } catch { } };
         say('forbinder');
         try {
             const pc = p.pc = new RTCPeerConnection({ iceServers: ice });
@@ -86,9 +87,9 @@ window.kig = (() => {
     }
     function unmute(id) { const v = document.getElementById(id); if (v) { v.muted = false; v.play().catch(() => { }); } }
 
-    // ── the viewer who has the floor: microphone (and camera if they want) to path "gaest" ──
+    // ── a viewer who has the floor: microphone (and camera if they want) to their own slot path "gaest<N>" ──
     let guest = null, guestUrl = null;
-    async function guestStart(token, withCam) {
+    async function guestStart(token, withCam, path) {
         guestStop();
         const media = await navigator.mediaDevices.getUserMedia({
             audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
@@ -100,7 +101,7 @@ window.kig = (() => {
         const rest = (RTCRtpSender.getCapabilities('video')?.codecs || []).filter(c => !/h264/i.test(c.mimeType));
         pc.getTransceivers().filter(t => t.sender.track?.kind === 'video').forEach(t => { try { t.setCodecPreferences([...h264, ...rest]); } catch { } });
         guest = { pc, media };
-        guestUrl = await negotiate(pc, '/media/gaest/whip?t=' + encodeURIComponent(token));
+        guestUrl = await negotiate(pc, `/media/${path}/whip?t=` + encodeURIComponent(token));
         return 'ok';
     }
     function guestStop() {
@@ -188,6 +189,7 @@ window.kig = (() => {
         const au = pub?.getTransceivers().find(t => t.receiver.track?.kind === 'audio');
         const mic = cam?.getAudioTracks()[0];
         if (au && mic && au.sender.track !== mic) await au.sender.replaceTrack(mic);   // a new microphone too
+        rec?.follow();   // the recording follows Kamera / Skærm / a new camera
     }
 
     // Returns the mode that is now on (screen sharing can be cancelled in Chrome's picker).
@@ -246,8 +248,79 @@ window.kig = (() => {
         pub = null; pubUrl = null;
     }
     function publishing() { return !!pub && pub.connectionState === 'connected'; }
-    // Refreshing or closing the studio while live cuts the video - let Chrome ask first.
-    window.addEventListener('beforeunload', e => { if (publishing()) { e.preventDefault(); e.returnValue = ''; } });
+    // Refreshing or closing the studio while live (or recording) cuts the video / loses the file - let Chrome ask first.
+    window.addEventListener('beforeunload', e => { if (publishing() || rec) { e.preventDefault(); e.returnValue = ''; } });
+
+    // ── Optag (2026-12-02, "record a film from R6 to show an attack plan"): what the viewers would see (kamera / skærm /
+    // begge) + Martin's microphone + everyone on the floor, recorded in this browser - also without going live.
+    // Drawn into an own canvas, so switching Kamera/Skærm during the recording keeps one file. Saved to Downloads at Stop.
+    let rec = null;
+    function recType() {
+        for (const t of ['video/mp4;codecs=avc1.640028,opus', 'video/mp4;codecs=avc1,opus', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'])
+            if (window.MediaRecorder && MediaRecorder.isTypeSupported(t)) return t;
+        return '';
+    }
+    async function recStart() {
+        if (rec) return rec.ext;
+        if (!window.MediaRecorder) throw new Error('Browseren kan ikke optage – brug Chrome eller Edge');
+        if (!outVideo()) throw new Error('Tænd kameraet først');
+        const src = document.createElement('video'); src.muted = true; src.playsInline = true;
+        const follow = () => { const t = outVideo(); if (t && src.srcObject?.getVideoTracks()[0] !== t) { src.srcObject = new MediaStream([t]); src.play().catch(() => { }); } };
+        follow();
+        const c = document.createElement('canvas'); c.width = 1920; c.height = 1080;
+        const g = c.getContext('2d');
+        // a worker ticks the drawing: Martin is in the game, the studio tab is hidden and Chrome throttles its timers
+        const tick = new Worker(URL.createObjectURL(new Blob(['let t=setInterval(()=>postMessage(0),33);onmessage=()=>clearInterval(t);'], { type: 'text/javascript' })));
+        tick.onmessage = () => {
+            g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+            if (!src.videoWidth) return;
+            const s = Math.min(c.width / src.videoWidth, c.height / src.videoHeight), w = src.videoWidth * s, h = src.videoHeight * s;
+            g.drawImage(src, (c.width - w) / 2, (c.height - h) / 2, w, h);
+        };
+        // sound: the microphone + every guest on the floor (their <video data-guest> in the studio), mixed into one track
+        const ac = new AudioContext(); await ac.resume().catch(() => { });
+        const dest = ac.createMediaStreamDestination(), linked = new Set();
+        const link = stream => stream?.getAudioTracks().forEach(t => { if (!linked.has(t.id)) { linked.add(t.id); ac.createMediaStreamSource(new MediaStream([t])).connect(dest); } });
+        const scan = () => { link(cam); document.querySelectorAll('video[data-guest]').forEach(v => link(v.srcObject)); };
+        scan();
+        const scanT = setInterval(scan, 2000);
+        const type = recType();
+        const mr = new MediaRecorder(new MediaStream([c.captureStream(30).getVideoTracks()[0], ...dest.stream.getAudioTracks()]),
+            { mimeType: type || undefined, videoBitsPerSecond: 6000000, audioBitsPerSecond: 128000 });
+        const parts = [];
+        mr.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+        mr.start(1000);
+        rec = { mr, parts, tick, ac, scanT, src, follow, type: mr.mimeType || type || 'video/webm', ext: (mr.mimeType || type).includes('mp4') ? 'mp4' : 'webm' };
+        return rec.ext;
+    }
+    // Stops and saves the file (Chrome's Downloads). Returns "name|MB", or "" if nothing was recorded.
+    function recStop() {
+        const r = rec; if (!r) return Promise.resolve('');
+        rec = null;
+        return new Promise(done => {
+            r.mr.onstop = () => {
+                r.tick.postMessage(0); r.tick.terminate(); clearInterval(r.scanT); r.ac.close().catch(() => { }); r.src.srcObject = null;
+                const blob = new Blob(r.parts, { type: r.type.split(';')[0] });
+                if (!blob.size) { done(''); return; }
+                const d = new Date(), p = n => String(n).padStart(2, '0');
+                const name = `kigmed-optagelse-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.${r.ext}`;
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob); a.download = name;
+                document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+                done(`${name}|${(blob.size / 1048576).toFixed(0)}`);
+            };
+            r.mr.stop();
+        });
+    }
+    function recording() { return !!rec; }
+
+    // the chat keeps the newest message in view - unless the reader has scrolled up to read older ones
+    function scrollEnd(id) {
+        const el = document.getElementById(id); if (!el) return;
+        if (el.dataset.seen !== String(el.scrollHeight) && el.scrollHeight - el.scrollTop - el.clientHeight < 160) el.scrollTop = el.scrollHeight;
+        el.dataset.seen = String(el.scrollHeight);
+    }
     function cameraOff(id) {
         if (cam) cam.getTracks().forEach(t => t.stop());
         if (screen) screen.getTracks().forEach(t => t.stop());
@@ -266,7 +339,8 @@ window.kig = (() => {
         stage.appendChild(e); setTimeout(() => e.remove(), 2600);
     }
 
-    return { viewer, setName, play, stop, unmute, guestStart, guestStop, guestMute, devices, preview, setMode, publish, unpublish, publishing, cameraOff, float };
+    return { viewer, setName, play, stop, unmute, guestStart, guestStop, guestMute, devices, preview, setMode, publish, unpublish, publishing, cameraOff, float,
+        recStart, recStop, recording, scrollEnd };
 })();
 
 // Studio "Inviter seere": copy the link / the system share menu (Windows, phones).

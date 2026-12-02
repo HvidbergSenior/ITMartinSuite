@@ -31,6 +31,7 @@
             <video id="preview" autoplay playsinline muted></video>
             @if (!_camOn) { <div class="kig-offline"><b>Kameraet er slukket</b><span class="k-help">Vælg kamera herunder og tryk Tænd kamera.</span></div> }
             @if (_live && _sending) { <div class="kig-livebadge">LIVE · @_viewers ser med</div> }
+            @if (_recAt is { } ra) { <div class="kig-recbadge">● OPTAGER @Clock(ra)</div> }
         </div>
 
         <div class="k-card" data-nofold>
@@ -48,7 +49,7 @@
             </div>
             <div class="k-row k-mt">
                 <button class="k-btn" @onclick="CameraAsync">@(_camOn ? "Skift kamera" : "Tænd kamera")</button>
-                @if (_camOn && !_live) { <button class="k-btn" @onclick="CameraOffAsync">Sluk kamera</button> }
+                @if (_camOn && !_live && _recAt is null) { <button class="k-btn" @onclick="CameraOffAsync">Sluk kamera</button> }
                 @if (_camInfo.Length > 0) { <span class="k-help">@_camInfo</span> }
             </div>
             @if (_camOn)
@@ -78,6 +79,25 @@
                 }
             </div>
             @if (_note.Length > 0) { <p class="k-help"><b>@_note</b></p> }
+        </div>
+
+        <div class="k-card kig-rec" data-nofold>
+            <div class="k-card-title">Optag</div>
+            <p class="k-help">Optager det, seerne ville se (kamera, skærm eller begge) + din mikrofon + dem der taler med. Virker også <b>uden</b> at gå live –
+                fx et angrebsplan i R6: vælg <b>Skærm</b>, tryk <b>Optag</b>, gå ind i spillet og forklar. Du kan skifte Kamera/Skærm undervejs – det bliver én fil.</p>
+            <div class="k-row">
+                @if (_recAt is null)
+                {
+                    <button class="k-btn k-btn-primary" disabled="@(!_camOn || _recBusy)" @onclick="RecStartAsync">● Optag</button>
+                    @if (!_camOn) { <span class="k-help">Tænd kameraet først.</span> }
+                }
+                else
+                {
+                    <button class="k-btn k-btn-danger" disabled="@_recBusy" @onclick="RecStopAsync">■ Stop og gem</button>
+                    <span class="k-help">Optager … @Clock(_recAt.Value)</span>
+                }
+            </div>
+            @if (_recNote.Length > 0) { <p class="k-help"><b>@_recNote</b></p> }
         </div>
 
         <div class="k-card">
@@ -141,21 +161,21 @@
 
     <section class="kig-right">
         <div class="k-card kig-hand" data-nofold>
-            <div class="k-card-title">Hvem taler? @(_hands.Count > 0 ? $"({_hands.Count} venter)" : "")</div>
+            <div class="k-card-title">Hvem taler? (@_speakers.Count/@Floor.MaxSpeakers) @(_hands.Count > 0 ? $"· {_hands.Count} venter" : "")</div>
             <label class="k-row"><input type="checkbox" checked="@_freeTalk" @onchange="e => Hub.SetFreeTalk(e.Value is true)" /> <b>Fri tale</b> – seerne må tale, når de vil</label>
-            <p class="k-help">@(_freeTalk ? "Den, der trykker Tal nu, kommer på med det samme. Én ad gangen – de andre venter i køen og kommer på bagefter. Du kan stadig tage ordet tilbage." : "Slå til, hvis du vil give lov på forhånd – så skal du ikke trykke Giv ordet hver gang.")</p>
-            @if (_stageNow is { } g)
+            <p class="k-help">@(_freeTalk ? $"Den, der trykker Tal nu, kommer på med det samme – op til {Floor.MaxSpeakers} ad gangen. Er der fyldt, venter de i køen og kommer på, når nogen går af. Du kan stadig tage ordet fra hver enkelt." : "Slå til, hvis du vil give lov på forhånd – så skal du ikke trykke Giv ordet hver gang.")</p>
+            @foreach (var g in _speakers)
             {
-                <div class="kig-studio-guest">
-                    <video id="studio-guest" autoplay playsinline></video>
+                <div class="kig-studio-guest" @key="g.Slot">
+                    <video id="studio-guest-@g.Slot" data-guest autoplay playsinline></video>
                     <div>
-                        <b>På nu: @g.Name</b> <span class="k-help">siden @Dk(g.Since)</span>
-                        <p class="k-help">@(_guestState switch { "direkte" or "hls" => "Du hører gæsten i dine høretelefoner – alle seere hører jer begge.", "venter" => "Venter på at gæsten starter sin mikrofon…", _ => "Forbinder…" })</p>
-                        <button class="k-btn k-btn-danger" @onclick="() => Hub.EndFloor()">Tag ordet tilbage</button>
+                        <b>@g.Name</b> <span class="k-help">på siden @Dk(g.Since)</span>
+                        <p class="k-help">@(_guestStates.GetValueOrDefault($"studio-guest-{g.Slot}") switch { "direkte" or "hls" => "Du hører gæsten – alle seere hører jer.", "venter" => "Venter på at gæsten starter sin mikrofon…", _ => "Forbinder…" })</p>
+                        <button class="k-btn k-btn-sm k-btn-danger" @onclick="() => Hub.EndFloor(g.Viewer)">Tag ordet tilbage</button>
                     </div>
                 </div>
             }
-            else { <p class="k-help">Ingen taler lige nu. Seerne kan række hånden op – så dukker de op her, og du vælger, hvem der får ordet. Brug høretelefoner, når nogen taler, så de ikke hører sig selv som ekko.</p> }
+            @if (_speakers.Count == 0) { <p class="k-help">Ingen taler lige nu. Seerne kan række hånden op – så dukker de op her, og du vælger, hvem der får ordet. Brug høretelefoner, når nogen taler, så de ikke hører sig selv som ekko.</p> }
             @if (_hands.Count > 0)
             {
                 <ul class="kig-hands">
@@ -163,7 +183,7 @@
                     {
                         <li><span><b>@h.Name</b> <span class="k-help">@Dk(h.At)</span></span>
                             <span class="k-row">
-                                <button class="k-btn k-btn-sm k-btn-primary" @onclick="() => Hub.GiveFloor(h.Viewer)">@(_stageNow is null ? "Giv ordet" : "Giv ordet i stedet")</button>
+                                <button class="k-btn k-btn-sm k-btn-primary" title="@(_floorFull ? "Der er fyldt – den, der har talt længst, går af" : "")" @onclick="() => Hub.GiveFloor(h.Viewer)">@(_floorFull ? "Giv ordet i stedet" : "Giv ordet")</button>
                                 <button class="k-btn k-btn-sm k-btn-ghost" @onclick="() => Hub.LowerHand(h.Viewer)">Afvis</button>
                             </span></li>
                     }
@@ -187,8 +207,8 @@
         </div>
 
         <div class="k-card">
-            <div class="k-card-title">Spørgsmål (@_questions.Count(q => q.Status == "ny") nye)</div>
-            <p class="k-help">Tryk <b>Svarer nu</b> – så ser alle seere spørgsmålet over videoen, mens du svarer.</p>
+            <div class="k-card-title">Chat (@_questions.Count(q => q.Status == "ny") nye)</div>
+            <p class="k-help">Alle seere ser chatten og kan skrive til hinanden. Tryk <b>Svarer nu</b> på et spørgsmål – så ser alle det over videoen, mens du svarer.</p>
             <div class="kig-questions studio">
                 @foreach (var q in _questions.AsEnumerable().Reverse())
                 {
@@ -207,8 +227,8 @@
                 }
             </div>
             <div class="k-row k-mt">
-                <input class="k-input" @bind="_say" @bind:event="oninput" maxlength="@LiveSession.MaxText" placeholder="Skriv til seerne…" aria-label="Skriv til seerne" />
-                <button class="k-btn" disabled="@string.IsNullOrWhiteSpace(_say)" @onclick='() => { if (Hub.Ask("martin", "Martin", _say, fromMartin: true)) _say = ""; }'>Send</button>
+                <input class="k-input" @bind="_say" @bind:event="oninput" @onkeydown='e => { if (e.Key == "Enter") Say(); }' maxlength="@LiveSession.MaxText" placeholder="Skriv i chatten…" aria-label="Skriv i chatten" />
+                <button class="k-btn" disabled="@string.IsNullOrWhiteSpace(_say)" @onclick="Say">Send</button>
             </div>
         </div>
 
@@ -294,28 +314,70 @@
         _viewers = Hub.Viewers;
         _watchers = Hub.Watchers();
         _hands = Hub.Hands();
-        _stageNow = Hub.OnStage;
+        _speakers = Hub.Speakers();
+        _floorFull = Hub.FloorFull;
         _freeTalk = Hub.FreeTalk;
     }
 
     private List<Hand> _hands = [];
-    private Stage? _stageNow;
-    private bool _freeTalk;
-    private bool _guestPlaying;
-    private string _guestState = "";
-    [JSInvokable] public void OnGuestPlayer(string state) { _guestState = state; InvokeAsync(StateHasChanged); }
+    private List<Stage> _speakers = [];
+    private bool _freeTalk, _floorFull;
+    private readonly HashSet<int> _guestPlaying = [];
+    private readonly Dictionary<string, string> _guestStates = [];
+    [JSInvokable] public void OnGuestPlayer(string state, string id) { _guestStates[id] = state; InvokeAsync(StateHasChanged); }
 
-    // Martin hears (and sees) whoever has the floor
+    // Martin hears (and sees) everyone who has the floor - one player per slot
     private async Task SyncGuestAsync()
     {
-        if (_stageNow is not null && !_guestPlaying)
+        var slots = _speakers.Select(s => s.Slot).ToHashSet();
+        foreach (var slot in slots.Where(s => !_guestPlaying.Contains(s)).ToList())
         {
-            _guestPlaying = true;
+            _guestPlaying.Add(slot);
             _self ??= DotNetObjectReference.Create(this);
-            await JS.InvokeVoidAsync("kig.play", "studio-guest", _self, "gaest", "OnGuestPlayer");
-            await JS.InvokeVoidAsync("kig.unmute", "studio-guest");
+            await JS.InvokeVoidAsync("kig.play", $"studio-guest-{slot}", _self, $"gaest{slot}", "OnGuestPlayer");
+            await JS.InvokeVoidAsync("kig.unmute", $"studio-guest-{slot}");
         }
-        else if (_stageNow is null && _guestPlaying) { _guestPlaying = false; _guestState = ""; await JS.InvokeVoidAsync("kig.stop", "studio-guest"); }
+        foreach (var slot in _guestPlaying.Where(s => !slots.Contains(s)).ToList())
+        {
+            _guestPlaying.Remove(slot);
+            _guestStates.Remove($"studio-guest-{slot}");
+            await JS.InvokeVoidAsync("kig.stop", $"studio-guest-{slot}");
+        }
+    }
+
+    private void Say() { if (Hub.Ask("martin", "Martin", _say, fromMartin: true)) _say = ""; }
+
+    // ── Optag: recorded in this browser, saved to Downloads at Stop; the clock ticks once a second while it runs ──
+    private DateTime? _recAt;
+    private bool _recBusy;
+    private string _recNote = "";
+    private Timer? _recTick;
+    private static string Clock(DateTime since) { var t = DateTime.UtcNow - since; return $"{(int)t.TotalMinutes:00}:{t.Seconds:00}"; }
+
+    private async Task RecStartAsync()
+    {
+        _recBusy = true; _recNote = "";
+        try
+        {
+            var ext = await JS.InvokeAsync<string>("kig.recStart");
+            _recAt = DateTime.UtcNow;
+            _recTick = new Timer(_ => InvokeAsync(StateHasChanged), null, 1000, 1000);
+            if (ext == "webm") _recNote = "Optager som .webm (din browser kan ikke lave .mp4) – den spiller i Chrome og VLC.";
+        }
+        catch (JSException ex) { _recNote = "Kunne ikke optage: " + ex.Message; }
+        _recBusy = false;
+    }
+
+    private async Task RecStopAsync()
+    {
+        _recBusy = true;
+        _recTick?.Dispose(); _recTick = null;
+        var saved = await JS.InvokeAsync<string>("kig.recStop");
+        _recAt = null;
+        _recNote = saved.Split('|') is [var name, var mb]
+            ? $"Gemt: {name} ({mb} MB) i Overførsler. Læg den i jeres rum på Snak under Filer, så holdet kan se den."
+            : "Der kom ikke noget med i optagelsen.";
+        _recBusy = false;
     }
 
     private List<LiveHub.Watcher> _watchers = [];
@@ -401,7 +463,9 @@
     {
         Hub.Changed -= OnChanged;
         Hub.Reacted -= OnReacted;
-        // closing the studio tab ends the video; the session itself stays until "Stop live"
+        _recTick?.Dispose();
+        // closing the studio tab ends the video; the session itself stays until "Stop live". A running recording is saved first.
+        try { if (_recAt is not null) await JS.InvokeAsync<string>("kig.recStop"); } catch { }
         try { await JS.InvokeVoidAsync("kig.unpublish"); await JS.InvokeVoidAsync("kig.cameraOff", "preview"); } catch { }
         _self?.Dispose();
     }

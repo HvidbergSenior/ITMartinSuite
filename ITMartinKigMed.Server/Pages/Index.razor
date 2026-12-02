@@ -30,13 +30,6 @@
             {
                 <button class="kig-unmute" @onclick="UnmuteAsync">Tryk for lyd</button>
             }
-            @if (_live && _stage is { } g && g.Viewer != _key)
-            {
-                <div class="kig-guest">
-                    <video id="guestv" autoplay playsinline muted></video>
-                    <span><b>@g.Name</b> taler</span>
-                </div>
-            }
             @if (_answering is { } a)
             {
                 <div class="kig-answering">Svarer nu: <b>@a.Name</b> – @a.Text</div>
@@ -49,6 +42,18 @@
                 </div>
             }
         </div>
+        @if (_live && Others.Any())
+        {
+            <div class="kig-guests">
+                @foreach (var g in Others)
+                {
+                    <div class="kig-guest" @key="g.Slot">
+                        <video id="guest-@g.Slot" autoplay playsinline muted></video>
+                        <span><b>@g.Name</b> taler</span>
+                    </div>
+                }
+            </div>
+        }
         @if (_live)
         {
             <p class="k-help kig-conn">@PlayerText · @_viewers ser med</p>
@@ -65,7 +70,7 @@
         @if (_live)
         {
             <div class="k-card kig-hand" data-nofold>
-                @if (_stage is { } st && st.Viewer == _key)
+                @if (Mine is not null)
                 {
                     @if (!_onAir)
                     {
@@ -80,7 +85,7 @@
                     else
                     {
                         <div class="k-card-title">Du er på – tal løs</div>
-                        <p class="k-help">Alle kan høre dig@(_withCam ? " og se dig" : ""). Du hører Martin i videoen som normalt.</p>
+                        <p class="k-help">Alle kan høre dig@(_withCam ? " og se dig" : ""). Du hører Martin i videoen og de andre, der taler, som normalt.</p>
                         <div class="k-row">
                             <button class="k-btn" @onclick="ToggleMuteAsync">@(_selfMuted ? "Slå lyd til igen" : "Slå min lyd fra")</button>
                             <button class="k-btn k-btn-danger" @onclick="LeaveFloorAsync">Afslut</button>
@@ -91,24 +96,24 @@
                 else if (_raised)
                 {
                     <div class="k-card-title">Du har rakt hånden op</div>
-                    <p class="k-help">@(_freeTalk && _stage is { } now ? $"Du er i køen – du kommer på, når {now.Name} er færdig. Så dukker en knap op her." : "Martin giver dig ordet, når han kan – så dukker en knap op her.")</p>
+                    <p class="k-help">@(_freeTalk && _floorFull ? $"Der er fyldt ({Floor.MaxSpeakers} taler) – du kommer på, når en af dem går af. Så dukker en knap op her." : "Martin giver dig ordet, når han kan – så dukker en knap op her.")</p>
                     <button class="k-btn" @onclick="() => Hub.LowerHand(_key)">Tag hånden ned</button>
                 }
                 else if (_freeTalk)
                 {
                     <div class="k-card-title">Du må tale, når du vil</div>
-                    <p class="k-help">Martin har givet lov på forhånd. Tryk <b>Tal nu</b> og tillad mikrofonen – så kan I høre hinanden. Brug gerne høretelefoner, så undgår I ekko.@(_stage is { } other ? $" Lige nu taler {other.Name} – du kommer på bagefter." : "")</p>
+                    <p class="k-help">Martin har givet lov på forhånd. Tryk <b>Tal nu</b> og tillad mikrofonen – så kan I høre hinanden. Op til @Floor.MaxSpeakers kan tale på én gang. Brug gerne høretelefoner, så undgår I ekko.@(_floorFull ? " Lige nu er der fyldt – du kommer på, når en går af." : "")</p>
                     <label class="k-row"><input type="checkbox" @bind="_withCam" /> Vis også mit kamera</label>
                     <button class="k-btn k-btn-primary k-mt" disabled="@(_name.Length == 0 || _busy)" @onclick="TalkNowAsync">Tal nu</button>
-                    @if (_name.Length == 0) { <p class="k-help">Skriv dit navn under spørgsmål først.</p> }
+                    @if (_name.Length == 0) { <p class="k-help">Skriv dit navn i chatten først.</p> }
                     @if (_handNote.Length > 0) { <p class="k-help"><b>@_handNote</b></p> }
                 }
                 else
                 {
                     <div class="k-card-title">Vil du sige noget?</div>
-                    <p class="k-help">Ræk hånden op – når Martin giver dig ordet, kan du tale med ham, og alle der kigger med hører jer.@(_stage is { } other ? $" Lige nu taler {other.Name}." : "")</p>
+                    <p class="k-help">Ræk hånden op – når Martin giver dig ordet, kan du tale med ham, og alle der kigger med hører jer.@(Others.Any() ? $" Lige nu taler {string.Join(", ", Others.Select(o => o.Name))}." : "")</p>
                     <button class="k-btn k-btn-primary" disabled="@(_name.Length == 0)" @onclick="() => Hub.RaiseHand(_key, _name)">Jeg vil gerne sige noget</button>
-                    @if (_name.Length == 0) { <p class="k-help">Skriv dit navn under spørgsmål først.</p> }
+                    @if (_name.Length == 0) { <p class="k-help">Skriv dit navn i chatten først.</p> }
                 }
             </div>
         }
@@ -133,10 +138,10 @@
 
     <section class="kig-right">
         <div class="k-card">
-            <div class="k-card-title">Spørgsmål og kommentarer</div>
+            <div class="k-card-title">Chat</div>
             @if (_name.Length == 0)
             {
-                <label class="k-label" for="kig-name">Hvad hedder du? <span class="k-help">(så Martin ved, hvem han svarer)</span></label>
+                <label class="k-label" for="kig-name">Hvad hedder du? <span class="k-help">(så de andre ved, hvem der skriver)</span></label>
                 <div class="k-row">
                     <input id="kig-name" class="k-input" @bind="_nameDraft" maxlength="40" placeholder="Dit navn" />
                     <button class="k-btn k-btn-primary" @onclick="SaveNameAsync">OK</button>
@@ -145,7 +150,7 @@
             else
             {
                 <div class="kig-questions" id="kig-q">
-                    @if (_questions.Length == 0) { <p class="k-help">Ingen spørgsmål endnu – skriv det første herunder.</p> }
+                    @if (_questions.Length == 0) { <p class="k-help">Ingen beskeder endnu – skriv den første herunder. Alle der kigger med kan se chatten.</p> }
                     @foreach (var q in _questions)
                     {
                         <div class="kig-q @(q.FromMartin ? "martin" : "") @(q.Status == "svarer" ? "now" : "") @(q.Status == "færdig" ? "done" : "")">
@@ -156,7 +161,7 @@
                     }
                 </div>
                 <div class="k-row k-mt">
-                    <input class="k-input" @bind="_ask" @bind:event="oninput" @onkeydown="AskKeyAsync" maxlength="@LiveSession.MaxText" placeholder="Skriv et spørgsmål…" aria-label="Skriv et spørgsmål" />
+                    <input class="k-input" @bind="_ask" @bind:event="oninput" @onkeydown="AskKeyAsync" maxlength="@LiveSession.MaxText" placeholder="Skriv i chatten…" aria-label="Skriv i chatten" />
                     <button class="k-btn k-btn-primary" disabled="@string.IsNullOrWhiteSpace(_ask)" @onclick="AskAsync">Send</button>
                 </div>
                 @if (_askNote.Length > 0) { <p class="k-help">@_askNote</p> }
@@ -174,7 +179,7 @@
                 <button class="k-btn k-btn-primary" disabled="@(_name.Length == 0 || (string.IsNullOrWhiteSpace(_idea) && _picture is null))" @onclick="SendIdeaAsync">Send til Martin</button>
             </div>
             @if (_ideaNote.Length > 0) { <p class="k-help"><b>@_ideaNote</b></p> }
-            @if (_name.Length == 0) { <p class="k-help">Skriv dit navn under spørgsmål først.</p> }
+            @if (_name.Length == 0) { <p class="k-help">Skriv dit navn i chatten først.</p> }
         </details>
     </section>
 </div>
@@ -192,28 +197,32 @@
     private Poll? _poll;
     private DotNetObjectReference<Index>? _self;
 
-    // ── "Ræk hånden op" ──
-    private Stage? _stage;
-    private bool _freeTalk, _raised, _onAir, _withCam, _selfMuted, _busy, _guestPlaying;
-    private string _handNote = "", _guestState = "";
+    // ── "Ræk hånden op" - up to Floor.MaxSpeakers on at once, each in their own slot ──
+    private List<Stage> _speakers = [];
+    private Stage? Mine => _speakers.FirstOrDefault(s => s.Viewer == _key);
+    private IEnumerable<Stage> Others => _speakers.Where(s => s.Viewer != _key);
+    private bool _freeTalk, _floorFull, _raised, _onAir, _withCam, _selfMuted, _busy;
+    private readonly HashSet<int> _guestPlaying = [];
+    private string _handNote = "";
+    private int _onAirSlot;
 
-    [JSInvokable] public void OnGuestPlayer(string state) => _guestState = state;
+    [JSInvokable] public void OnGuestPlayer(string state, string id) { }
 
     private async Task GoOnAirAsync()
     {
-        if (_stage is not { } st || st.Viewer != _key) return;
+        if (Mine is not { } st) return;
         _busy = true; _handNote = "";
-        try { await JS.InvokeAsync<string>("kig.guestStart", st.Token, _withCam); _onAir = true; }
+        try { await JS.InvokeAsync<string>("kig.guestStart", st.Token, _withCam, st.Path); _onAir = true; _onAirSlot = st.Slot; }
         catch (JSException) { _handNote = "Mikrofonen kunne ikke starte – tjek at browseren må bruge den (hængelåsen i adresselinjen)."; }
         _busy = false;
     }
 
-    // Fri tale: one press = hand up, the floor (when free) and the microphone in one go.
+    // Fri tale: one press = hand up, the floor (when there is room) and the microphone in one go.
     private async Task TalkNowAsync()
     {
         Hub.RaiseHand(_key, _name);
-        _stage = Hub.OnStage;
-        if (_stage?.Viewer == _key) await GoOnAirAsync();
+        _speakers = Hub.Speakers();
+        if (Mine is not null) await GoOnAirAsync();
     }
 
     private async Task LeaveFloorAsync()
@@ -225,13 +234,22 @@
 
     private async Task ToggleMuteAsync() { _selfMuted = !_selfMuted; await JS.InvokeVoidAsync("kig.guestMute", _selfMuted); }
 
-    // play the guest for everyone else; stop my own microphone if Martin took the floor back
+    // play every other guest (one player per slot); stop my own microphone if Martin took the floor back
     private async Task SyncGuestAsync()
     {
-        var showGuest = _live && _stage is { } g && g.Viewer != _key;
-        if (showGuest && !_guestPlaying) { _guestPlaying = true; await JS.InvokeVoidAsync("kig.play", "guestv", _self, "gaest", "OnGuestPlayer"); if (!_muted) await JS.InvokeVoidAsync("kig.unmute", "guestv"); }
-        else if (!showGuest && _guestPlaying) { _guestPlaying = false; await JS.InvokeVoidAsync("kig.stop", "guestv"); }
-        if (_onAir && _stage?.Viewer != _key) { _onAir = false; _selfMuted = false; await JS.InvokeVoidAsync("kig.guestStop"); _handNote = ""; }
+        HashSet<int> slots = _live ? Others.Select(o => o.Slot).ToHashSet() : [];
+        foreach (var slot in slots.Where(s => !_guestPlaying.Contains(s)).ToList())
+        {
+            _guestPlaying.Add(slot);
+            await JS.InvokeVoidAsync("kig.play", $"guest-{slot}", _self, $"gaest{slot}", "OnGuestPlayer");
+            if (!_muted) await JS.InvokeVoidAsync("kig.unmute", $"guest-{slot}");
+        }
+        foreach (var slot in _guestPlaying.Where(s => !slots.Contains(s)).ToList())
+        {
+            _guestPlaying.Remove(slot);
+            await JS.InvokeVoidAsync("kig.stop", $"guest-{slot}");
+        }
+        if (_onAir && Mine?.Slot != _onAirSlot) { _onAir = false; _selfMuted = false; await JS.InvokeVoidAsync("kig.guestStop"); _handNote = ""; }
     }
 
     private string PlayerText => _player switch
@@ -261,20 +279,22 @@
             StateHasChanged();
         }
         if (_self is not null && _key.Length > 0) await SyncGuestAsync();
+        if (_name.Length > 0) await JS.InvokeVoidAsync("kig.scrollEnd", "kig-q");
         if (_live && !_playing) { _playing = true; await JS.InvokeVoidAsync("kig.play", "player", _self); }
         else if (!_live && _playing) { _playing = false; _player = ""; await JS.InvokeVoidAsync("kig.stop", "player"); }
     }
 
     private sealed record ViewerInfo(string Key, string Name);
 
-    [JSInvokable] public void OnPlayer(string state) { _player = state; InvokeAsync(StateHasChanged); }
+    [JSInvokable] public void OnPlayer(string state, string id) { _player = state; InvokeAsync(StateHasChanged); }
 
     private void Load()
     {
         (_live, _title, _next, _questions, _poll, _shownIdea) = Hub.Read(s => (s.Live, s.Title, s.Next,
             s.Questions.TakeLast(80).ToArray(), s.Polls.LastOrDefault(), s.Ideas.LastOrDefault(i => i.Shown)));
         _answering = _questions.LastOrDefault(q => q.Status == "svarer");
-        _stage = Hub.OnStage;
+        _speakers = Hub.Speakers();
+        _floorFull = Hub.FloorFull;
         _freeTalk = Hub.FreeTalk;
         _raised = Hub.Hands().Any(h => h.Viewer == _key);
         _viewers = Hub.Viewers;
@@ -287,7 +307,7 @@
     {
         _muted = false;
         await JS.InvokeVoidAsync("kig.unmute", "player");
-        if (_guestPlaying) await JS.InvokeVoidAsync("kig.unmute", "guestv");
+        foreach (var slot in _guestPlaying) await JS.InvokeVoidAsync("kig.unmute", $"guest-{slot}");
     }
 
     private async Task SaveNameAsync()
@@ -333,7 +353,13 @@
         Hub.Changed -= OnChanged;
         Hub.Reacted -= OnReacted;
         Hub.Watch(_circuit, false);
-        try { await JS.InvokeVoidAsync("kig.stop", "player"); await JS.InvokeVoidAsync("kig.stop", "guestv"); await JS.InvokeVoidAsync("kig.guestStop"); } catch { }
+        try
+        {
+            await JS.InvokeVoidAsync("kig.stop", "player");
+            foreach (var slot in _guestPlaying) await JS.InvokeVoidAsync("kig.stop", $"guest-{slot}");
+            await JS.InvokeVoidAsync("kig.guestStop");
+        }
+        catch { }
         if (_onAir) Hub.EndFloor(_key);
         Hub.LowerHand(_key);
         _self?.Dispose();

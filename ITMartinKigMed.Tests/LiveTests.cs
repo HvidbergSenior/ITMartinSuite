@@ -108,40 +108,58 @@ public class LiveTests
         f.Raise("x", "Xenia", T0).Should().BeFalse();
         f.Give("x", T0).Should().BeTrue();
         f.Hands.Should().BeEmpty();
-        f.TokenOk(f.OnStage!.Token).Should().BeTrue();
-        f.TokenOk("wrong").Should().BeFalse();
+        var st = f.SpeakerOf("x")!;
+        st.Slot.Should().Be(1);
+        st.Path.Should().Be("gaest1");
+        f.TokenOk(1, st.Token).Should().BeTrue();
+        f.TokenOk(2, st.Token).Should().BeFalse();   // the token only fits its own slot
+        f.TokenOk(1, "wrong").Should().BeFalse();
         f.End("someone else");
-        f.OnStage.Should().NotBeNull();
-        f.End();
-        f.TokenOk(null).Should().BeFalse();
+        f.Speakers.Should().ContainSingle();
+        f.End("x");
+        f.TokenOk(1, st.Token).Should().BeFalse();
+        f.TokenOk(1, null).Should().BeFalse();
     }
 
     [Test]
-    public void Free_talk_gives_the_floor_at_once_one_at_a_time_and_ends_with_the_session()
+    public void Free_talk_lets_up_to_four_on_at_once_and_the_queue_moves_when_one_leaves()
     {
         var f = new Floor();
         f.SetFreeTalk(true, T0);
-        f.Raise("j", "Jacob", T0).Should().BeTrue();
-        f.OnStage!.Name.Should().Be("Jacob");
-        f.Raise("a", "Anna", T0);
-        f.OnStage!.Viewer.Should().Be("j");          // one at a time - Anna waits
-        f.Hands.Should().ContainSingle(h => h.Viewer == "a");
-        f.End("j", T0);
-        f.OnStage!.Viewer.Should().Be("a");          // the next in the queue comes on by herself
+        foreach (var n in new[] { "a", "b", "c", "d", "e" }) f.Raise(n, n.ToUpper(), T0).Should().BeTrue();
+        f.Speakers.Select(s => s.Viewer).Should().Equal("a", "b", "c", "d");
+        f.Speakers.Select(s => s.Slot).Should().Equal(1, 2, 3, 4);
+        f.Full.Should().BeTrue();
+        f.Hands.Should().ContainSingle(h => h.Viewer == "e");   // number five waits
+        f.End("b", T0);
+        f.SpeakerOf("e")!.Slot.Should().Be(2);                   // comes on by herself, in the freed slot
         f.Clear();
         f.FreeTalk.Should().BeFalse();
         f.Raise("j", "Jacob", T0);
-        f.OnStage.Should().BeNull();                 // back to "Giv ordet"
+        f.Speakers.Should().BeEmpty();                           // back to "Giv ordet"
     }
 
     [Test]
-    public void Turning_free_talk_on_lets_the_first_waiting_hand_in()
+    public void Giving_the_floor_when_full_takes_it_from_the_one_who_has_talked_longest()
+    {
+        var f = new Floor();
+        for (var i = 0; i < Floor.MaxSpeakers; i++) { f.Raise($"v{i}", $"V{i}", T0.AddMinutes(i)); f.Give($"v{i}", T0.AddMinutes(i)); }
+        f.Raise("new", "New", T0.AddMinutes(10));
+        f.Give("new", T0.AddMinutes(10)).Should().BeTrue();
+        f.SpeakerOf("v0").Should().BeNull();
+        f.SpeakerOf("new")!.Slot.Should().Be(1);
+        f.Speakers.Should().HaveCount(Floor.MaxSpeakers);
+    }
+
+    [Test]
+    public void Turning_free_talk_on_lets_the_waiting_hands_in()
     {
         var f = new Floor();
         f.Raise("j", "Jacob", T0);
-        f.OnStage.Should().BeNull();
+        f.Raise("a", "Anna", T0);
+        f.Speakers.Should().BeEmpty();
         f.SetFreeTalk(true, T0);
-        f.OnStage!.Viewer.Should().Be("j");
+        f.Speakers.Select(s => s.Viewer).Should().Equal("j", "a");
     }
 
     [Test]
@@ -151,7 +169,7 @@ public class LiveTests
         hub.Ask("v", "V", "en").Should().BeTrue();
         hub.Ask("v", "V", "to").Should().BeFalse();
         hub.Ask("", "", "Martin siger", fromMartin: true).Should().BeTrue();
-        clock.Now = T0.AddSeconds(4);
+        clock.Now = T0.AddSeconds(1);
         hub.Ask("v", "V", "to").Should().BeTrue();
         hub.Read(s => s.Questions.Count).Should().Be(3);
     }
@@ -178,7 +196,7 @@ public class LiveTests
         hub.RaiseHand("v", "V");
         hub.GiveFloor("v");
         hub.EndLive();
-        hub.OnStage.Should().BeNull();
+        hub.Speakers().Should().BeEmpty();
         store.Saved.Live.Should().BeFalse();
         store.Saved.HasContent.Should().BeFalse();
         store.Saved.Next.Should().Be("fre kl. 12");
