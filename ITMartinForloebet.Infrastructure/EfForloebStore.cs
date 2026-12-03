@@ -27,7 +27,7 @@ public sealed class EfForloebStore(IDbContextFactory<ForloebetDbContext> factory
         await using var db = await factory.CreateDbContextAsync();
         return await db.Forloeb.Include(f => f.Trin).AsNoTracking()
             .Where(f => f.Delt)
-            .OrderBy(f => f.ClosedAt != null).ThenByDescending(f => f.UpdatedAt)
+            .OrderByDescending(f => f.Prioritet).ThenBy(f => f.ClosedAt != null).ThenByDescending(f => f.UpdatedAt)
             .ToListAsync();
     }
 
@@ -118,6 +118,7 @@ public static class DependencyInjection
             ("ForudsigelseAt", "ALTER TABLE Forloeb ADD COLUMN ForudsigelseAt TEXT NULL"),
             // 2026-12-03: "Det har jeg også prøvet" counter.
             ("SammeOplevelse", "ALTER TABLE Forloeb ADD COLUMN SammeOplevelse INTEGER NOT NULL DEFAULT 0"),
+            ("Prioritet", "ALTER TABLE Forloeb ADD COLUMN Prioritet INTEGER NOT NULL DEFAULT 0"),
         ];
         foreach (var (name, sql) in wanted.Where(w => !have.Contains(w.Name)))
             await db.Database.ExecuteSqlRawAsync(sql);
