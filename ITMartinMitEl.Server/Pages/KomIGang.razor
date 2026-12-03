@@ -24,12 +24,15 @@
     <div class="k-card small">I demoen gemmer vi ikke noget. <a href="/logout?next=/opret">Opret din egen MinElpris</a> for at sætte jeres hjem op.</div>
 }
 
+@* A wizard: its cards never fold (data-nofold), and "Spring over"/"Tilbage" are quiet ghost buttons so the one
+   real action on each step stands out (user 2026-12-03: "ui is important so look at spacing and css"). *@
+<div class="setup" data-nofold>
 @switch (_step)
 {
     case 1:
         <Onboarding InWizard="true" OnChanged="Next" />
         <div class="setup-nav">
-            <button class="k-btn" @onclick="Next">Spring over – det kan gøres senere</button>
+            <button class="k-btn k-btn-ghost" @onclick="Next">Spring over – det kan gøres senere</button>
         </div>
         break;
 
@@ -49,14 +52,16 @@
                         var on = Setup.Has(_id, dev.CatalogId);
                         <button class="setup-row @(on ? "on" : "")" aria-pressed="@(on ? "true" : "false")" @onclick="() => Tick(dev.CatalogId, !on)">
                             <span class="setup-box">@(on ? "✓" : "")</span>
-                            <span><b>@dev.Entry.Name</b><small>@SetupDevices.HowToMeasure(dev.Measure)</small></span>
+                            @* The measure hint only on a ticked row - on every row it doubled the list (user 2026-12-03, ui/spacing). *@
+                            <span><b>@dev.Entry.Name</b>@if (on) { <small>@SetupDevices.HowToMeasure(dev.Measure)</small> }</span>
                         </button>
                     }
                 </div>
             </section>
         }
-        <section class="k-card">
-            <h2 class="k-card-title">Tag billeder af mærkepladerne</h2>
+        @* Photos are optional: folded away, so "Videre" is the one button on the step (user 2026-12-03, ui). Open while photos wait. *@
+        <details class="install-dev setup-photos" open="@(_pending.Count > 0 || _saved.Count > 0 || _problems.Count > 0)">
+            <summary>Vil I have jeres egne modeller? Tag billeder af mærkepladerne</summary>
             <p class="small">Op til @SetupWizard.PhotosPerRead billeder ad gangen – de læses samlet. Mærkepladen sidder inden i lågen eller bagpå.</p>
             @if (_pending.Count > 0)
             {
@@ -86,19 +91,27 @@
             }
             @foreach (var s in _saved) { <div class="appl-row small"><span>Gemt</span><b>@s</b></div> }
             @foreach (var p in _problems) { <p class="small lvl-expensive">@p</p> }
-        </section>
+        </details>
         <div class="setup-nav">
             <button class="k-btn k-btn-primary k-btn-block" @onclick="Next">Videre</button>
-            <button class="k-btn" @onclick="Back">Tilbage</button>
+            <button class="k-btn k-btn-ghost" @onclick="Back">Tilbage</button>
         </div>
         break;
 
     case 3:
-        @if (_findings.Count == 0)
+        @if (_findings.Count == 0 && string.IsNullOrWhiteSpace(Store.Get().Settings.MeteringPointId))
+        {
+            @* Meter skipped in step 1 (user 2026-12-03: the contract is in his wife's name) - say that, not "too few days". *@
+            <div class="k-card">
+                <h2 class="k-card-title">Ingen elmåler endnu</h2>
+                <p class="small">Når jeres elmåler er forbundet, viser vi her, hvad forbruget tyder på. Det kan gøres senere under Mere → Indstillinger.</p>
+            </div>
+        }
+        else if (_findings.Count == 0)
         {
             <div class="k-card">
                 <h2 class="k-card-title">Måleren har ikke nok dage endnu</h2>
-                <p class="small">Vi skal bruge mindst @MeterDetective.MinDays hele dage fra jeres elmåler. Datahub er 1–2 dage bagud – kig under Dag om en uges tid.</p>
+                <p class="small">Vi skal bruge mindst @MeterDetective.MinDays hele dage fra jeres elmåler. Datahub er 1–2 dage bagud – prøv igen om en uges tid under Mere → Indstillinger.</p>
             </div>
         }
         else
@@ -132,7 +145,7 @@
         }
         <div class="setup-nav">
             <button class="k-btn k-btn-primary k-btn-block" @onclick="Next">Videre</button>
-            <button class="k-btn" @onclick="Back">Tilbage</button>
+            <button class="k-btn k-btn-ghost" @onclick="Back">Tilbage</button>
         </div>
         break;
 
@@ -152,14 +165,23 @@
             {
                 <div class="appl-row small"><span>Jeres elselskab</span><b>@supplier</b></div>
             }
+            else
+            {
+                @* No meter = we do not know the elselskab - ask (user 2026-12-03: "im in nrgi"). *@
+                <label class="k-label" for="supplier">Jeres elselskab</label>
+                <select class="k-select" id="supplier" value="@Store.Get().Settings.SupplierId" @onchange="PickSupplier">
+                    @foreach (var sp in SupplierPreset.All.Where(p => p.Id != "custom")) { <option value="@sp.Id">@sp.Name</option> }
+                </select>
+            }
             <button class="k-btn k-btn-primary k-btn-block mt-s" @onclick='() => FinishTo("/elselskab")'>Sammenlign elselskaber</button>
         </section>
         <div class="setup-nav">
-            <button class="k-btn k-btn-block" @onclick='() => FinishTo("/")'>Vis min forside</button>
-            <button class="k-btn" @onclick="Back">Tilbage</button>
+            <button class="k-btn k-btn-ghost" @onclick='() => FinishTo("/")'>Vis min forside</button>
+            <button class="k-btn k-btn-ghost" @onclick="Back">Tilbage</button>
         </div>
         break;
 }
+</div>
 
 @code {
     private static readonly CultureInfo Da = new("da-DK");
@@ -193,6 +215,13 @@
     }
 
     // The demo household is shared by every visitor - it only moves on this screen, never in the household.
+    private void PickSupplier(ChangeEventArgs e)
+    {
+        var id = e.Value?.ToString() ?? "";
+        if (_demo || SupplierPreset.All.All(p => p.Id != id)) return;
+        Store.Update(d => d.Settings.SupplierId = id);
+    }
+
     private void Next() { if (_demo) { _step = SetupWizard.Clamp(_step + 1); LoadStep(); } else { Setup.Next(_id); Load(); } }
     private void Back() { if (_demo) { _step = SetupWizard.Clamp(_step - 1); LoadStep(); } else { Setup.Back(_id); Load(); } }
     private void Tick(string catalogId, bool on) { if (!_demo) Setup.Tick(_id, catalogId, on); }

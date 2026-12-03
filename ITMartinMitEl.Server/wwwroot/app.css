@@ -317,7 +317,9 @@ details.fold[open] summary::after { content: "－"; }
 .linkish { background: none; border: 0; color: var(--accent); font: inherit; cursor: pointer; margin-top: 10px; }
 .install-guide ol { padding-left: 20px; display: grid; gap: 4px; margin: 6px 0 4px; }
 .install-dev { border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; margin-top: 8px; }
-.install-dev summary { font-weight: 700; cursor: pointer; }
+.install-dev summary { font-weight: 600; font-size: .95rem; cursor: pointer; }
+.install-dev ol { margin: 6px 0 4px; padding-left: 1.5em; }
+.install-dev li { margin: 3px 0; }
 .now-calc { color: var(--muted); font-size: .92rem; font-weight: 600; margin-top: 6px; }
 .machine-pick { margin-bottom: 10px; }
 .now-compare-machines { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
@@ -591,16 +593,18 @@ details.card.fold[open] > summary { margin-bottom: 8px; }
 .setup-dot.done { background: var(--accent); opacity: .5; }
 .setup-dot.now { background: var(--accent); }
 .setup-steps .small { margin-left: 6px; }
-.setup-list { display: grid; gap: 8px; }
-.setup-row { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg3); color: var(--text); font: inherit; cursor: pointer; touch-action: manipulation; }
-.setup-row.on { border-color: var(--accent); }
+.setup-list { display: grid; gap: 6px; margin-top: 4px; }
+.setup-row { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; min-height: 48px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg2); color: var(--text); font: inherit; cursor: pointer; touch-action: manipulation; }
+.setup-row.on { border-color: var(--accent); background: var(--k-accent-soft, var(--bg3)); }
 .setup-row b { display: block; }
 .setup-row small { display: block; opacity: .75; margin-top: 2px; }
-.setup-box { flex: 0 0 26px; height: 26px; border-radius: 7px; border: 2px solid var(--border); display: grid; place-items: center; font-weight: 700; }
+.setup-box { flex: 0 0 26px; height: 26px; border-radius: 7px; border: 2px solid var(--muted); display: grid; place-items: center; font-weight: 700; }
 .setup-row.on .setup-box { background: var(--accent); border-color: var(--accent); color: var(--k-accent-text); }
 .setup-yesno { display: flex; gap: 8px; }
 .setup-yesno .k-btn { flex: 1; }
-.setup-nav { display: grid; gap: 8px; margin: 4px 0 16px; }
+.setup-nav { display: grid; gap: 4px; margin: 4px 0 16px; }
+.setup-photos { margin: 0 0 12px; background: var(--bg2); padding: 10px 14px; }
+.setup-photos[open] summary { margin-bottom: 6px; }
 
 /* Kolibri look pass (2026-12-01 prod plan step 4): no style="" in the markup - these named classes instead. */
 .form-row { margin-bottom: 12px; }

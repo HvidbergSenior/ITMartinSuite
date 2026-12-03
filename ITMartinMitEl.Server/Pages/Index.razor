@@ -49,7 +49,8 @@ else
     var best = _view.Cheapest(m, QuarterNow(), night: true);
     var hasTomorrow = _snap.Tomorrow?.Hours.Count > 0;
     var gridName = _s.GridName is { Length: > 0 } sg ? sg : ShortGrid(_s.Meter?.GridOperatorName ?? "");
-    var supplierName = _s.Meter?.SupplierName ?? "";
+    // From the meter, else the one picked in Kom i gang / Indstillinger (2026-12-03).
+    var supplierName = _s.Meter?.SupplierName is { Length: > 0 } ms ? ms : FrontPageUseCases.SupplierName(_s);
     // A free-app machine (dishwasher ages, car sizes) or one of the household's own. A new household without own machines
     // gets exactly the free app's choice: Opvaskemaskine (Ny/Almindelig/Gammel) and Elbil (Lille/Mellem/Stor).
     var kind = FixedKind;

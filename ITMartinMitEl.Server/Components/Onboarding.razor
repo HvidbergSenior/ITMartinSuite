@@ -31,8 +31,8 @@ else if (InWizard && _connected)
 else if (!_connected)
 {
     <div class="k-card">
-        <h2 class="k-card-title">Kom i gang – det tager 2 minutter</h2>
-        <p class="small">Forbind din elmåler én gang med MitID. Så henter vi selv resten: din adresse, dit netselskab, dit elselskab, dit forbrug time for time flere år tilbage – alt det, der skal til for at finde ud af, hvor du kan spare.</p>
+        <h2 class="k-card-title">@(InWizard ? "Forbind jeres elmåler" : "Kom i gang – det tager 2 minutter")</h2>
+        <p class="small">Én gang med MitID. Så henter vi selv adresse, netselskab, elselskab og forbrug.</p>
         <details class="install-dev" data-remember="onb-howto" open>
             <summary>Sådan henter du din nøgle (token) på eloverblik.dk</summary>
             <ol class="small">
