@@ -471,3 +471,13 @@ html, body, button, .bar-col, .chip { touch-action: manipulation; }
 .fc-band-legend { width: 26px; height: 10px; }
 .fc-today-legend { width: 3px; height: 14px; }
 .fc-warn { color: var(--muted); margin: -4px 0 8px; }
+/* "Hvad er med i prisen?" (2026-12-03): the parts add up to the number. */
+.parts-total { margin-bottom: 10px; }
+.parts { display: grid; gap: 8px; }
+.part-row { display: grid; grid-template-columns: minmax(8em, 1.2fr) 1fr auto; align-items: center; gap: 10px; }
+.part-name { font-weight: 600; }
+.part-name small { display: block; font-weight: 400; color: var(--muted); font-size: .75rem; }
+.part-bar { height: 10px; border-radius: 5px; background: var(--bg3); overflow: hidden; }
+.part-bar > span { display: block; height: 100%; background: var(--accent); border-radius: 5px; }
+.part-kr { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.part-sum { border-top: 1px solid var(--k-border); padding-top: 6px; font-weight: 700; }

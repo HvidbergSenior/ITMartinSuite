@@ -373,6 +373,38 @@ else
         </section>
     }
 
+    @* What is in the number (user 2026-12-03: "Different apps show different prices... User ONLY uses the number...
+       Difficult domain needs to be transparent!!!"). The parts of the price right now, adding up to the number shown. *@
+    @if (_view.PartsAt(QuarterNow()) is { } pp && pp.TotalKrPerKwh > 0)
+    {
+        var moms = pp.MomsKrPerKwh;
+        var parts = new (string Name, string Who, double Kr)[]
+        {
+            ("Elprisen", "markedet, samme for alle", pp.SpotKrPerKwh),
+            ("Elselskabets tillæg", FrontPageUseCases.SupplierName(_s) is { Length: > 0 } sup ? sup : "typisk elselskab", pp.LeverandoertillaegKrPerKwh),
+            ("Nettarif", _gridName.Length > 0 ? _gridName : "dit netselskab", pp.NettarifKrPerKwh),
+            ("Energinet", "transport i hele landet", pp.EnerginetTarifKrPerKwh),
+            ("Elafgift", "staten", pp.ElafgiftKrPerKwh),
+            ("Moms 25 %", "staten", moms),
+        };
+        <section class="k-card">
+            <h2 class="k-card-title">Hvad er med i prisen?</h2>
+            <div class="parts-total">Lige nu: <b>@Kr(pp.TotalKrPerKwh) kr pr. kWh</b> – med alt, det du faktisk betaler.</div>
+            <div class="parts">
+                @foreach (var (name, who, kr) in parts)
+                {
+                    <div class="part-row">
+                        <span class="part-name">@name<small>@who</small></span>
+                        <span class="part-bar" aria-hidden="true"><span style="width:@((100 * Math.Max(0, kr) / pp.TotalKrPerKwh).ToString("0.0", CultureInfo.InvariantCulture))%"></span></span>
+                        <span class="part-kr">@Kr(kr) kr</span>
+                    </div>
+                }
+                <div class="part-row part-sum"><span class="part-name">I alt</span><span></span><span class="part-kr">@Kr(pp.TotalKrPerKwh) kr</span></div>
+            </div>
+            <div class="k-muted small u-mt6">Mange apps – også elselskabernes – viser kun elprisen, nogle med moms. Derfor er tallet dér lavere end her. Sammenlign altid „med alt“ med „med alt“.</div>
+        </section>
+    }
+
     @if (strip.Count > 0)
     {
         <section class="k-card">

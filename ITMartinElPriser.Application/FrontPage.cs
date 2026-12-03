@@ -32,6 +32,12 @@ public sealed class NowView(HouseholdSettings settings, List<PricePoint> raw, Pr
         raw.Count == 0 ? null : PriceModel.CheapestAtNight(raw, Settings, Machine.ToAppliance(), from);
 
     public bool IsQuiet(DateTime t) => PriceModel.IsQuiet(t, Settings);
+
+    /// <summary>The price of the quarter that holds <paramref name="t"/>, split into its parts (market price, elselskab,
+    /// nettarif, Energinet, elafgift, moms) - user 2026-12-03: "different apps show different prices... the user ONLY uses
+    /// the number... needs to be transparent". Null = no price for that time.</summary>
+    public PricedPoint? PartsAt(DateTime t) =>
+        raw.Where(p => p.TimeDk <= t && p.TimeDk > t.AddHours(-1)).MaxBy(p => p.TimeDk) is { } p ? PriceBreakdownCalculator.Compute(p, Settings) : null;
 }
 
 /// <summary>Where the visitor's home is - the grid company there decides the price.</summary>
