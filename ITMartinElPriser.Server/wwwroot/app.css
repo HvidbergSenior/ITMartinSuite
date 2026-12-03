@@ -450,3 +450,14 @@ html, body, button, .bar-col, .chip { touch-action: manipulation; }
 .fc-val { text-align: right; font-weight: 600; white-space: nowrap; }
 .fc-val small { display: block; font-weight: 400; color: var(--muted); font-size: .75rem; }
 .fc-cheap { grid-column: 2 / -1; font-size: .8rem; color: var(--muted); }
+
+/* The dear-day tag (2026-12-03): one big sentence, the numbers, one thing to do. Colour AND words, never colour alone. */
+.day-tag { margin: 4px 0 12px; padding: 12px 14px; border-radius: var(--k-radius); border: 2px solid var(--expensive);
+    background: color-mix(in srgb, var(--expensive) 10%, transparent); text-align: center; }
+.day-tag-head { font-size: 1.25rem; font-weight: 700; color: var(--expensive); margin-bottom: 4px; }
+.day-tag-do { font-weight: 600; margin-top: 6px; }
+/* One word per forecast day. */
+.fc-verdict { grid-column: 2 / -1; font-size: .85rem; font-weight: 600; }
+.fc-cheaper { color: var(--cheap); }
+.fc-dearer { color: var(--expensive); }
+.fc-uncertain { color: var(--muted); font-weight: 400; }

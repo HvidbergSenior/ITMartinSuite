@@ -119,6 +119,16 @@ else
     var m = Current;
     <section class="k-card now-tile @lvl">
         <h2 class="k-card-title">Prisen lige nu</h2>
+        @* The dear-day tag (user 2026-12-03, ADHD first): one big sentence + one thing to do, from REAL prices only -
+           today's average against the 30 days before (Domain DayLevel). Nothing is shown on an ordinary day. *@
+        @if (_dayLevel is { IsExtremelyDear: true } dl)
+        {
+            <div class="day-tag" role="status">
+                <div class="day-tag-head">I dag er strømmen meget dyr</div>
+                <div>Snit @Kr(dl.TodayAvg) kr pr. kWh – normalt ca. @Kr(dl.NormalAvg) kr.</div>
+                <div class="day-tag-do">@DearDayAdvice(dl)</div>
+            </div>
+        }
         @* Hidden 2026-11-26 (user: "remove ... should be hidden, maybe visible later") - flip ShowDetails to bring them back.
            First visit still asks "Hvor bor du?" in its own box above. *@
         @if (ShowDetails)
@@ -471,10 +481,27 @@ else
                             <span class="fc-dot" style="left:@Pos(d.Avg)%"></span>
                         </span>
                         <span class="fc-val">ca. @Kr(d.Avg) kr<small>@Kr(d.AvgLow)–@Kr(d.AvgHigh)</small></span>
+                        @* One honest word per day (user 2026-12-03): only "billigere/dyrere" when the whole interval is on one side of today. *@
+                        @if (_snap?.Today is { } td)
+                        {
+                            var v = DayLevel.Compare(d, td.Avg);
+                            <span class="fc-verdict fc-@v.ToString().ToLowerInvariant()">@(v switch
+                            {
+                                ForecastVerdict.Cheaper => "Sandsynligvis billigere end i dag",
+                                ForecastVerdict.Dearer => "Sandsynligvis dyrere end i dag",
+                                _ => "For usikkert at sige",
+                            })</span>
+                        }
                         <span class="fc-cheap">Billigst kl. @d.Cheapest.Start.Hour: ca. @Kr(d.Cheapest.Kr) kr (@Kr(d.Cheapest.LowKr)–@Kr(d.Cheapest.HighKr))</span>
                     </div>
                 }
             </div>
+            <details class="calc-fold" data-remember="gaet-forklaring">
+                <summary>Sådan læser du det</summary>
+                <p class="small u-mt6">Prikken er gættet. Den lyse stribe er, hvor prisen lander 9 ud af 10 gange.</p>
+                <p class="small">Brug det til at vælge en <b>dag</b> til vask, opvask og elbil – ikke en bestemt time.</p>
+                <p class="small">Kun når hele striben ligger under i dag, står der „billigere“. De rigtige priser for i morgen kommer ca. kl. 13.</p>
+            </details>
             <div class="k-muted small u-mt6">
                 Pris pr. kWh i snit over døgnet. Et gæt ud fra vejrudsigten (elpriser.org) – ikke rigtige priser. 9 ud af 10 timer
                 @(fc.Stretch.Checked > 0 ? $"har ligget inden for intervallet de sidste {fc.Stretch.Checked / 24 / 8} dage" : "ligger inden for intervallet")
@@ -649,9 +676,31 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1)
             _forecast = await Forecasts.DaysAsync(_view.Settings, _snap?.Tomorrow is not null ? today.AddDays(1) : today);
         }
         catch { }
+        // The dear-day tag: awaited here (cached per day after the first ask) so it never pops in and pushes the page down.
+        // At most 4 seconds - a slow Energinet only means no tag.
+        try
+        {
+            if (_snap?.Today is { } td)
+            {
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+                _dayLevel = await Front.DayLevelAsync(_view.Settings, td.Avg, cts.Token);
+            }
+        }
+        catch { _dayLevel = null; }
     }
 
     private ForecastUseCases.Answer? _forecast;
+    private DayLevelAnswer? _dayLevel;
+
+    // One thing to do on a dear day (ADHD: one action, not a list). Tomorrow's real prices win over the guess.
+    private string DearDayAdvice(DayLevelAnswer dl)
+    {
+        if (_snap?.Tomorrow is { Hours.Count: > 0 } tm)
+            return tm.Avg < dl.TodayAvg * 0.85 ? $"Vent med det, der kan vente – i morgen er billigere (snit {Kr(tm.Avg)} kr)." : "Vent med det, der kan vente – og brug de billigste timer.";
+        if (_forecast?.Days.FirstOrDefault() is { } f && DayLevel.Compare(f, dl.TodayAvg) == ForecastVerdict.Cheaper)
+            return "Vent med det, der kan vente – i morgen ser billigere ud.";
+        return "Vent med det, der kan vente – og brug de billigste timer.";
+    }
 
     private string _postal = "", _gridName = "";
     private bool _searching;

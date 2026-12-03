@@ -66,6 +66,15 @@ public sealed class FrontPageUseCases(IPriceSource prices, IHouseholdPrefs prefs
         return Hindsight.For(raw, s, machine.ToAppliance(), today);
     }
 
+    /// <summary>Is today dear in general? Today's real average against the 30 days before, in the household's own kr
+    /// (user 2026-12-03). The past days come from the same per-day cache as "Hvad havde du sparet?". Null = not enough days.</summary>
+    public async Task<DayLevelAnswer?> DayLevelAsync(HouseholdSettings s, double todayAvg, CancellationToken ct = default)
+    {
+        var today = DateOnly.FromDateTime(DkTime.Now);
+        var past = await prices.GetRangeAsync(today.AddDays(-30), today, s.PriceArea, ct);
+        return DayLevel.For(todayAvg, DayLevel.DailyAverages(past, s));
+    }
+
     /// <summary>What the prices are worked out with, for Besked: "DK1 · N1 · NRGi Time".</summary>
     public string Describe() => HouseholdText.Describe(prefs.Get());
 
