@@ -1,8 +1,8 @@
 @page "/regning"
 @using ITMartinElPriser.Infrastructure
 @using System.Globalization
-@inject ElectricityPriceService Prices
-@inject HouseholdStore Store
+@inject ITMartinElPriser.Application.IPriceSource Prices
+@inject ICurrentHousehold Store
 @inject ConsumptionStore Consumption
 
 <PageTitle>Regning – MinElpris</PageTitle>

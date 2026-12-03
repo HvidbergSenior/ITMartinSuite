@@ -1,10 +1,10 @@
 @page "/dag"
 @using ITMartinElPriser.Infrastructure
 @using System.Globalization
-@inject ElectricityPriceService Prices
-@inject HouseholdStore Store
+@inject ITMartinElPriser.Application.IPriceSource Prices
+@inject ICurrentHousehold Store
 @inject ConsumptionStore Consumption
-@inject ConsumptionSync Sync
+@inject IMeterSync Sync
 @inject NavigationManager Nav
 
 <PageTitle>Dag – MinElpris</PageTitle>

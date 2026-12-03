@@ -1,14 +1,12 @@
-using ITMartinElPriser.Infrastructure;
+using ITMartinElPriser.Application;
 using ITMartinElPriser.Domain;
 
 using ITMartinMitEl.Domain;
-using ITMartinMitEl.Application;
-using ITMartinMitEl.Infrastructure;
 
-namespace ITMartinMitEl.Server.Services;
+namespace ITMartinMitEl.Application;
 
 // "I just started the dishwasher" -> a priced, permanent entry.
-public sealed class RunLogService(ElectricityPriceService prices, HouseholdStore store)
+public sealed class RunLogService(IPriceSource prices, ICurrentHousehold store)
 {
     public async Task<RunEntry?> LogAsync(Guid applianceId, DateTime startedAt, int? program = null, CancellationToken ct = default, TestRecipe? test = null)
     {

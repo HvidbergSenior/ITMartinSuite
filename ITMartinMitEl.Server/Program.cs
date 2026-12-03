@@ -96,6 +96,8 @@ builder.Services.AddSingleton(sp => new EloverblikService(new HttpClient { Timeo
 builder.Services.AddSingleton<ConsumptionSync>();
 builder.Services.AddScoped<PriceProfileService>();   // same: it reads the signed-in household's settings
 builder.Services.AddHostedService(sp => sp.GetRequiredService<ConsumptionSync>());
+builder.Services.AddSingleton<IMeterSync>(sp => sp.GetRequiredService<ConsumptionSync>());   // pages reach the meter through the port
+builder.Services.AddScoped<ICurrentHousehold>(sp => sp.GetRequiredService<HouseholdStore>());
 
 
 // Accounts (phase 2). The household holds the meter token, devices and run log,

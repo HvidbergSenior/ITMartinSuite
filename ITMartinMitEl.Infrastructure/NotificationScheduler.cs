@@ -1,14 +1,14 @@
-using ITMartinElPriser.Infrastructure;
+using ITMartinElPriser.Application;
+using Microsoft.Extensions.Hosting;
 using System.Globalization;
 using ITMartinElPriser.Domain;
 
 using ITMartinMitEl.Domain;
 using ITMartinMitEl.Application;
-using ITMartinMitEl.Infrastructure;
 
 using PushSubscriber = ITMartinMitEl.Domain.PushSubscriber;
 
-namespace ITMartinMitEl.Server.Services;
+namespace ITMartinMitEl.Infrastructure;
 
 // Every few minutes: look at today's cheapest (and dearest) window and, if
 // it starts about an hour from now, tell everyone who asked. The "window"
@@ -20,7 +20,7 @@ namespace ITMartinMitEl.Server.Services;
 // the tick runs for every household - each has its own price area, appliances
 // and subscribers.
 public sealed class NotificationScheduler(
-    ElectricityPriceService prices,
+    IPriceSource prices,
     HouseholdRegistry registry,
     PushService push,
     ILogger<NotificationScheduler> logger) : BackgroundService

@@ -1,3 +1,4 @@
+using ITMartinMitEl.Application;
 using System.Text.Json;
 using ITMartinElPriser.Domain;
 using ITMartinMitEl.Domain;
@@ -10,7 +11,7 @@ namespace ITMartinMitEl.Infrastructure;
 /// and written back to the database. The in-memory shape is unchanged, so the pages and
 /// the notification jobs did not have to learn anything new.
 /// </summary>
-public sealed class HouseholdStore
+public sealed class HouseholdStore : ICurrentHousehold
 {
     private static readonly JsonSerializerOptions JsonOpts = new() { WriteIndented = true };
 

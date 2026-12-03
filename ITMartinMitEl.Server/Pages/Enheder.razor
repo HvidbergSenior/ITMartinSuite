@@ -1,9 +1,9 @@
 @page "/enheder"
 @using ITMartinElPriser.Infrastructure
 @using System.Globalization
-@inject ElectricityPriceService Prices
+@inject ITMartinElPriser.Application.IPriceSource Prices
 @inject PriceProfileService Profiles
-@inject HouseholdStore Store
+@inject ICurrentHousehold Store
 @inject ConsumptionStore Consumption
 @inject PhotoReader Photos
 @inject ITMartinElPriser.Application.RunMeasuringUseCases Measuring

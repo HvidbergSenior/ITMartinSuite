@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ITMartinMitEl.Domain\ITMartinMitEl.Domain.csproj" />
+        <ProjectReference Include="..\ITMartinElPriser.Application\ITMartinElPriser.Application.csproj" />
   </ItemGroup>
 
 </Project>

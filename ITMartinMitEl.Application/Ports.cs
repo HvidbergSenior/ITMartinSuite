@@ -71,3 +71,18 @@ public interface IPhotoBatchReader
 {
     Task<IReadOnlyList<PhotoResult>> IdentifyManyAsync(IReadOnlyList<PhotoInput> photos, CancellationToken ct = default);
 }
+
+/// <summary>The signed-in household's own data (one per request) - for use cases that read or change it.</summary>
+public interface ICurrentHousehold
+{
+    Guid HouseholdId { get; }
+    HouseholdData Get();
+    void Update(Action<HouseholdData> change);
+}
+
+/// <summary>Fetching the household's meter from Eloverblik (Datahub). False = no token/meter, or Datahub said no.</summary>
+public interface IMeterSync
+{
+    Task<bool> SyncAsync(Guid householdId, CancellationToken ct = default, int days = 8);
+    Task<bool> EnsureDayAsync(Guid householdId, DateOnly date, CancellationToken ct = default);
+}

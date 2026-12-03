@@ -1,10 +1,10 @@
+using Microsoft.Extensions.Hosting;
 using ITMartinElPriser.Domain;
 
 using ITMartinMitEl.Domain;
 using ITMartinMitEl.Application;
-using ITMartinMitEl.Infrastructure;
 
-namespace ITMartinMitEl.Server.Services;
+namespace ITMartinMitEl.Infrastructure;
 
 // Pulls the last week of meter readings a few times a day, for every household that
 // has given us a token. Datahub is typically 1-2 days behind, so re-fetching a whole
@@ -12,7 +12,7 @@ namespace ITMartinMitEl.Server.Services;
 public sealed class ConsumptionSync(
     EloverblikService eloverblik,
     HouseholdRegistry registry,
-    ILogger<ConsumptionSync> logger) : BackgroundService
+    ILogger<ConsumptionSync> logger) : BackgroundService, IMeterSync
 {
     /// <summary>When the 6-hourly round last finished (null = not yet since start) - /health reads it (2026-12-01).</summary>
     public DateTime? LastRoundUtc { get; private set; }

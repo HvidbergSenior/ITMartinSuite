@@ -1,16 +1,14 @@
-using ITMartinElPriser.Infrastructure;
+using ITMartinElPriser.Application;
 using ITMartinElPriser.Domain;
 
 using ITMartinMitEl.Domain;
-using ITMartinMitEl.Application;
-using ITMartinMitEl.Infrastructure;
 
-namespace ITMartinMitEl.Server.Services;
+namespace ITMartinMitEl.Application;
 
 // The "typical day" curve: hour-by-hour average over the last two weeks of
 // published prices. Built once and kept for six hours - the days it is made
 // of never change, only the window slides.
-public sealed class PriceProfileService(ElectricityPriceService prices, HouseholdStore store)
+public sealed class PriceProfileService(IPriceSource prices, ICurrentHousehold store)
 {
     public const int Days = 14;
     private readonly object _lock = new();

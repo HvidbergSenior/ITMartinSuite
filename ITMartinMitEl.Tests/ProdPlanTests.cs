@@ -28,9 +28,12 @@ public class LayerTests
     }
 
     [Test]
-    public void Application_knows_only_the_Domain()
+    public void Application_knows_only_the_Domain_and_the_free_apps_ports()
     {
-        Refs(Application).Where(n => n.StartsWith("ITMartin")).Should().BeSubsetOf(["ITMartinMitEl.Domain", "ITMartinElPriser.Domain"]);
+        // ElPriser.Application = the free app's price ports (IPriceSource) - inward, like a shared kernel (2026-12-03).
+        // Never any Infrastructure or Server.
+        Refs(Application).Where(n => n.StartsWith("ITMartin")).Should().BeSubsetOf(["ITMartinMitEl.Domain", "ITMartinElPriser.Domain", "ITMartinElPriser.Application"]);
+        Refs(Application).Should().NotContain(n => n.EndsWith(".Infrastructure") || n.EndsWith(".Server"));
         Refs(Application).Should().NotContain(n => n.StartsWith("Microsoft.EntityFrameworkCore") || n.StartsWith("Microsoft.AspNetCore"));
     }
 
@@ -46,6 +49,20 @@ public class LayerTests
             .Distinct()
             .ToList();
         offenders.Should().BeEmpty("pages and endpoints go through the Application (AccountService, AdvisorService, ...)");
+    }
+
+    [Test]
+    public void Pages_use_the_ports_not_the_concrete_store_or_price_service()
+    {
+        var concrete = new[] { typeof(HouseholdStore), typeof(ITMartinElPriser.Infrastructure.ElectricityPriceService), typeof(ConsumptionSync) };
+        var offenders = Server.GetTypes()
+            .Where(t => t.Namespace?.EndsWith(".Pages") == true || t.Namespace?.EndsWith(".Components") == true)
+            .SelectMany(t => t.GetProperties(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public).Select(p => (t, p.PropertyType)))
+            .Where(x => concrete.Contains(x.PropertyType))
+            .Select(x => $"{x.t.Name}: {x.PropertyType.Name}")
+            .Distinct()
+            .ToList();
+        offenders.Should().BeEmpty("pages go through ICurrentHousehold, IPriceSource and IMeterSync (2026-12-03)");
     }
 }
 
