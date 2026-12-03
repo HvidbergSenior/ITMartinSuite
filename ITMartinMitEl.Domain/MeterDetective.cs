@@ -32,9 +32,11 @@ public static class MeterDetective
         var nightMins = days.Select(g => g.Where(h => h.Key.Hour is >= 1 and <= 5).Select(h => h.Value).DefaultIfEmpty(0).Min()).ToList();
         var baseKwh = Median(nightMins);
         result.Add(new MeterFinding("grundforbrug", "",
-            $"Huset bruger mindst ca. {baseKwh * 1000:0} W hele døgnet",
-            $"Om natten kl. 1-5, når alt burde være slukket, viser måleren typisk {baseKwh.ToString("0.00", System.Globalization.CultureInfo.GetCultureInfo("da-DK"))} kWh i timen. " +
-            "Det er køl og frys, router, standby, pumper – det der altid kører.",
+            // User 2026-12-03 "should be explained better": say what it IS (always on), how we know (the night), and that it runs by day too.
+            $"Ca. {baseKwh * 1000:0} W er altid tændt hos jer",
+            $"Om natten kl. 1–5, mens I sover, bruger huset stadig {baseKwh.ToString("0.00", System.Globalization.CultureInfo.GetCultureInfo("da-DK"))} kWh hver time. " +
+            "Det er det, der aldrig slukker: køleskab og fryser, router, computere og tv på standby, pumper. " +
+            "Det kører også om dagen – under alt det andet I bruger. Kort sagt: jeres grundforbrug.",
             Math.Round(baseKwh * 8760), AlreadyKnown: true));
 
         // 2. Elbil: hours of 6 kWh or more, mostly two or more in a row.

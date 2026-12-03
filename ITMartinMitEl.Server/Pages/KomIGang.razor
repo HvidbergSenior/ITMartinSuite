@@ -129,7 +129,7 @@
                 <section class="k-card">
                     <h2 class="k-card-title">@f.Question</h2>
                     <p class="small">@f.Evidence</p>
-                    @if (f.KwhPerYear > 0) { <p class="small"><b>Ca. @f.KwhPerYear.ToString("#,##0", Da) kWh om året.</b></p> }
+                    @if (f.KwhPerYear > 0) { <p class="small"><b>Det bliver ca. @f.KwhPerYear.ToString("#,##0", Da) kWh om året.</b></p> }
                     @if (!f.AlreadyKnown && f.CatalogId.Length > 0)
                     {
                         @if (answered)
