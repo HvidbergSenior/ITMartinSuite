@@ -63,6 +63,7 @@ $ServiceMap = @{
     "pdf-web"                = @{ Dockerfile = "ITMartinPdf.Server/Dockerfile";                           Context = "."; Profile = "manual" }
     "elpriser-web"           = @{ Dockerfile = "ITMartinElPriser.Server/Dockerfile";                      Context = "."; Profile = "manual" }
     "mitel-web"              = @{ Dockerfile = "ITMartinMitEl.Server/Dockerfile";                         Context = "."; Profile = "manual" }
+    "minelbil-web"           = @{ Dockerfile = "ITMartinMinElbil.Server/Dockerfile";                      Context = "."; Profile = "manual" }
     "karaoke-web"            = @{ Dockerfile = "ITMartinKaraoke.Server/Dockerfile";                       Context = "."; Profile = "manual" }
     "player-web"             = @{ Dockerfile = "ITMartinPlayer.Server/Dockerfile";                        Context = "."; Profile = "manual" }
     # musiccheck-web: now "Mine skiver" (ITMartinMusicCheck.Server), runs on the PHOTOSERVER as mineskiver-web :9146 - build + docker save/ssh load, not this script
