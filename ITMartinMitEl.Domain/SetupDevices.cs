@@ -43,6 +43,7 @@ public static class SetupDevices
         new("vaskemaskine", "flyt", MeasureMethod.LabelPhoto),
         new("opvaskemaskine", "flyt", MeasureMethod.LabelPhoto),
         new("toerretumbler", "flyt", MeasureMethod.LabelPhoto),
+        new("toerretumbler-vp", "flyt", MeasureMethod.LabelPhoto),   // half a condenser's kWh (user's ASKO, 2026-12-03)
         new("ovn", "flyt", MeasureMethod.LabelPhoto),
         new("elbil", "flyt", MeasureMethod.MeterSees),
 
@@ -51,6 +52,7 @@ public static class SetupDevices
         new("fryser", "altid", MeasureMethod.LabelPhoto),
         new("ekstra-koeleskab", "altid", MeasureMethod.PlugMeter),
         new("router", "altid", MeasureMethod.PlugMeter),
+        new("nas", "altid", MeasureMethod.PlugMeter),
         new("standby", "altid", MeasureMethod.OffAndWatch),
 
         new("varmepumpe-vand", "store", MeasureMethod.OffAndWatch),
@@ -61,8 +63,13 @@ public static class SetupDevices
 
         new("tv", "smaa", MeasureMethod.PlugMeter),
         new("computer", "smaa", MeasureMethod.PlugMeter),
+        new("gaming-pc", "smaa", MeasureMethod.PlugMeter),
+        new("skaerm", "smaa", MeasureMethod.PlugMeter),
         new("kogeplade", "smaa", MeasureMethod.LabelPhoto),
         new("elkedel", "smaa", MeasureMethod.LabelPhoto),
+        new("airfryer", "smaa", MeasureMethod.LabelPhoto),
+        new("mikroovn", "smaa", MeasureMethod.LabelPhoto),
+        new("kaffemaskine", "smaa", MeasureMethod.PlugMeter),   // an espresso boiler kept hot all day shows only on a plug meter
     ];
 
     public static IEnumerable<SetupDevice> In(string groupId) => All.Where(d => d.GroupId == groupId);
