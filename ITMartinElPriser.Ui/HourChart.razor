@@ -1,0 +1,122 @@
+@* "Time for time": 12 hours, the price on every column, the run shaded quarter by quarter, the dark tag centred above,
+   and the same as a table in a fold. Shared by the free ElPriser and MinElpris (2026-12-03). Tapping a column moves the
+   run's start there (only in the chart - the big number on top is always "start now"). *@
+@if (Strip.Count > 0)
+{
+    var min = AllHours.Count > 0 ? AllHours.Min(h => h.KrPerKwh) : 0;
+    var span = AllHours.Count > 0 ? AllHours.Max(h => h.KrPerKwh) - min : 0;
+    var picked = _selected is { } sel ? Strip.FirstOrDefault(h => h.Start == sel) : null;
+    var start = picked?.Start ?? Now;
+    var pickedRun = picked is null ? null : RunAt(start);
+    var stripEnd = Strip[^1].Start.AddHours(1);
+    // The cheapest run only counts as "on the chart" when it fits inside the hours shown - else it is written in the tag.
+    var markLater = Mark is not null && Mark.Start.AddHours(RunHours) > stripEnd;
+    // Colour by rank among the columns SHOWN (user's ss 2026-11-27).
+    var sorted = Strip.OrderBy(x => x.KrPerKwh).ToList();
+    var stripRank = Strip.ToDictionary(x => x.Start, x => sorted.Count > 1 ? (double)sorted.IndexOf(x) / (sorted.Count - 1) : 0.5);
+    var runFrom = picked is not null ? start : Mark is not null && !markLater ? Mark.Start : start;
+    var runTo = runFrom.AddHours(RunHours);
+    var runCols = Strip.Count(x => x.Start < runTo && x.Start.AddHours(1) > runFrom);
+    var firstRunCol = Strip.FirstOrDefault(x => x.Start < runTo && x.Start.AddHours(1) > runFrom)?.Start;
+    <section class="k-card">
+        <h2 class="k-card-title">Time for time</h2>
+        @* The row is always there (fixed height), so the chart does not jump when the tag comes and goes. *@
+        <div class="bar-tip-row">
+            @if (pickedRun is not null)
+            {
+                <span class="bar-tip-c">kl. @pickedRun.Start.ToString("HH:mm")–@pickedRun.End.ToString("HH:mm") · @Kr(pickedRun.CostKr) kr</span>
+            }
+            else if (Mark is not null && Mark.Start > Now)
+            {
+                <span class="bar-tip-c">@(markLater ? "billigst senere: " : "billigst ")kl. @Mark.Start.ToString("HH:mm") · @Kr(Mark.CostKr) kr@(markLater ? " →" : "")</span>
+            }
+        </div>
+        <div class="bars @(Strip.Count > 16 ? "many" : Strip.Count > 8 ? "some" : "")">
+            @for (var i = 0; i < Strip.Count; i++)
+            {
+                var h = Strip[i];
+                var vi = i;
+                var inRun = h.Start < runTo && h.Start.AddHours(1) > runFrom;
+                // Shade only the part of the hour the run uses (a 03:45 start shades the last quarter of the "3" column).
+                var runFromFrac = inRun ? Math.Clamp((runFrom - h.Start).TotalMinutes / 60, 0, 1) : 0;
+                var runToFrac = inRun ? Math.Clamp((runTo - h.Start).TotalMinutes / 60, 0, 1) : 0;
+                var pct = span > 0 ? 15 + 85 * (h.KrPerKwh - min) / span : 50;
+                <div class="bar-col @(_selected == h.Start ? "sel" : "") @(inRun ? "in-run" : "")"
+                     style="@(inRun ? $"--rf:{(runFromFrac * 100).ToString("0", CultureInfo.InvariantCulture)}%;--rt:{(runToFrac * 100).ToString("0", CultureInfo.InvariantCulture)}%" : null)"
+                     @onclick="() => _selected = _selected == h.Start || h.IsNow ? null : h.Start">
+                    <div class="bar @Band(stripRank[h.Start]) @(h.IsNow ? "now" : "") @(h.Start.Hour == 0 ? "midnight" : "")"
+                         style="--h:@pct.ToString("0", CultureInfo.InvariantCulture)%">
+                        @* Which labels show is CSS: every column when few, every 2nd on a wide screen, every 3rd on a phone - always "nu". *@
+                        <span class="bar-val @(vi % 2 == 0 ? "v2" : "") @(vi % 3 == 0 ? "v3" : "") @(h.IsNow ? "vnow" : "")">@h.KrPerKwh.ToString("0.00", Da)</span>
+                    </div>
+                    @* How long the shaded run is - not when it runs past the last column (it would hang off the card). *@
+                    @if (h.Start == firstRunCol && runCols > 0 && runTo <= stripEnd)
+                    {
+                        <span class="run-len" style="--n:@runCols">@Hours(RunHours)</span>
+                    }
+                </div>
+            }
+        </div>
+        <div class="bar-axis">
+            @foreach (var h in Strip)
+            {
+                var label = h.IsNow ? "nu" : h.Start.Hour.ToString();
+                <span class="@(label.Length > 2 ? "axis-word" : "")">@label</span>
+            }
+        </div>
+        @if (Note is { Length: > 0 })
+        {
+            <div class="k-muted small u-center u-mt6">@Note</div>
+        }
+        @* The chart as a table (user 2026-12-03): for whoever would rather read than look - folded away. *@
+        <details class="calc-fold" data-remember="tabel">
+            <summary>Vis som tabel</summary>
+            <div class="tbl-wrap u-mt6">
+                <table class="small hour-table">
+                    <thead><tr><th>Kl.</th><th>Kr pr. kWh</th><th>@TableHeader</th></tr></thead>
+                    <tbody>
+                        @foreach (var h in Strip)
+                        {
+                            var cost = RunAt(h.IsNow ? Now : h.Start);
+                            <tr class="@(Mark is not null && h.Start <= Mark.Start && Mark.Start < h.Start.AddHours(1) ? "best" : "")">
+                                <td>@(h.IsNow ? "nu" : h.Start.ToString("HH:mm"))</td>
+                                <td>@h.KrPerKwh.ToString("0.00", Da)</td>
+                                <td>@(cost is null ? "–" : $"{Kr(cost.CostKr)} kr")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    </section>
+}
+
+@code {
+    /// <summary>The hours shown (now and the next ~12).</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<HourBar> Strip { get; set; } = [];
+    /// <summary>Today + tomorrow, past hours too: heights on one scale over both whole days, so a column keeps its height all day.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<HourBar> AllHours { get; set; } = [];
+    /// <summary>This quarter (Danish time).</summary>
+    [Parameter, EditorRequired] public DateTime Now { get; set; }
+    /// <summary>How long the machine runs.</summary>
+    [Parameter, EditorRequired] public double RunHours { get; set; }
+    /// <summary>The run started at a time; null = no price for it.</summary>
+    [Parameter, EditorRequired] public Func<DateTime, RunOption?> RunAt { get; set; } = _ => null;
+    /// <summary>The cheapest start, shaded when nothing is tapped.</summary>
+    [Parameter] public RunOption? Mark { get; set; }
+    [Parameter] public string TableHeader { get; set; } = "";
+    /// <summary>One line under the chart, or nothing.</summary>
+    [Parameter] public string? Note { get; set; }
+    /// <summary>Another machine = a fresh chart (the tapped hour is forgotten).</summary>
+    [Parameter] public object? Machine { get; set; }
+
+    private DateTime? _selected;
+    private object? _machine;
+
+    protected override void OnParametersSet()
+    {
+        if (Equals(_machine, Machine)) return;
+        _machine = Machine;
+        _selected = null;
+    }
+}

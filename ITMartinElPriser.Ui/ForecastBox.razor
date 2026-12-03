@@ -1,0 +1,74 @@
+@* The days after the real prices, as a guess with a 90 % interval (user 2026-12-02). One row per day: the day's average
+   with its interval as a band on a scale shared by all days, today's real average as a line. Starts closed. *@
+@if (Forecast is { Days.Count: > 0 } fc)
+{
+    var lo = Math.Min(fc.Days.Min(d => d.AvgLow), TodayAvg ?? double.MaxValue);
+    var hi = Math.Max(fc.Days.Max(d => d.AvgHigh), TodayAvg ?? double.MinValue);
+    var w = Math.Max(0.01, hi - lo);
+    string Pos(double v) => (100 * (v - lo) / w).ToString("0.0", CultureInfo.InvariantCulture);
+    var verdicts = TodayAvg is { } ta ? fc.Days.Select(d => DayLevel.Compare(d, ta)).ToList() : [];
+    // ADHD: one sentence first instead of the same words on every row.
+    var allSame = verdicts.Count > 0 && verdicts.All(v => v == verdicts[0]);
+    <section class="k-card" data-fold-closed>
+        <h2 class="k-card-title">De næste dage – et gæt</h2>
+        <div class="fc-warn small">Det er gæt, ikke rigtige priser – de kan afvige meget. De rigtige priser for i morgen kommer ca. kl. 13.</div>
+        @if (allSame)
+        {
+            <div class="fc-summary fc-@verdicts[0].ToString().ToLowerInvariant()">@(verdicts[0] switch
+            {
+                ForecastVerdict.Cheaper => $"Alle de næste {fc.Days.Count} dage ser billigere ud end i dag.",
+                ForecastVerdict.Dearer => $"Alle de næste {fc.Days.Count} dage ser dyrere ud end i dag.",
+                _ => "For usikkert at sige, om de næste dage bliver billigere end i dag.",
+            })</div>
+        }
+        <div class="fc-legend small">
+            <span><span class="fc-dot fc-dot-legend"></span> gættet</span>
+            <span><span class="fc-band fc-band-legend"></span> her lander prisen 9 af 10 gange</span>
+            @if (TodayAvg is { } tl) { <span><span class="fc-today fc-today-legend"></span> i dag (snit @Kr(tl) kr)</span> }
+        </div>
+        <div class="fc-rows">
+            @for (var i = 0; i < fc.Days.Count; i++)
+            {
+                var d = fc.Days[i];
+                <div class="fc-row">
+                    <span class="fc-day">@d.Date.ToString("ddd d.", Da)</span>
+                    <span class="fc-track" aria-hidden="true">
+                        <span class="fc-band" style="left:@Pos(d.AvgLow)%;width:@((100 * (d.AvgHigh - d.AvgLow) / w).ToString("0.0", CultureInfo.InvariantCulture))%"></span>
+                        @if (TodayAvg is { } tv) { <span class="fc-today" style="left:@Pos(tv)%"></span> }
+                        <span class="fc-dot" style="left:@Pos(d.Avg)%"></span>
+                    </span>
+                    <span class="fc-val">ca. @Kr(d.Avg) kr<small>pr. kWh</small></span>
+                    @* The word per day only when the days differ - else the sentence on top says it once. *@
+                    @if (!allSame && verdicts.Count > i)
+                    {
+                        <span class="fc-verdict fc-@verdicts[i].ToString().ToLowerInvariant()">@(verdicts[i] switch
+                        {
+                            ForecastVerdict.Cheaper => "Sandsynligvis billigere end i dag",
+                            ForecastVerdict.Dearer => "Sandsynligvis dyrere end i dag",
+                            _ => "For usikkert at sige",
+                        })</span>
+                    }
+                    <span class="fc-cheap">Mellem @Kr(d.AvgLow) og @Kr(d.AvgHigh) kr · billigste time kl. @d.Cheapest.Start.ToString("HH"): ca. @Kr(d.Cheapest.Kr) kr</span>
+                </div>
+            }
+        </div>
+        <details class="calc-fold" data-remember="gaet-forklaring">
+            <summary>Sådan læser du det</summary>
+            <p class="small u-mt6"><b>Prikken</b> er gættet på dagens snitpris pr. kWh, med alt (afgifter, nettarif, moms).</p>
+            <p class="small"><b>Striben</b> er usikkerheden: 9 ud af 10 gange lander prisen inden for den. Jo længere ude, jo bredere.</p>
+            <p class="small"><b>Stregen</b> er i dag. Ligger hele striben til venstre for stregen, er dagen næsten sikkert billigere end i dag.</p>
+            <p class="small">Brug det til at vælge en <b>dag</b> til vask, opvask og elbil – ikke en bestemt time. De rigtige priser for i morgen kommer ca. kl. 13.</p>
+        </details>
+        <div class="k-muted small u-mt6">
+            Gættet laves af elpriser.org, bl.a. ud fra vejrudsigten (blæst og sol giver billig strøm). Vi lægger @(Household ? "jeres " : "")nettarif, afgifter og moms oven i, så det er @(Household ? "jeres" : "din") pris med alt.
+            @(fc.Stretch.Checked > 0 ? $"Striben er målt mod de rigtige priser de sidste {fc.Stretch.Checked / 24 / 8} dage." : "")
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter] public ForecastUseCases.Answer? Forecast { get; set; }
+    /// <summary>Today's real average, drawn as the "i dag" line on every row.</summary>
+    [Parameter] public double? TodayAvg { get; set; }
+    [Parameter] public bool Household { get; set; }
+}

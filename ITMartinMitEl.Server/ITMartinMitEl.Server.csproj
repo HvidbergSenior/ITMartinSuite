@@ -18,6 +18,7 @@
         <ProjectReference Include="..\ITMartinElPriser.Domain\ITMartinElPriser.Domain.csproj" />
         <ProjectReference Include="..\ITMartinElPriser.Infrastructure\ITMartinElPriser.Infrastructure.csproj" />
         <ProjectReference Include="..\ITMartinElPriser.Application\ITMartinElPriser.Application.csproj" />
+        <ProjectReference Include="..\ITMartinElPriser.Ui\ITMartinElPriser.Ui.csproj" />
     </ItemGroup>
 
 </Project>

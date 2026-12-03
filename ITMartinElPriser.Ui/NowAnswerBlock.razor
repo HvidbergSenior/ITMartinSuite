@@ -1,0 +1,22 @@
+@* ONE answer first (user 2026-12-03, ADHD): a big word + one thing to do, and the dear-day tag under it on a dear day.
+   The rules are in the Domain (NowAdvice, DayLevel); this only shows them. *@
+<div class="now-answer" role="status">
+    <div class="now-word @AnswerClass(Answer.Level)">@Answer.Word</div>
+    <div class="now-do">@Answer.Action</div>
+</div>
+@if (Day is { IsExtremelyDear: true } dl)
+{
+    <div class="day-tag" role="status">
+        <div class="day-tag-head">I dag er strømmen meget dyr</div>
+        <div>Snit @Kr(dl.TodayAvg) kr pr. kWh – normalt ca. @Kr(dl.NormalAvg) kr.</div>
+        <div class="day-tag-do">@DayLevel.DearDayAdvice(dl, TomorrowAvg, FirstGuess)</div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public NowAnswer Answer { get; set; } = default!;
+    [Parameter] public DayLevelAnswer? Day { get; set; }
+    /// <summary>Tomorrow's real average, null before ~13:00.</summary>
+    [Parameter] public double? TomorrowAvg { get; set; }
+    [Parameter] public ForecastDayView? FirstGuess { get; set; }
+}

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+    <!-- The front-page boxes shared by the free ElPriser and MinElpris (2026-12-03, user: "minelpris needs the same clean
+         ddd and template"). One copy, so the two front pages can never drift apart again. Only shows - no services. -->
+    <PropertyGroup>
+        <TargetFramework>net8.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <SupportedPlatform Include="browser" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\ITMartinElPriser.Domain\ITMartinElPriser.Domain.csproj" />
+        <ProjectReference Include="..\ITMartinElPriser.Application\ITMartinElPriser.Application.csproj" />
+    </ItemGroup>
+
+</Project>

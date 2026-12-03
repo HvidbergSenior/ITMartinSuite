@@ -51,4 +51,17 @@ public static class DayLevel
         day.AvgHigh < todayAvg ? ForecastVerdict.Cheaper
         : day.AvgLow > todayAvg ? ForecastVerdict.Dearer
         : ForecastVerdict.Uncertain;
+
+    /// <summary>One thing to do on a dear day (ADHD: one action, not a list). Tomorrow's real prices win over the guess.</summary>
+    /// <param name="tomorrowAvg">Tomorrow's real average, null before ~13:00.</param>
+    /// <param name="firstGuess">The first guessed day, null when there is no guess.</param>
+    public static string DearDayAdvice(DayLevelAnswer dl, double? tomorrowAvg, ForecastDayView? firstGuess)
+    {
+        const string useCheap = "Vent med det, der kan vente – og brug de billigste timer.";
+        if (tomorrowAvg is { } tm)
+            return tm < dl.TodayAvg * 0.85 ? $"Vent med det, der kan vente – i morgen er billigere (snit {tm.ToString("0.00", new System.Globalization.CultureInfo("da-DK"))} kr)." : useCheap;
+        if (firstGuess is not null && Compare(firstGuess, dl.TodayAvg) == ForecastVerdict.Cheaper)
+            return "Vent med det, der kan vente – i morgen ser billigere ud.";
+        return useCheap;
+    }
 }

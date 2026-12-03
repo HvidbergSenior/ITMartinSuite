@@ -586,6 +586,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ITMartinMinElbil.Server", "
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ITMartinMinElbil.Tests", "ITMartinMinElbil.Tests\ITMartinMinElbil.Tests.csproj", "{1DCF1A4B-EDC6-48A2-8259-26F53E914FC1}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ITMartinElPriser.Ui", "ITMartinElPriser.Ui\ITMartinElPriser.Ui.csproj", "{5142CB6B-0297-45EE-8D92-BE4442A5E5E5}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -1739,6 +1741,10 @@ Global
 		{1DCF1A4B-EDC6-48A2-8259-26F53E914FC1}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{1DCF1A4B-EDC6-48A2-8259-26F53E914FC1}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{1DCF1A4B-EDC6-48A2-8259-26F53E914FC1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5142CB6B-0297-45EE-8D92-BE4442A5E5E5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5142CB6B-0297-45EE-8D92-BE4442A5E5E5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5142CB6B-0297-45EE-8D92-BE4442A5E5E5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5142CB6B-0297-45EE-8D92-BE4442A5E5E5}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{A1EBBB67-413A-40A5-8F0F-9C069F4ACEF3} = {F95E4CD9-00F9-4506-9730-B5F7C876DFB0}

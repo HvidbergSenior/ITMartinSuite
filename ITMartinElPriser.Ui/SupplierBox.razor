@@ -1,0 +1,11 @@
+@* The way to "Find dit elselskab" (user 2026-12-03: free, neutral, from elpris.dk). Starts closed. *@
+<section class="k-card" data-fold-closed>
+    <h2 class="k-card-title">Betaler @You(Household) for meget til @Your(Household) elselskab?</h2>
+    <p class="small">Elselskaberne tager forskellige priser for den samme strøm. Se hvad der er billigst for jer.</p>
+    <a class="k-btn k-btn-primary k-btn-block" href="/elselskab">Find @Your(Household) elselskab</a>
+</section>
+
+@code {
+    /// <summary>MinElpris (one household): "I/jeres" instead of "du/dit".</summary>
+    [Parameter] public bool Household { get; set; }
+}

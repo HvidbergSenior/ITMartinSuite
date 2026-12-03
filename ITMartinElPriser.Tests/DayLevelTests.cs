@@ -57,4 +57,14 @@ public class DayLevelTests
         // The middle is cheaper, but the interval reaches above today: honest answer = uncertain.
         DayLevel.Compare(Day(2.0, 3.0, 4.5), 4.0).Should().Be(ForecastVerdict.Uncertain);
     }
+
+    [Test]
+    public void Dear_day_advice_says_one_thing_and_trusts_real_prices_over_the_guess()
+    {
+        var dl = new DayLevelAnswer(DayKind.ExtremelyDear, 4.0, 2.5, 29, 30);
+        DayLevel.DearDayAdvice(dl, 3.0, null).Should().Contain("i morgen er billigere (snit 3,00 kr)");
+        DayLevel.DearDayAdvice(dl, 3.9, Day(1.0, 1.5, 2.0)).Should().Be("Vent med det, der kan vente – og brug de billigste timer.");
+        DayLevel.DearDayAdvice(dl, null, Day(2.0, 2.5, 3.0)).Should().Contain("i morgen ser billigere ud");
+        DayLevel.DearDayAdvice(dl, null, Day(2.0, 3.0, 4.5)).Should().Be("Vent med det, der kan vente – og brug de billigste timer.");
+    }
 }

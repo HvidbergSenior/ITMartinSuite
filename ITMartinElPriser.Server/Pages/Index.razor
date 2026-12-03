@@ -91,19 +91,10 @@ else
     // One machine, one price: the chosen machine started now - or at the hour tapped in the bars -
     // and the cheapest start from now on, night included.
     var strip = Strip();
-    var stripMin = strip.Count > 0 ? strip.Min(h => h.KrPerKwh) : 0;
-    var stripMax = strip.Count > 0 ? strip.Max(h => h.KrPerKwh) : 0;
-    // Heights on one scale over BOTH whole days (past hours included), colours from each hour's
-    // own day (Rank01) - so an hour keeps its height and colour all day instead of changing as
-    // the morning's hours drop off the strip (user 2026-10-12: "the night looked different").
+    // Today + tomorrow for the chart's scale (HourChart, ITMartinElPriser.Ui).
     var allHours = (_snap.Today?.Hours ?? []).Concat(_snap.Tomorrow?.Hours ?? []).ToList();
-    var min = allHours.Count > 0 ? allHours.Min(h => h.KrPerKwh) : 0;
-    var span = allHours.Count > 0 ? allHours.Max(h => h.KrPerKwh) - min : 0;
-    var picked = _selected is { } sel ? strip.FirstOrDefault(h => h.Start == sel) : null;
-    var start = picked?.Start ?? QuarterNow();
-    // The big number is ALWAYS "start now" (user 2026-11-24); a tapped column is shown under the chart with the difference.
+    // The big number is ALWAYS "start now" (user 2026-11-24); a tapped column is shown in the chart.
     var run = now;
-    var pickedRun = picked is null ? null : _view.RunAt(start);
     double? rank = _snap.NowRank01;
     var lvl = Level(rank);
     // The cheapest start from now on (user 2026-10-19: "change it to cheapest"), night included (2026-10-20: "also at
@@ -123,20 +114,8 @@ else
         <h2 class="k-card-title">Prisen lige nu</h2>
         @if (answer is not null)
         {
-            <div class="now-answer" role="status">
-                <div class="now-word @AnswerClass(answer.Level)">@answer.Word</div>
-                <div class="now-do">@answer.Action</div>
-            </div>
-        }
-        @* The dear-day tag (user 2026-12-03, ADHD first): one big sentence + one thing to do, from REAL prices only -
-           today's average against the 30 days before (Domain DayLevel). Nothing is shown on an ordinary day. *@
-        @if (_dayLevel is { IsExtremelyDear: true } dl)
-        {
-            <div class="day-tag" role="status">
-                <div class="day-tag-head">I dag er strømmen meget dyr</div>
-                <div>Snit @Kr(dl.TodayAvg) kr pr. kWh – normalt ca. @Kr(dl.NormalAvg) kr.</div>
-                <div class="day-tag-do">@DearDayAdvice(dl)</div>
-            </div>
+            @* ONE answer first + the dear-day tag - shared with MinElpris (ITMartinElPriser.Ui). *@
+            <NowAnswerBlock Answer="answer" Day="_dayLevel" TomorrowAvg="@(_snap.Tomorrow is { Hours.Count: > 0 } tmr ? tmr.Avg : null)" FirstGuess="_forecast?.Days.FirstOrDefault()" />
         }
         @* Hidden 2026-11-26 (user: "remove ... should be hidden, maybe visible later") - flip ShowDetails to bring them back.
            First visit still asks "Hvor bor du?" in its own box above. *@
@@ -383,230 +362,19 @@ else
         </section>
     }
 
-    @* User 2026-12-03: Time for time is box 2 and starts open. *@
-    @if (strip.Count > 0)
-    {
-        <section class="k-card">
-            <h2 class="k-card-title">Time for time</h2>
-            @* The hours the machine runs in are shaded, so a 2-hour run shows as more than one column (user 2026-11-24). *@
-            @* Shaded: the tapped start's run - or, with nothing tapped, the cheapest period (user 2026-11-24). *@
-            @{ var stripEnd = strip.Count > 0 ? strip[^1].Start.AddHours(1) : DateTime.MinValue;
-               // The cheapest run only counts as "on the chart" when it fits inside the 12 hours shown (user's ss 2026-11-27:
-               // 02:30 was half a column with "2 timer" off the edge) - else it is written in the tag ("billigst senere").
-               var markLater = mark is not null && mark.Start.AddHours(m.Hours) > stripEnd;
-               var sorted = strip.OrderBy(x => x.KrPerKwh).ToList();
-               var stripRank = strip.ToDictionary(x => x.Start, x => sorted.Count > 1 ? (double)sorted.IndexOf(x) / (sorted.Count - 1) : 0.5);
-               var runFrom = picked is not null ? start : mark is not null && !markLater ? mark.Start : start; var runTo = runFrom.AddHours(m.Hours);
-               var runCols = strip.Count(x => x.Start < runTo && x.Start.AddHours(1) > runFrom);
-               var firstRunCol = strip.FirstOrDefault(x => x.Start < runTo && x.Start.AddHours(1) > runFrom)?.Start; }
-            @* The dark tag always centred above the chart (user 2026-11-27), not over its column at the edge. *@
-            @* The row is always there (fixed height), so the chart does not jump when the tag comes and goes. *@
-            <div class="bar-tip-row">
-                @if (pickedRun is not null)
-                {
-                    <span class="bar-tip-c">kl. @pickedRun.Start.ToString("HH:mm")–@pickedRun.End.ToString("HH:mm") · @Kr(pickedRun.CostKr) kr</span>
-                }
-                else if (mark is not null && mark.Start > QuarterNow())
-                {
-                    @* Later than the 12 hours shown: said in words, with an arrow to the right (user 2026-11-27). *@
-                    <span class="bar-tip-c">@(markLater ? "billigst senere: " : "billigst ")kl. @mark.Start.ToString("HH:mm") · @Kr(mark.CostKr) kr@(markLater ? " →" : "")</span>
-                }
-            </div>
-            <div class="bars @(strip.Count > 16 ? "many" : strip.Count > 8 ? "some" : "")">
-                @foreach (var h in strip)
-                {
-                    var inRun = h.Start < runTo && h.Start.AddHours(1) > runFrom;
-                    // Shade only the part of the hour the run uses: a 03:45 start shades the last quarter of the "3" column (user 2026-11-26).
-                    var runFromFrac = inRun ? Math.Clamp((runFrom - h.Start).TotalMinutes / 60, 0, 1) : 0;
-                    var runToFrac = inRun ? Math.Clamp((runTo - h.Start).TotalMinutes / 60, 0, 1) : 0;
-                    var pct = span > 0 ? 15 + 85 * (h.KrPerKwh - min) / span : 50;
-                    @* The whole column is the tap target: it moves the machine's start to that hour. *@
-                    <div class="bar-col @(_selected == h.Start ? "sel" : "") @(inRun ? "in-run" : "")"
-                         style="@(inRun ? $"--rf:{(runFromFrac * 100).ToString("0", CultureInfo.InvariantCulture)}%;--rt:{(runToFrac * 100).ToString("0", CultureInfo.InvariantCulture)}%" : null)"
-                         @onclick="() => _selected = _selected == h.Start || h.IsNow ? null : h.Start">
-                        @* Colour by rank among the columns SHOWN (user's ss 2026-11-27: the night was red at 2,36 kr because it was
-                           ranked within tomorrow's own day, while 3,12 kr tonight was green). *@
-                        <div class="bar @Band(stripRank[h.Start]) @(h.IsNow ? "now" : "") @(h.Start.Hour == 0 ? "midnight" : "")"
-                             style="--h:@pct.ToString("0", CultureInfo.InvariantCulture)%">
-                            @* Said in words too, not only in green (user is a bit colour-blind). *@
-                            @* The tag sits where the advice says to START (the whole run's cheapest start), not on the single
-                               cheapest hour - two different "billigst" confused (user 2026-11-24). *@
-                            @* Each column's own price on it (user 2026-11-26: "shown instead of popup"). *@
-                            @* All prices up to 16 columns; beyond that every second column, the cheapest, the dearest and "nu" (user 2026-11-27). *@
-                            @* Which labels show is CSS (user 2026-11-27 ss: "4,06" over "4,04" on the phone): every column when few,
-                               every 2nd on a wide screen, every 3rd on a phone - always "nu". Cheapest/dearest no longer forced in, that
-                               put two labels side by side; the cheapest is in the dark tag above anyway. *@
-                            @{ var vi = strip.IndexOf(h); }
-                            <span class="bar-val @(vi % 2 == 0 ? "v2" : "") @(vi % 3 == 0 ? "v3" : "") @(h.IsNow ? "vnow" : "")">@h.KrPerKwh.ToString("0.00", Da)</span>
-
-                        </div>
-                        @* How long the shaded run is, written across the shaded columns (user 2026-11-26: "it should say 2 timer"). *@
-                        @* Not when the run runs past the last column - the label would hang off the card (ss 2026-11-27). *@
-                        @if (h.Start == firstRunCol && runCols > 0 && runTo <= stripEnd)
-                        {
-                            @* The tapped start's time and price right on the shaded columns (user 2026-11-27: "could be more precise under
-                               2 timer at columns") instead of a line under the chart. *@
-                            <span class="run-len" style="--n:@runCols">@Hours(m.Hours)</span>
-                        }
-                        @* The dark tag moved to a centred row above the chart (user 2026-11-27: "always centered"). *@
-                    </div>
-                }
-            </div>
-            <div class="bar-axis">
-                @for (var i = 0; i < strip.Count; i++)
-                {
-                    var h = strip[i];
-                    // The hour under every column, "nu" under the current one (user 2026-11-26: "time under each column except nu").
-                    var label = h.IsNow ? "nu" : h.Start.Hour.ToString();
-                    <span class="@(label.Length > 2 ? "axis-word" : "")">@label</span>
-                }
-            </div>
-            @* Only when it matters: before tomorrow's prices are out the strip stops at midnight (user 2026-11-27). *@
-            @* "Nattens priser kommer ca. kl. 13" now sits under "Billigst" in the top card (2026-11-27) - not twice. *@
-            @if (!hasTomorrow && !Current.CanWait)
-            {
-                <div class="k-muted small u-center u-mt6">Morgendagens og nattens priser kommer ca. kl. 13.</div>
-            }
-            @* The chart as a table (user 2026-12-03): for whoever would rather read than look - folded away. *@
-            <details class="calc-fold" data-remember="tabel">
-                <summary>Vis som tabel</summary>
-                <div class="tbl-wrap u-mt6">
-                    <table class="small hour-table">
-                        <thead><tr><th>Kl.</th><th>Kr pr. kWh</th><th>@(m.CanWait ? $"{m.Name} startet her" : m.Name)</th></tr></thead>
-                        <tbody>
-                            @foreach (var h in strip)
-                            {
-                                var cost = _view.RunAt(h.IsNow ? QuarterNow() : h.Start);
-                                <tr class="@(mark is not null && h.Start <= mark.Start && mark.Start < h.Start.AddHours(1) ? "best" : "")">
-                                    <td>@(h.IsNow ? "nu" : h.Start.ToString("HH:mm"))</td>
-                                    <td>@h.KrPerKwh.ToString("0.00", Da)</td>
-                                    <td>@(cost is null ? "–" : $"{Kr(cost.CostKr)} kr")</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </details>
-            @* Each column's numbers in words (user 2026-11-24: "each column, how much"): the tapped hour, or now. *@
-            @* Start time and the whole run first; the hour's own kWh price last (user 2026-11-24: "20-21?" was confusing). *@
-            @* Removed under the chart (user 2026-11-27): the "Start ... færdig ..." line (now on the columns), "Kr pr. kWh · hver
-               søjle ..." and "Tryk igen for at gå tilbage til nu." *@
-        </section>
-    }
-
-    @* What is in the number (user 2026-12-03: "Different apps show different prices... User ONLY uses the number...
-       Difficult domain needs to be transparent!!!"). The parts of the price right now, adding up to the number shown. *@
+    @* The boxes under the price - one copy shared with MinElpris (ITMartinElPriser.Ui, 2026-12-03). *@
+    <HourChart Strip="strip" AllHours="allHours" Now="QuarterNow()" RunHours="m.Hours" RunAt="_view.RunAt" Mark="mark" Machine="m.Kind"
+               TableHeader="@(m.CanWait ? $"{m.Name} startet her" : m.Name)"
+               Note="@(!hasTomorrow && !m.CanWait ? "Morgendagens og nattens priser kommer ca. kl. 13." : null)" />
     @if (_view.PartsAt(QuarterNow()) is { } pp && pp.TotalKrPerKwh > 0)
     {
-        var moms = pp.MomsKrPerKwh;
-        var parts = new (string Name, string Who, double Kr)[]
-        {
-            ("Elprisen", "markedet, samme for alle", pp.SpotKrPerKwh),
-            ("Elselskabets tillæg", FrontPageUseCases.SupplierName(_s) is { Length: > 0 } sup ? $"eksempel: {sup}" : "eksempel: typisk elselskab", pp.LeverandoertillaegKrPerKwh),
-            ("Nettarif", _gridName.Length > 0 ? $"eksempel: {_gridName}" : "eksempel: typisk netselskab", pp.NettarifKrPerKwh),
-            ("Energinet", "transport i hele landet", pp.EnerginetTarifKrPerKwh),
-            ("Elafgift", "staten", pp.ElafgiftKrPerKwh),
-            ("Moms 25 %", "staten", moms),
-        };
-        @* User 2026-12-03: the lower boxes start closed - only the price now is open (data-fold-closed, kolibri.js). *@
-        <section class="k-card" data-fold-closed>
-            <h2 class="k-card-title">Hvad er med i prisen?</h2>
-            <div class="parts-total">Lige nu: <b>@Kr(pp.TotalKrPerKwh) kr pr. kWh</b> – med alt, det du faktisk betaler.</div>
-            <div class="parts">
-                @foreach (var (name, who, kr) in parts)
-                {
-                    <div class="part-row">
-                        <span class="part-name">@name<small>@who
-                            @* User 2026-12-03: no "skift" in the free app - elselskab and nettarif are shown as examples. *@
-                        </small></span>
-                        <span class="part-bar" aria-hidden="true"><span style="width:@((100 * Math.Max(0, kr) / pp.TotalKrPerKwh).ToString("0.0", CultureInfo.InvariantCulture))%"></span></span>
-                        <span class="part-kr">@Kr(kr) kr</span>
-                    </div>
-                }
-                <div class="part-row part-sum"><span class="part-name">I alt</span><span></span><span class="part-kr">@Kr(pp.TotalKrPerKwh) kr</span></div>
-            </div>
-            <div class="k-muted small u-mt6">Mange apps – også elselskabernes – viser kun elprisen, nogle med moms. Derfor er tallet dér lavere end her. Sammenlign altid „med alt“ med „med alt“.</div>
-        </section>
+        @* User 2026-12-03: no "skift" in the free app - elselskab and nettarif are shown as examples. *@
+        <PricePartsBox Parts="pp"
+                       SupplierText="@(FrontPageUseCases.SupplierName(_s) is { Length: > 0 } sup ? $"eksempel: {sup}" : "eksempel: typisk elselskab")"
+                       GridText="@(_gridName.Length > 0 ? $"eksempel: {_gridName}" : "eksempel: typisk netselskab")" />
     }
-
-    @* The days after the real prices, as a guess with a 90 % interval (user 2026-12-02). One row per day: the day's average
-       with its interval as a band on a scale shared by all days, and the cheapest hour. *@
-    @if (_forecast is { Days.Count: > 0 } fc)
-    {
-        // Today's real average on the same scale (user 2026-12-03: "the snip should be explained more"): a line "i dag" on
-        // every bar, so "billigere" can be SEEN - the whole stripe left of the line.
-        double? todayAvg = _snap?.Today?.Avg;
-        var lo = Math.Min(fc.Days.Min(d => d.AvgLow), todayAvg ?? double.MaxValue);
-        var hi = Math.Max(fc.Days.Max(d => d.AvgHigh), todayAvg ?? double.MinValue);
-        var w = Math.Max(0.01, hi - lo);
-        string Pos(double v) => (100 * (v - lo) / w).ToString("0.0", CultureInfo.InvariantCulture);
-        var verdicts = todayAvg is { } ta ? fc.Days.Select(d => DayLevel.Compare(d, ta)).ToList() : [];
-        // ADHD: one sentence first instead of the same words on every row.
-        var allSame = verdicts.Count > 0 && verdicts.All(v => v == verdicts[0]);
-        <section class="k-card" data-fold-closed>
-            <h2 class="k-card-title">De næste dage – et gæt</h2>
-            @* Said plainly on top, like NRGi's app (user 2026-12-03). *@
-            <div class="fc-warn small">Det er gæt, ikke rigtige priser – de kan afvige meget. De rigtige priser for i morgen kommer ca. kl. 13.</div>
-            @if (allSame)
-            {
-                <div class="fc-summary fc-@verdicts[0].ToString().ToLowerInvariant()">@(verdicts[0] switch
-                {
-                    ForecastVerdict.Cheaper => $"Alle de næste {fc.Days.Count} dage ser billigere ud end i dag.",
-                    ForecastVerdict.Dearer => $"Alle de næste {fc.Days.Count} dage ser dyrere ud end i dag.",
-                    _ => "For usikkert at sige, om de næste dage bliver billigere end i dag.",
-                })</div>
-            }
-            <div class="fc-legend small">
-                <span><span class="fc-dot fc-dot-legend"></span> gættet</span>
-                <span><span class="fc-band fc-band-legend"></span> her lander prisen 9 af 10 gange</span>
-                @if (todayAvg is { } tl) { <span><span class="fc-today fc-today-legend"></span> i dag (snit @Kr(tl) kr)</span> }
-            </div>
-            <div class="fc-rows">
-                @for (var i = 0; i < fc.Days.Count; i++)
-                {
-                    var d = fc.Days[i];
-                    <div class="fc-row">
-                        <span class="fc-day">@d.Date.ToString("ddd d.", Da)</span>
-                        <span class="fc-track" aria-hidden="true">
-                            <span class="fc-band" style="left:@Pos(d.AvgLow)%;width:@((100 * (d.AvgHigh - d.AvgLow) / w).ToString("0.0", CultureInfo.InvariantCulture))%"></span>
-                            @if (todayAvg is { } tv) { <span class="fc-today" style="left:@Pos(tv)%"></span> }
-                            <span class="fc-dot" style="left:@Pos(d.Avg)%"></span>
-                        </span>
-                        <span class="fc-val">ca. @Kr(d.Avg) kr<small>pr. kWh</small></span>
-                        @* The word per day only when the days differ - else the sentence on top says it once. *@
-                        @if (!allSame && verdicts.Count > i)
-                        {
-                            <span class="fc-verdict fc-@verdicts[i].ToString().ToLowerInvariant()">@(verdicts[i] switch
-                            {
-                                ForecastVerdict.Cheaper => "Sandsynligvis billigere end i dag",
-                                ForecastVerdict.Dearer => "Sandsynligvis dyrere end i dag",
-                                _ => "For usikkert at sige",
-                            })</span>
-                        }
-                        <span class="fc-cheap">Mellem @Kr(d.AvgLow) og @Kr(d.AvgHigh) kr · billigste time kl. @d.Cheapest.Start.ToString("HH"): ca. @Kr(d.Cheapest.Kr) kr</span>
-                    </div>
-                }
-            </div>
-            <details class="calc-fold" data-remember="gaet-forklaring">
-                <summary>Sådan læser du det</summary>
-                <p class="small u-mt6"><b>Prikken</b> er gættet på dagens snitpris pr. kWh, med alt (afgifter, nettarif, moms).</p>
-                <p class="small"><b>Striben</b> er usikkerheden: 9 ud af 10 gange lander prisen inden for den. Jo længere ude, jo bredere.</p>
-                <p class="small"><b>Stregen</b> er i dag. Ligger hele striben til venstre for stregen, er dagen næsten sikkert billigere end i dag.</p>
-                <p class="small">Brug det til at vælge en <b>dag</b> til vask, opvask og elbil – ikke en bestemt time. De rigtige priser for i morgen kommer ca. kl. 13.</p>
-            </details>
-            <div class="k-muted small u-mt6">
-                Gættet laves af elpriser.org, bl.a. ud fra vejrudsigten (blæst og sol giver billig strøm). Vi lægger nettarif, afgifter og moms oven i, så det er din pris med alt.
-                @(fc.Stretch.Checked > 0 ? $"Striben er målt mod de rigtige priser de sidste {fc.Stretch.Checked / 24 / 8} dage." : "")
-            </div>
-        </section>
-    }
-
-    @* The way to "Find dit elselskab" (user 2026-12-03: free, neutral, from elpris.dk). *@
-    <section class="k-card" data-fold-closed>
-        <h2 class="k-card-title">Betaler du for meget til dit elselskab?</h2>
-        <p class="small">Elselskaberne tager forskellige priser for den samme strøm. Se hvad der er billigst for jer.</p>
-        <a class="k-btn k-btn-primary k-btn-block" href="/elselskab">Find dit elselskab</a>
-    </section>
+    <ForecastBox Forecast="_forecast" TodayAvg="_snap?.Today?.Avg" />
+    <SupplierBox />
 
 }
 
@@ -685,7 +453,6 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1)
     private const bool ShowDetails = false;
     // "Hvad sparer du" boxes: paid version only (user 2026-11-27).
     private const bool ShowSavings = false;
-    private DateTime? _selected;
     private Timer? _timer;
 
     protected override async Task OnInitializedAsync()
@@ -726,7 +493,6 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1)
 
     private async Task PickMachineAsync(string kind)
     {
-        _selected = null;
         await Front.PickMachineAsync(_s, kind);
         _ = InvokeAsync(LoadHindsightAsync);   // "Hvad havde du sparet?" follows the machine
     }
@@ -790,15 +556,6 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1)
     private ForecastUseCases.Answer? _forecast;
     private DayLevelAnswer? _dayLevel;
 
-    // One thing to do on a dear day (ADHD: one action, not a list). Tomorrow's real prices win over the guess.
-    private string DearDayAdvice(DayLevelAnswer dl)
-    {
-        if (_snap?.Tomorrow is { Hours.Count: > 0 } tm)
-            return tm.Avg < dl.TodayAvg * 0.85 ? $"Vent med det, der kan vente – i morgen er billigere (snit {Kr(tm.Avg)} kr)." : "Vent med det, der kan vente – og brug de billigste timer.";
-        if (_forecast?.Days.FirstOrDefault() is { } f && DayLevel.Compare(f, dl.TodayAvg) == ForecastVerdict.Cheaper)
-            return "Vent med det, der kan vente – i morgen ser billigere ud.";
-        return "Vent med det, der kan vente – og brug de billigste timer.";
-    }
 
     private string _postal = "", _gridName = "";
     private bool _searching;
@@ -915,7 +672,6 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1)
     }
 
     // The bar's band as a class (colour from the theme); the height still tells the price without colour.
-    private static string Band(double rank) => rank <= 0.33 ? "band-cheap" : rank >= 0.67 ? "band-expensive" : "band-mid";
 
     public void Dispose() => _timer?.Dispose();
 
@@ -929,12 +685,5 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1)
         _ => "lvl-mid",
     };
 
-    // Colour AND word: "Vent" in the middle colour - the word says it.
-    private static string AnswerClass(NowLevel l) => l switch
-    {
-        NowLevel.Cheap => "lvl-cheap",
-        NowLevel.Dear => "lvl-expensive",
-        _ => "lvl-mid",
-    };
 
 }
