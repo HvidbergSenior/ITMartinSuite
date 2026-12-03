@@ -88,6 +88,36 @@ public sealed class Cleanup(MailScanner scanner, IMailboxCleaner cleaner, IUnsub
         return new(true, text, moved, unsub, openPage);
     }
 
+    /// <summary>"Set og slet": every notice in the inbox, newest first, and whether it may go to Papirkurv now.</summary>
+    public IReadOnlyList<NoticeItem> Notices(IReadOnlyCollection<string> protectedSenders)
+    {
+        if (scanner.Last is not { } o) return [];
+        var now = clock.GetUtcNow();
+        return o.All.Where(x => NoticeRules.IsNotice(x.Mail, x.Category))
+            .OrderByDescending(x => x.Mail.Date)
+            .Select(x => new NoticeItem(x.Mail.MessageId, NoticeRules.Line(x.Mail), x.Mail.FromAddress, x.Mail.Date, x.Category,
+                NoticeRules.CanTrash(x.Mail, x.Category, now, protectedSenders), NoticeRules.IsProtected(x.Mail, protectedSenders)))
+            .ToList();
+    }
+
+    /// <summary>
+    /// "Set og slet": the secretary has shown these notices - now to Papirkurv. The rules are checked again here,
+    /// so a wrong id (a person, a receipt, a fresh Digital Post notice, a protected sender) is simply skipped.
+    /// </summary>
+    public async Task<CleanupResult> TrashNoticesAsync(IReadOnlyCollection<string> messageIds, IReadOnlyCollection<string> protectedSenders, CancellationToken ct)
+    {
+        if (scanner.Last is not { } o) return new(false, "Scan din mail først.", 0, "", null);
+        var now = clock.GetUtcNow();
+        var wanted = messageIds.ToHashSet();
+        var go = o.All.Where(x => wanted.Contains(x.Mail.MessageId) && NoticeRules.CanTrash(x.Mail, x.Category, now, protectedSenders))
+            .Select(x => x.Mail).ToList();
+        if (go.Count == 0) return new(true, "Ingen beskeder at slette", 0, "", null);
+        var moved = await cleaner.MoveToTrashAsync(go.Select(m => m.Uid).ToList(), ct);
+        scanner.Forget(go.Select(m => m.MessageId).ToHashSet());
+        log.Save(new CleanupAction(Guid.NewGuid(), now, "", $"Set og slet ({moved} beskeder)", go.Select(m => m.MessageId).ToList(), "", false));
+        return new(true, $"{moved} beskeder lagt i papirkurven (kan fortrydes i 30 dage)", moved, "", null);
+    }
+
     private DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
 
     public async Task<OldPreview?> PreviewOldAsync(DateOnly before, OldMode mode, CancellationToken ct)
@@ -161,3 +191,6 @@ public sealed class Cleanup(MailScanner scanner, IMailboxCleaner cleaner, IUnsub
         return started ? null : "En oprydning kører allerede – vent til den er færdig.";
     }
 }
+
+/// <summary>One notice for "Set og slet": the line to show, and whether it may go now (Digital Post waits 7 days).</summary>
+public sealed record NoticeItem(string MessageId, string Line, string FromAddress, DateTimeOffset Date, MailCategory Category, bool CanTrashNow, bool Protected);

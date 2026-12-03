@@ -255,6 +255,19 @@ api.MapGet("/oprydning", (Cleanup cleanup, TimeProvider clock) => Results.Ok(cle
 })));
 api.MapPost("/oprydning/fortryd", (FortrydForm f, Cleanup cleanup) => Answer(cleanup.StartUndo(f.Id)));
 
+// "Set og slet" (2026-12-03): notices (e-Boks "X har fået ny post", login codes, app notices) are shown once by the
+// secretary (/sekr), then go to Papirkurv. beskyt = live-case senders (address or domain) that must stay.
+api.MapGet("/setslet", (string? beskyt, Cleanup cleanup) => Results.Ok(cleanup.Notices(Senders(beskyt)).Select(n => new
+{
+    id = n.MessageId, linje = n.Line, adresse = n.FromAddress, dato = n.Date, kategori = n.Category.ToString(), kanSlettesNu = n.CanTrashNow, beskyttet = n.Protected,
+})));
+api.MapPost("/setslet/ryd", async (SetSletForm f, Cleanup cleanup, CancellationToken ct) =>
+{
+    var r = await cleanup.TrashNoticesAsync(f.Ids ?? [], f.Beskyt ?? [], CancellationToken.None);   // a cut request must not stop a move halfway
+    return r.Ok ? Results.Ok(new { besked = r.Message, flyttet = r.Moved }) : Results.BadRequest(new { fejl = r.Message });
+});
+static string[] Senders(string? csv) => (csv ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
 // The secretary (2026-11-18) - Martin only (his PIN cookie); guests never see it.
 api.MapGet("/sekretaer", (HttpContext ctx, OwnerMail own, TimeProvider clock) =>
 {
@@ -326,6 +339,7 @@ sealed class AutoScan(OwnerMail own, ILogger<AutoScan> log) : BackgroundService
 }
 record RydForm(string? Adresse, bool Afmeld, bool Slet);
 record FortrydForm(Guid Id);
+record SetSletForm(string[]? Ids, string[]? Beskyt);
 record GammeltForm(DateOnly Foer, OldMode Maade);
 
 /// <summary>Who is Martin (PIN cookie with a hash, never the PIN) - and the name of the Min Indbakke session cookie.</summary>
