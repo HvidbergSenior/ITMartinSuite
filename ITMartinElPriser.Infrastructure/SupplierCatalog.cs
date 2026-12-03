@@ -82,7 +82,7 @@ public sealed class SupplierCatalog(HttpClient http, ILogger<SupplierCatalog> lo
 
         var isFixed = !price.AdditionalNordPoolSpot;
         var cheapestPaymentFee = p.PaymentMethods.Select(m => m.PaymentMethodFee ?? 0).DefaultIfEmpty(0).Min();
-        var company = p.Supplier.Name.Split(" - ")[0].Trim();   // "NRGi Elhandel A/S - 7011 4500"
+        var company = SupplierChoice.TidyCompany(p.Supplier.Name.Split(" - ")[0]);   // "NRGi Elhandel A/S - 7011 4500"
 
         return new SupplierProduct(
             $"ep-{p.ProductId}-{p.ProductVariantId}", company, p.Name.Trim(), isFixed,

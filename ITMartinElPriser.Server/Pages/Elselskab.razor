@@ -34,12 +34,12 @@ else
         <h2 class="k-card-title">Hvad er billigst for jer?</h2>
         <form class="row2" @onsubmit="FindAsync" @onsubmit:preventDefault>
             <label class="k-visually-hidden" for="kwh">Jeres forbrug i kWh om året</label>
-            <input id="kwh" class="field u-f1" type="number" inputmode="numeric" min="100" max="50000" step="100" @bind="_kwh" placeholder="kWh om året – står på elregningen" />
+            <input id="kwh" class="field u-f1" type="text" inputmode="numeric" @bind="_kwhText" placeholder="kWh om året – står på elregningen" />
             <button class="k-btn k-btn-primary" type="submit">Find</button>
         </form>
         @if (_asked && _answer.Ranking is null && _answer.Example is not null)
         {
-            <p class="k-alert k-alert-info small u-mt8" role="status">Skriv et tal mellem 100 og 50.000 kWh. Det står på jeres elregning, tit som „forbrug i perioden“ – gang op til et helt år.</p>
+            <p class="k-alert k-alert-info small u-mt8" role="status">Skriv jeres forbrug for et helt år – et tal mellem 100 og 50.000 kWh. Det står på jeres elregning, tit som „forbrug i perioden“ – gang op til et helt år.</p>
         }
         @if (_answer.Ranking is { } r)
         {
@@ -85,7 +85,9 @@ else
 @code {
     private static readonly CultureInfo Da = new("da-DK");
     private ChooseSupplierUseCases.Answer? _answer;
-    private double? _kwh;
+    // Text, not type=number: the browser's own check popped up in English ("Value must be greater than or equal to 100")
+    // and left the old answer standing (user 2026-12-03 snip). Our own Danish line answers instead.
+    private string _kwhText = "";
     private bool _asked;
 
     protected override async Task OnInitializedAsync() => _answer = await Choose.FindAsync(null);
@@ -93,7 +95,8 @@ else
     private async Task FindAsync()
     {
         _asked = true;
-        _answer = await Choose.FindAsync(_kwh);
+        var digits = new string(_kwhText.Where(char.IsDigit).ToArray());   // "3.000" and "3000 kWh" both work
+        _answer = await Choose.FindAsync(double.TryParse(digits, out var k) ? k : null);
     }
 
     private static string Kr0(double v) => (Math.Round(v / 10) * 10).ToString("#,##0", Da);

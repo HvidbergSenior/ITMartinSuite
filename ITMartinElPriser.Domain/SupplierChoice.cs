@@ -52,6 +52,24 @@ public static class SupplierChoice
         return new RealBillExample(ExampleKwh, r.CheapestKr, bill);
     }
 
+    /// <summary>elpris.dk writes some names without spaces ("VindstødA/S", "NordiskEnergi", "UngstromApS").
+    /// A name that already has spaces is left alone.</summary>
+    public static string TidyCompany(string name)
+    {
+        name = (name ?? "").Trim();
+        if (name.Contains(' ')) return name;
+        var aps = name.EndsWith("ApS") && name.Length > 3;   // "ApS" itself must not become "Ap S"
+        if (aps) name = name[..^3];
+        var sb = new System.Text.StringBuilder();
+        for (var i = 0; i < name.Length; i++)
+        {
+            if (i > 0 && char.IsUpper(name[i]) && char.IsLower(name[i - 1])) sb.Append(' ');
+            sb.Append(name[i]);
+        }
+        if (aps) sb.Append(" ApS");
+        return sb.ToString();
+    }
+
     /// <summary>elpris.dk publishes one product file per grid area; the area number from the grid company's name.
     /// Unknown = null, and the catalogue uses its default area (the products barely differ between areas).</summary>
     public static string? GridAreaFor(string gridName)

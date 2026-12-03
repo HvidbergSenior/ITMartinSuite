@@ -65,6 +65,15 @@ public class SupplierChoiceTests
     public void Grid_area_from_the_grid_company(string name, string? area) =>
         SupplierChoice.GridAreaFor(name).Should().Be(area);
 
+    [TestCase("VindstødA/S", "Vindstød A/S")]
+    [TestCase("NordiskEnergi", "Nordisk Energi")]
+    [TestCase("UngstromApS", "Ungstrom ApS")]
+    [TestCase("ModstrømDanmarkA/S", "Modstrøm Danmark A/S")]
+    [TestCase("NRGi Elhandel A/S", "NRGi Elhandel A/S")]
+    [TestCase("Gasel", "Gasel")]
+    public void Company_names_get_their_spaces(string raw, string shown) =>
+        SupplierChoice.TidyCompany(raw).Should().Be(shown);
+
     private sealed class FakeCatalog(List<SupplierProduct> products, bool fail = false) : ISupplierSource
     {
         public DateTime? FetchedUtc => fail ? null : new DateTime(2026, 12, 3, 8, 0, 0, DateTimeKind.Utc);
