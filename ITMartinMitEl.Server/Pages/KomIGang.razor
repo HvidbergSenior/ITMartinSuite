@@ -56,8 +56,8 @@
                         var on = Setup.Has(_id, dev.CatalogId);
                         <button class="setup-row @(on ? "on" : "")" aria-pressed="@(on ? "true" : "false")" @onclick="() => Tick(dev.CatalogId, !on)">
                             <span class="setup-box" aria-hidden="true"></span>
-                            @* The measure hint only on a ticked row - on every row it doubled the list (user 2026-12-03, ui/spacing). *@
-                            <span><b>@dev.Entry.Name</b>@if (on) { <small>@SetupDevices.HowToMeasure(dev.Measure)</small> }</span>
+                            @* Name only, same height ticked or not (user 2026-12-03 ss: "larger when ticked" = a jump). How to measure comes later. *@
+                            <span><b>@dev.Entry.Name</b></span>
                         </button>
                     }
                 </div>
