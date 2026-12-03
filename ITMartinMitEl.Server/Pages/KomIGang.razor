@@ -30,10 +30,14 @@
 @switch (_step)
 {
     case 1:
-        <Onboarding InWizard="true" OnChanged="Next" />
-        <div class="setup-nav">
-            <button class="k-btn k-btn-ghost" @onclick="Next">Spring over – det kan gøres senere</button>
-        </div>
+        <Onboarding InWizard="true" OnChanged="Next" OnConnected="StateHasChanged" />
+        @if (string.IsNullOrWhiteSpace(Store.Get().Settings.MeteringPointId))
+        {
+            @* Gone once the meter is connected - then "Videre" in the card is the way on (user 2026-12-03 ss). *@
+            <div class="setup-nav">
+                <button class="k-btn k-btn-ghost" @onclick="Next">Spring over – det kan gøres senere</button>
+            </div>
+        }
         break;
 
     case 2:
@@ -165,10 +169,10 @@
             {
                 <div class="appl-row small"><span>Jeres elselskab</span><b>@supplier</b></div>
             }
-            else
+            @if (Store.Get().Bills.Count == 0)
             {
-                @* No meter = we do not know the elselskab - ask (user 2026-12-03: "im in nrgi"). *@
-                <label class="k-label" for="supplier">Jeres elselskab</label>
+                @* No bill = we do not know the product (the meter only names the company) - ask (user 2026-12-03: "im in nrgi"). *@
+                <label class="k-label" for="supplier">Jeres elaftale</label>
                 <select class="k-select" id="supplier" value="@Store.Get().Settings.SupplierId" @onchange="PickSupplier">
                     @foreach (var sp in SupplierPreset.All.Where(p => p.Id != "custom")) { <option value="@sp.Id">@sp.Name</option> }
                 </select>

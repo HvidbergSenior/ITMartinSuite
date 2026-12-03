@@ -87,6 +87,8 @@ else if (!_seen)
     [Parameter] public EventCallback OnChanged { get; set; }
     /// <summary>Inside the setup (/kom-i-gang): after connecting, show what was found and "Videre" - no own "Vis min forside".</summary>
     [Parameter] public bool InWizard { get; set; }
+    /// <summary>The meter was just connected (the wizard hides "Spring over" then).</summary>
+    [Parameter] public EventCallback OnConnected { get; set; }
 
     private static readonly CultureInfo Da = new("da-DK");
     private bool _connected, _seen, _busy;
@@ -135,6 +137,7 @@ else if (!_seen)
 
             Store.Update(d => d.OnboardingSeen = InWizard);
             _connected = true; _seen = InWizard;
+            await OnConnected.InvokeAsync();
             if (!InWizard) await OnChanged.InvokeAsync();
         }
         catch (Exception ex)
@@ -164,7 +167,10 @@ else if (!_seen)
         yield return new("🔌", "Netselskab", s.GridName.Length > 0 ? s.GridName : s.Meter?.GridOperatorName ?? "–", s.GridName.Length > 0);
         yield return new("🗺️", "Prisområde", s.PriceArea == "DK2" ? "Øst (DK2)" : "Vest (DK1)", true);
         yield return new("🏢", "Elselskab", s.Meter?.SupplierName is { Length: > 0 } sn ? sn : bill?.Supplier ?? "kommer med måleren", s.Meter?.SupplierName is { Length: > 0 });
-        yield return new("📦", "Produkt", bill?.Product is { Length: > 0 } p ? p : "læg regningen ind", bill is not null);
+        // No bill: the product picked by hand (Kom i gang step 4 / Indstillinger), else say where to pick it (user 2026-12-03:
+        // "læg regningen ind" pointed at the hidden Regning page).
+        var picked = s.SupplierId is { Length: > 0 } sid && sid != SupplierPreset.Typical.Id && sid != "custom" ? ITMartinElPriser.Application.FrontPageUseCases.SupplierName(s) : "";
+        yield return new("📦", "Produkt", bill?.Product is { Length: > 0 } p ? p : picked.Length > 0 ? picked : "vælg den i trin 4", bill is not null || picked.Length > 0);
         yield return new("📊", "Forbrug", _yearlyKwh > 0 ? $"ca. {_yearlyKwh.ToString("#,##0", Da)} kWh/år ({_daysMeasured} dage målt)" : "kommer om 1–2 dage", _yearlyKwh > 0);
         yield return new("⏱️", "Målt hvert", s.Meter?.MeterReadingOccurrence == "PT15M" ? "kvarter" : s.Meter is not null ? "time" : "–", s.Meter is not null);
         if (s.Meter is { SubscriptionsKrPerMonth: > 0 } mc)
