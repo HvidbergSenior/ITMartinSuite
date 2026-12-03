@@ -33,7 +33,7 @@ public static class MeterDetective
         var baseKwh = Median(nightMins);
         result.Add(new MeterFinding("grundforbrug", "",
             $"Huset bruger mindst ca. {baseKwh * 1000:0} W hele døgnet",
-            $"Om natten kl. 1-5, når alt burde være slukket, viser måleren typisk {baseKwh:0.00} kWh i timen. " +
+            $"Om natten kl. 1-5, når alt burde være slukket, viser måleren typisk {baseKwh.ToString("0.00", System.Globalization.CultureInfo.GetCultureInfo("da-DK"))} kWh i timen. " +
             "Det er køl og frys, router, standby, pumper – det der altid kører.",
             Math.Round(baseKwh * 8760), AlreadyKnown: true));
 
