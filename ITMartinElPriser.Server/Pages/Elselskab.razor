@@ -16,19 +16,19 @@
 }
 else
 {
-    @* The real-life example (user 2026-12-03: "Just the real life example") - computed from today's list, never by name. *@
+    @* The real-life example (user 2026-12-03: "Just the real life example") - Martin's own family bill, the company not named; the cheapest from today's list. *@
     @if (_answer.Example is { } ex)
     {
         <section class="k-card">
             <h2 class="k-card-title">Elselskaberne tager forskellige priser – for den samme strøm</h2>
-            <p>Et rigtigt eksempel (@Kr0(ex.Kwh) kWh om året):</p>
+            <p>Et rigtigt eksempel: min egen families elregning (oktober 2026, ca. @Kr0(ex.Kwh) kWh om året).</p>
             <div class="sup-example">
                 <div><span>Billigste elselskab</span><b>ca. @Kr0(ex.CheapestKr) kr om året</b></div>
-                <div><span>Et kendt elselskab, fra en rigtig elregning</span><b>ca. @Kr0(ex.BillKr) kr om året</b></div>
+                <div><span>Vores elselskab i dag</span><b>ca. @Kr0(ex.BillKr) kr om året</b></div>
             </div>
             <p class="sup-diff">Forskel: ca. @Kr0(ex.DifferenceKr) kr om året. Strømmen er præcis den samme.</p>
             @* User 2026-12-03: explain that the bill is only one example - yours can be different. *@
-            <p class="small k-muted">Det er én families regning. Dit elselskab kan være dyrere eller billigere – skriv jeres forbrug herunder, så ser du hvad der er billigst for jer.</p>
+            <p class="small k-muted">Det er vores regning. Dit elselskab kan være dyrere eller billigere – skriv jeres forbrug herunder, så ser du hvad der er billigst for jer.</p>
         </section>
     }
 

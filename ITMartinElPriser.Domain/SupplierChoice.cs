@@ -28,11 +28,11 @@ public static class SupplierChoice
     public const int TopCount = 3;
     public const double MinKwh = 100, MaxKwh = 50000;
 
-    /// <summary>The household's real NRGi Time bill (Sept 2026): 7.20 øre/kWh markup and 23.20 kr/month, both ex VAT.
-    /// Shown as "et kendt elselskab, fra en rigtig elregning" - never by name.</summary>
+    /// <summary>Martin's own family bill (NRGi Time, Oct 2026: 256.7 kWh, mark-up 7.20 øre/kWh and 23.20 kr/month, both ex VAT).
+    /// User 2026-12-03: "this should be the example from myself" - shown as his own, the company not named.</summary>
     public const double ExampleBillMarkupKrPerKwh = 0.072;
     public const double ExampleBillSubscriptionMonthly = 23.2;
-    public const double ExampleKwh = 3000;
+    public const double ExampleKwh = 3100;   // 256.7 kWh x 12, rounded
 
     public static SupplierRanking? Rank(IEnumerable<SupplierProduct> all, double kwh)
     {
@@ -44,7 +44,7 @@ public static class SupplierChoice
         return new SupplierRanking(kwh, list.Take(TopCount).ToList(), median, list.Count);
     }
 
-    /// <summary>The real bill next to today's cheapest at 3,000 kWh. Null = the list did not load.</summary>
+    /// <summary>The real bill next to today's cheapest at the family's yearly use. Null = the list did not load.</summary>
     public static RealBillExample? Example(IEnumerable<SupplierProduct> all)
     {
         if (Rank(all, ExampleKwh) is not { } r) return null;

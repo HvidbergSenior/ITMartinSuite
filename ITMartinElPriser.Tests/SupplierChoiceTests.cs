@@ -48,13 +48,13 @@ public class SupplierChoiceTests
     }
 
     [Test]
-    public void The_real_bill_example_uses_the_bill_at_3000_kWh()
+    public void The_real_bill_example_uses_the_family_bill_at_3100_kWh()
     {
         var e = SupplierChoice.Example(Market())!;
-        // (0.072 x 3000 + 23.2 x 12) x 1.25 = (216 + 278.4) x 1.25 = 618 kr.
-        e.BillKr.Should().BeApproximately(618, 1e-9);
-        e.CheapestKr.Should().BeApproximately(150, 1e-9);
-        e.DifferenceKr.Should().BeApproximately(468, 1e-9);
+        // (0.072 x 3100 + 23.2 x 12) x 1.25 = (223.2 + 278.4) x 1.25 = 627 kr; cheapest 4 øre x 3100 x 1.25 = 155 kr.
+        e.BillKr.Should().BeApproximately(627, 1e-9);
+        e.CheapestKr.Should().BeApproximately(155, 1e-9);
+        e.DifferenceKr.Should().BeApproximately(472, 1e-9);
     }
 
     [TestCase("Konstant Net A/S", "151")]
