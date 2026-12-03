@@ -74,30 +74,26 @@ public static class LoginPages
             </form>
             """);
 
+    // Short (user 2026-12-03: "much text"): kundenummer, mail, adgangskode - no name or home name (defaults: the mail,
+    // "Mit hjem"), no long price text. The code field takes letters too (inputmode numeric hid them on the phone).
     // needsCode: sign-up is by invitation (MitEl:SignupCode set) - user 2026-10-09, MinElpris is the paid app.
     public static string Register(string? error, string email, bool needsCode = false) => Page(
         title: "Opret konto",
         body: $"""
         <form method="post" action="/opret">
             <h1 class="k-card-title">Opret konto</h1>
-            <p class="k-muted">Din egen side med dit forbrug. Dine tal er kun dine.</p>
             {Message(error, null)}
             {(needsCode ? """
             <label class="k-label" for="code">Dit kundenummer</label>
-            <input class="k-input" id="code" name="code" autocomplete="off" inputmode="numeric" placeholder="fx 1234 5678" required>
-            <p class="k-muted small">Prisen på MinElpris aftaler vi sammen – den afhænger af, hvad du vil bruge den til. Intet abonnement. Skriv eller ring til Martin (31 19 47 30), så slår han den til på dit kundenummer. Den gratis ElPriser kan alle bruge: <a href="https://elpriser.itmartin.dk">elpriser.itmartin.dk</a></p>
+            <input class="k-input" id="code" name="code" autocomplete="off" autocapitalize="off" required>
+            <p class="k-muted small">Har du ikke et? Ring til Martin: 31 19 47 30.</p>
             """ : "")}
-            <label class="k-label" for="name">Dit navn</label>
-            <input class="k-input" id="name" name="name" autocomplete="name">
             <label class="k-label" for="email">Mail</label>
             <input class="k-input" id="email" type="email" name="email" value="{Escape(email)}" autocomplete="username" required>
             <label class="k-label" for="password">Adgangskode (mindst {AccountService.MinPasswordLength} tegn)</label>
             <input class="k-input" id="password" type="password" name="password" autocomplete="new-password" required minlength="{AccountService.MinPasswordLength}">
-            <label class="k-label" for="home">Hvad skal hjemmet hedde?</label>
-            <input class="k-input" id="home" name="home" placeholder="Mit hjem">
             <button class="k-btn k-btn-primary k-btn-block k-mt" type="submit">Opret konto</button>
             <p class="k-muted k-center">Har du allerede en konto? <a href="/login">Log ind</a></p>
-            <p class="k-muted small">Vi gemmer kun det, du selv taster, og det du henter fra din elmåler. Du kan slette hele kontoen igen under Konto.</p>
         </form>
         """);
 
