@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- MinElbil (paid, 2026-12-03) - the domain: what you have + what you need -> every charging subscription priced for
+       one year, cheapest first, and where the answer changes with km. Shared kernel: the price lists and the monthly
+       calculator stay in ITMartinElPriser.Domain (ChargeCatalog/ChargeComparer) - user 3.12 "you can use the existing". No HTTP. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ITMartinElPriser.Domain\ITMartinElPriser.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ITMartinMinElbil.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,39 @@
+/* MinElbil - one answer first, the choices as big buttons, the full list folded per subscription. */
+.me-intro h1 { margin: 0 0 6px; }
+.me-answer { text-align: center; min-height: 190px; }
+.me-answer-label { color: var(--k-muted); font-size: 15px; }
+.me-answer-title { font-size: clamp(22px, 6vw, 30px); font-weight: 700; margin-top: 4px; }
+.me-answer-kr { font-size: clamp(30px, 9vw, 44px); font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 6px; }
+.me-answer-sub { margin: 8px auto 0; max-width: 560px; }
+.me-bands { margin: 10px auto 0; max-width: 560px; }
+.me-label { font-weight: 600; margin: 14px 0 8px; }
+.me-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.me-choices .k-btn { min-height: var(--k-tap); }
+.me-small { margin-top: 8px; }
+.me-choices .is-on { background: var(--k-accent); border-color: var(--k-accent); color: #fff; }
+.me-row { margin-top: 14px; }
+.me-num { max-width: 200px; }
+.me-check { display: flex; gap: 8px; align-items: center; margin: 12px 0 0; min-height: var(--k-tap); }
+.me-more { margin-top: 16px; }
+.me-more summary { cursor: pointer; min-height: var(--k-tap); display: flex; align-items: center; }
+.me-list { list-style: none; margin: 0; padding: 0; }
+.me-list > li { border-bottom: 1px solid var(--k-border); }
+.me-list > li:last-child { border-bottom: none; }
+.me-list summary { display: flex; align-items: center; gap: 12px; padding: 12px 2px; cursor: pointer; list-style: none; }
+.me-list summary::-webkit-details-marker { display: none; }
+.me-rank { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--k-border); display: grid; place-items: center; font-weight: 700; }
+.me-list > li:first-child .me-rank { background: var(--k-accent); border-color: var(--k-accent); color: #fff; }
+.me-name { flex: 1; min-width: 0; font-weight: 600; }
+.me-price { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+.me-sub { display: block; color: var(--k-muted); font-size: 14px; font-weight: 400; }
+.me-badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; border: 1px solid #b45309; color: #b45309; font-size: 12px; font-weight: 600; vertical-align: middle; }
+.me-badge-soft { border-color: var(--k-border); color: var(--k-muted); }
+.me-off { opacity: .6; }
+.me-no { color: var(--k-muted); font-size: 14px; }
+.me-detail { padding: 0 2px 14px 40px; }
+.me-detail p { margin: 6px 0; }
+.me-table-wrap { overflow-x: auto; }
+.me-table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+.me-table th, .me-table td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--k-border); white-space: nowrap; }
+.me-table td:last-child { white-space: normal; }
+@media (max-width: 520px) { .me-detail { padding-left: 0; } }

@@ -1,0 +1,89 @@
+<section class="k-card me-intro" data-nofold>
+    <h1>Hvilket ladeabonnement passer til dig?</h1>
+    <p class="k-help">Vælg, hvad du har, og hvad du kører. Så regner vi alle abonnementer ud for dit år – i stedet for at ringe rundt.</p>
+</section>
+
+<!-- ONE answer first (ADHD design, like ElPriser) - filled by app.js; the space is kept so nothing jumps. -->
+<section class="k-card me-answer" id="me-answer" aria-live="polite">
+    <div class="me-answer-label">Billigst for dig</div>
+    <div class="me-answer-title" id="me-best">Regner …</div>
+    <div class="me-answer-kr" id="me-best-kr">&nbsp;</div>
+    <p class="me-answer-sub" id="me-best-sub">&nbsp;</p>
+    <p class="k-help me-bands" id="me-bands"></p>
+</section>
+
+<section class="k-card">
+    <h2 class="k-card-title">Det har du</h2>
+    <div class="me-label">Hvor holder bilen om natten?</div>
+    <div class="me-choices" role="radiogroup" aria-label="Hvor holder bilen" id="me-parking">
+        <button type="button" class="k-btn" data-parking="EgenPladsMedBoks">Egen plads med ladeboks</button>
+        <button type="button" class="k-btn" data-parking="EgenPladsUdenBoks">Egen plads, ingen ladeboks</button>
+        <button type="button" class="k-btn" data-parking="Forening">Foreningens lader</button>
+        <button type="button" class="k-btn" data-parking="IngenFastPlads">Ingen fast plads</button>
+    </div>
+
+    <div class="me-row" id="me-home-row">
+        <label class="k-label" for="me-home">Din strømpris hjemme om natten (kr. pr. kWh)</label>
+        <input class="k-input me-num" id="me-home" type="number" inputmode="decimal" step="0.01" min="0" max="10">
+        <p class="k-help" id="me-home-help"></p>
+    </div>
+
+    <div class="me-row" id="me-assoc-row" hidden>
+        <label class="k-label" for="me-op">Hvem driver foreningens lader?</label>
+        <select class="k-input" id="me-op"></select>
+        <label class="k-label" for="me-assoc">Foreningens pris (kr. pr. kWh)</label>
+        <input class="k-input me-num" id="me-assoc" type="number" inputmode="decimal" step="0.01" min="0" max="10">
+        <p class="k-help" id="me-assoc-help"></p>
+    </div>
+</section>
+
+<section class="k-card">
+    <h2 class="k-card-title">Det kører du</h2>
+    <label class="k-label" for="me-km">Km om året</label>
+    <input class="k-input me-num" id="me-km" type="number" inputmode="numeric" step="500" min="1000" max="100000">
+    <div class="me-choices me-small">
+        <button type="button" class="k-btn k-btn-sm" data-km="10000">10.000</button>
+        <button type="button" class="k-btn k-btn-sm" data-km="15000">15.000</button>
+        <button type="button" class="k-btn k-btn-sm" data-km="20000">20.000</button>
+        <button type="button" class="k-btn k-btn-sm" data-km="30000">30.000</button>
+    </div>
+    <p class="k-help">Ved du det ikke? 15.000 km er almindeligt.</p>
+
+    <label class="k-label" for="me-car">Din bil</label>
+    <select class="k-input" id="me-car"></select>
+    <div class="me-row" id="me-own-row" hidden>
+        <label class="k-label" for="me-kwh">Forbrug fra stikkontakten (kWh pr. 100 km)</label>
+        <input class="k-input me-num" id="me-kwh" type="number" inputmode="decimal" step="0.5" min="8" max="40">
+    </div>
+    <label class="me-check"><input type="checkbox" id="me-hybrid"> Det er en plugin-hybrid</label>
+
+    <div class="me-label">Hvor meget lader du på lynladere (lange ture)?</div>
+    <div class="me-choices me-small" id="me-fast">
+        <button type="button" class="k-btn k-btn-sm" data-fast="0">Aldrig</button>
+        <button type="button" class="k-btn k-btn-sm" data-fast="5">Lidt (5 %)</button>
+        <button type="button" class="k-btn k-btn-sm" data-fast="15">Nogle gange (15 %)</button>
+        <button type="button" class="k-btn k-btn-sm" data-fast="30">Tit (30 %)</button>
+    </div>
+
+    <details class="me-more" data-remember="me-more">
+        <summary>Lader du på arbejdet?</summary>
+        <label class="k-label" for="me-work">Andel på arbejdet (%)</label>
+        <input class="k-input me-num" id="me-work" type="number" inputmode="numeric" step="5" min="0" max="100">
+        <label class="k-label" for="me-workkr">Du betaler på arbejdet (kr. pr. kWh, 0 hvis arbejdsgiveren betaler)</label>
+        <input class="k-input me-num" id="me-workkr" type="number" inputmode="decimal" step="0.01" min="0" max="10">
+    </details>
+</section>
+
+<section class="k-card" id="me-list-card">
+    <h2 class="k-card-title">Alle abonnementer for dit år</h2>
+    <p class="k-help" id="me-list-help">Det første år, inkl. installation. Tryk på et abonnement for at se, hvad prisen består af.</p>
+    <ol class="me-list" id="me-list"></ol>
+</section>
+
+<details class="k-card" data-remember="me-om">
+    <summary><b>Om priserne</b></summary>
+    <p>Alle priser er inkl. moms. Hvert abonnement viser, hvor prisen kommer fra, og hvornår den er tjekket. Er den ældre end to måneder eller ikke bekræftet, står der <b>Pris skal tjekkes</b>.</p>
+    <p>Hjemme regner vi med nattens elpris fra ElPriser (kl. 0-6, med nettarif, afgift og moms). Har du fast pris, så skriv din egen.</p>
+    <p>Clever og Andel Energi er lagt sammen pr. 30.11.2026, så navne og priser kan ændre sig.</p>
+    <p>Dine svar bliver kun gemt på din egen telefon. Intet om dig bliver gemt hos os.</p>
+</details>
