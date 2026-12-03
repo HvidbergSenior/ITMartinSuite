@@ -50,7 +50,12 @@
                     @if (open)
                     {
                         <div class="card-body">
-                            @if (!string.IsNullOrWhiteSpace(f.Resume))
+                            @if (f.HarKort)
+                            {
+                                @if (f.KortProblem.Length > 0) { <p class="resume"><b>Problemet:</b> @f.KortProblem</p> }
+                                @if (f.KortStatus.Length > 0) { <p class="resume"><b>Status:</b> @f.KortStatus</p> }
+                            }
+                            else if (!string.IsNullOrWhiteSpace(f.Resume))
                             {
                                 <p class="resume">@f.Resume</p>
                             }

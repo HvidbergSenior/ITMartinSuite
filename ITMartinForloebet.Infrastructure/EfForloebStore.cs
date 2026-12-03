@@ -119,6 +119,11 @@ public static class DependencyInjection
             // 2026-12-03: "Det har jeg også prøvet" counter.
             ("SammeOplevelse", "ALTER TABLE Forloeb ADD COLUMN SammeOplevelse INTEGER NOT NULL DEFAULT 0"),
             ("Prioritet", "ALTER TABLE Forloeb ADD COLUMN Prioritet INTEGER NOT NULL DEFAULT 0"),
+            ("KortSagen", "ALTER TABLE Forloeb ADD COLUMN KortSagen TEXT NOT NULL DEFAULT ''"),
+            ("KortProblem", "ALTER TABLE Forloeb ADD COLUMN KortProblem TEXT NOT NULL DEFAULT ''"),
+            ("KortGjort", "ALTER TABLE Forloeb ADD COLUMN KortGjort TEXT NOT NULL DEFAULT ''"),
+            ("KortStatus", "ALTER TABLE Forloeb ADD COLUMN KortStatus TEXT NOT NULL DEFAULT ''"),
+            ("KortHjaelp", "ALTER TABLE Forloeb ADD COLUMN KortHjaelp TEXT NOT NULL DEFAULT ''"),
         ];
         foreach (var (name, sql) in wanted.Where(w => !have.Contains(w.Name)))
             await db.Database.ExecuteSqlRawAsync(sql);

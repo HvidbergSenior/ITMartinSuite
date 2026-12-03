@@ -30,7 +30,14 @@ public sealed class Forloeb
     public DateTime? ForudsigelseAt { get; set; }
     public bool Delt { get; set; }                 // "del anonymiseret" -> on the front page
     public int SammeOplevelse { get; set; }
-    public int Prioritet { get; set; }             // front-page order, higher first - readers' interest (user 2026-12-03)        // "Det har jeg også prøvet" - readers who were in the same situation (2026-12-03)
+    public int Prioritet { get; set; }
+    // The readable template on top (user 2026-12-03: "a text template so that it is readable: Case:..., Problem:...").
+    public string KortSagen { get; set; } = "";    // Sagen - what happened, one or two sentences
+    public string KortProblem { get; set; } = "";  // Problemet - what was hard or wrong in the process
+    public string KortGjort { get; set; } = "";    // Det gjorde jeg
+    public string KortStatus { get; set; } = "";   // Status nu
+    public string KortHjaelp { get; set; } = "";   // Det kan jeg hjælpe dig med
+    public bool HarKort => KortSagen.Length + KortProblem.Length + KortGjort.Length + KortStatus.Length + KortHjaelp.Length > 0;             // front-page order, higher first - readers' interest (user 2026-12-03)        // "Det har jeg også prøvet" - readers who were in the same situation (2026-12-03)
     public string AnalyseJson { get; set; } = "";  // Analyse (six questions), AI
     public string Resume { get; set; } = "";       // 3-4 lines, AI, shown on the card
     public List<Trin> Trin { get; set; } = [];

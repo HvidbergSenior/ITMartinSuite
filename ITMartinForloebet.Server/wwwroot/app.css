@@ -121,3 +121,8 @@ details.owner-block > summary { cursor: pointer; }
 /* 2026-12-03: 'Det kan jeg hjælpe dig med' intro + two CTA buttons */
 .intro { margin: -8px 0 18px; line-height: 1.5; }
 .cta { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* 2026-12-03: the readable template on top, the steps folded */
+.kort { margin: 8px 0 16px; }
+.kort p { margin: 2px 0 12px; }
+details.trin-fold > summary { cursor: pointer; }

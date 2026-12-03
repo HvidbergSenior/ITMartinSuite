@@ -79,7 +79,20 @@ else
             </div>
         }
 
-        <div class="section-label">Forløbet</div>
+        @* The readable template first; the steps (mails and answers) fold away (user 2026-12-03). *@
+        @if (_f.HarKort)
+        {
+            <div class="kort k-card">
+                @if (_f.KortSagen.Length > 0) { <div class="q-label">Sagen</div><p>@_f.KortSagen</p> }
+                @if (_f.KortProblem.Length > 0) { <div class="q-label">Problemet</div><p>@_f.KortProblem</p> }
+                @if (_f.KortGjort.Length > 0) { <div class="q-label">Det gjorde jeg</div><p>@_f.KortGjort</p> }
+                @if (_f.KortStatus.Length > 0) { <div class="q-label">Status</div><p>@_f.KortStatus</p> }
+                @if (_f.KortHjaelp.Length > 0) { <div class="q-label">Det kan jeg hjælpe dig med</div><p>@_f.KortHjaelp</p> }
+            </div>
+        }
+
+        <details class="trin-fold" open="@(!_f.HarKort || _owner)">
+        <summary class="section-label">Hele forløbet – trin for trin (@_f.Trin.Count trin, mails og svar)</summary>
         <div class="timeline">
             @foreach (var t in _f.Trin.OrderBy(x => x.At).ThenBy(x => x.Id))
             {
@@ -98,6 +111,7 @@ else
                 </div>
             }
         </div>
+        </details>
 
         @if (_owner && !_f.Lukket)
         {
