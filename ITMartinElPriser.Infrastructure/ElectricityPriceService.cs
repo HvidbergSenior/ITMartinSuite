@@ -114,8 +114,13 @@ public sealed partial class ElectricityPriceService
         return have.Concat(fetched).OrderBy(p => p.TimeUtc).ToList();
     }
 
+    // After a refused history call (Energinet's 429) every page load would ask again and keep the limit hit:
+    // history calls wait 5 minutes instead (2026-12-03, the dear-day tag asks for 30 days on a fresh container).
+    private DateTime _rangePauseUntilUtc = DateTime.MinValue;
+
     private async Task<List<PricePoint>> FetchRangeAsync(DateOnly fromInclusive, DateOnly toExclusive, string priceArea, CancellationToken ct)
     {
+        lock (_lock) if (DateTime.UtcNow < _rangePauseUntilUtc) return [];
         var filter = Uri.EscapeDataString($"{{\"PriceArea\":[\"{priceArea}\"]}}");
         var limit = Math.Max(200, toExclusive.DayNumber - fromInclusive.DayNumber) * 100;
         var url = $"{BaseUrl}?start={fromInclusive:yyyy-MM-dd}T00:00&end={toExclusive:yyyy-MM-dd}T00:00&filter={filter}&sort=TimeUTC%20ASC&limit={limit}";
@@ -136,6 +141,8 @@ public sealed partial class ElectricityPriceService
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Failed to fetch prices {From}..{To}", fromInclusive, toExclusive);
+            if (ex is HttpRequestException { StatusCode: System.Net.HttpStatusCode.TooManyRequests })
+                lock (_lock) _rangePauseUntilUtc = DateTime.UtcNow.AddMinutes(5);
             return [];
         }
     }
