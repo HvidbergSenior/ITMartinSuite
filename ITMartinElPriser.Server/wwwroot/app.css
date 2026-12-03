@@ -461,3 +461,12 @@ html, body, button, .bar-col, .chip { touch-action: manipulation; }
 .fc-cheaper { color: var(--cheap); }
 .fc-dearer { color: var(--expensive); }
 .fc-uncertain { color: var(--muted); font-weight: 400; }
+/* "Explain the snip" (2026-12-03): today as a line on every bar, a legend, one summary sentence. */
+.fc-summary { font-weight: 700; margin: 0 0 8px; }
+.fc-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); margin-bottom: 10px; align-items: center; }
+.fc-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.fc-today { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--expensive); }
+.fc-dot-legend, .fc-band-legend, .fc-today-legend { position: static; display: inline-block; margin: 0; }
+.fc-dot-legend { width: 12px; height: 12px; }
+.fc-band-legend { width: 26px; height: 10px; }
+.fc-today-legend { width: 3px; height: 14px; }
