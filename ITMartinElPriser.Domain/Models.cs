@@ -342,6 +342,8 @@ public sealed class HomeMachine
     public string InSentence => Kind switch { WashKind => "en vaskemaskine", BikeKind => "en elcykel", CarKind => "en elbil", KettleKind => "en elkedel", _ => "en opvaskemaskine" };
     /// <summary>Something you would start later (a timer, a charger) - not a kettle you need now.</summary>
     public bool CanWait => Kind != KettleKind;
+    /// <summary>The one action, said as an order: "Start opvasken", "Lad bilen" (ADHD answer, user 2026-12-03).</summary>
+    public string StartVerb => Kind switch { WashKind => "Start vasken", BikeKind => "Lad cyklen", CarKind => "Lad bilen", KettleKind => "Kog vandet", _ => "Start opvasken" };
 
     /// <summary>Whatever the cookie says: hours on the quarter-hour grid within 0.5-4, kWh within 0.1-5.</summary>
     public HomeMachine Clean()

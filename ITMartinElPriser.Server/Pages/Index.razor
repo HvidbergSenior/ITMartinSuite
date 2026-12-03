@@ -117,8 +117,17 @@ else
     var mark = best;
     var hasTomorrow = _snap.Tomorrow?.Hours.Count > 0;
     var m = Current;
+    // ONE answer first (user 2026-12-03, ADHD): a big word + one thing to do. The rule is in the Domain (NowAdvice).
+    var answer = run is null ? null : NowAdvice.Decide(run, best, rank, m.StartVerb, m.CanWait, QuarterNow());
     <section class="k-card now-tile @lvl">
         <h2 class="k-card-title">Prisen lige nu</h2>
+        @if (answer is not null)
+        {
+            <div class="now-answer" role="status">
+                <div class="now-word @AnswerClass(answer.Level)">@answer.Word</div>
+                <div class="now-do">@answer.Action</div>
+            </div>
+        }
         @* The dear-day tag (user 2026-12-03, ADHD first): one big sentence + one thing to do, from REAL prices only -
            today's average against the 30 days before (Domain DayLevel). Nothing is shown on an ordinary day. *@
         @if (_dayLevel is { IsExtremelyDear: true } dl)
@@ -191,9 +200,9 @@ else
         <div class="now-price @lvl">@(run is null ? "–" : Kr(run.CostKr)) KR</div>
         @* Only the cheapest (user 2026-11-26: "Billigst only"): before night or tonight, whichever is cheaper; the timer line
            only when it is at night. *@
-        @if (m.CanWait && cheapestRun is { } cr && run is not null && cr.CostKr < run.CostKr)
+        @* "Billigst kl. X" is said in the answer on top now (2026-12-03) - only the timer line stays here. *@
+        @if (answer is { Level: NowLevel.Wait } && cheapestRun is { } cr)
         {
-            <div class="now-device now-gap"><b>Billigst kl. @cr.Start.ToString("HH:mm") · @Kr(cr.CostKr) kr.</b></div>
             @if (_view.IsQuiet(cr.Start) && cr.Start > QuarterNow())
             {
                 <div class="k-muted small u-center">Timer: sæt den til <b>@Delay(cr.Start)</b>.</div>
@@ -236,7 +245,8 @@ else
         }
         else
         {
-        <div class="now-verdict @lvl">@(run is null ? "Priserne dækker ikke hele perioden endnu" : Verdict(rank))</div>
+        @* The verdict word is the answer on top now (2026-12-03). *@
+        @if (run is null) { <div class="now-verdict @lvl">Priserne dækker ikke hele perioden endnu</div> }
         @* The explanation folded away (user 2026-11-26: "some of the info could be in a tab or otherwise hidden"). *@
         <details class="calc-fold" data-remember="regnet-pris">
             <summary>Sådan er det regnet</summary>
@@ -457,6 +467,26 @@ else
             {
                 <div class="k-muted small u-center u-mt6">Morgendagens og nattens priser kommer ca. kl. 13.</div>
             }
+            @* The chart as a table (user 2026-12-03): for whoever would rather read than look - folded away. *@
+            <details class="calc-fold" data-remember="tabel">
+                <summary>Vis som tabel</summary>
+                <div class="tbl-wrap u-mt6">
+                    <table class="small hour-table">
+                        <thead><tr><th>Kl.</th><th>Kr pr. kWh</th><th>@(m.CanWait ? $"{m.Name} startet her" : m.Name)</th></tr></thead>
+                        <tbody>
+                            @foreach (var h in strip)
+                            {
+                                var cost = _view.RunAt(h.IsNow ? QuarterNow() : h.Start);
+                                <tr class="@(mark is not null && h.Start <= mark.Start && mark.Start < h.Start.AddHours(1) ? "best" : "")">
+                                    <td>@(h.IsNow ? "nu" : h.Start.ToString("HH:mm"))</td>
+                                    <td>@h.KrPerKwh.ToString("0.00", Da)</td>
+                                    <td>@(cost is null ? "–" : $"{Kr(cost.CostKr)} kr")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </details>
             @* Each column's numbers in words (user 2026-11-24: "each column, how much"): the tapped hour, or now. *@
             @* Start time and the whole run first; the hour's own kWh price last (user 2026-11-24: "20-21?" was confusing). *@
             @* Removed under the chart (user 2026-11-27): the "Start ... færdig ..." line (now on the columns), "Kr pr. kWh · hver
@@ -899,14 +929,12 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1)
         _ => "lvl-mid",
     };
 
-    private static string Verdict(double? rank) => rank switch
+    // Colour AND word: "Vent" in the middle colour - the word says it.
+    private static string AnswerClass(NowLevel l) => l switch
     {
-        null => "",
-        <= 0.15 => "Blandt dagens billigste",
-        <= 0.33 => "Billigt lige nu",
-        >= 0.85 => "Dagens dyreste",
-        >= 0.67 => "Dyrt lige nu",
-        _ => "Middel pris",
+        NowLevel.Cheap => "lvl-cheap",
+        NowLevel.Dear => "lvl-expensive",
+        _ => "lvl-mid",
     };
 
 }

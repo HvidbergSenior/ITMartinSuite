@@ -492,3 +492,11 @@ html, body, button, .bar-col, .chip { touch-action: manipulation; }
 
 /* "skift" / "ret adresse" inside Hvad er med i prisen (2026-12-03) */
 .part-change { background: none; border: 0; padding: 0 0 0 6px; color: var(--k-accent, #b85c1e); text-decoration: underline; font: inherit; cursor: pointer; }
+
+/* ONE answer first (2026-12-03, ADHD): big word + one action, always the same height so nothing jumps. */
+.now-answer { text-align: center; margin: 2px 0 12px; }
+.now-word { font-size: 2.2rem; font-weight: 800; line-height: 1.1; }
+.now-do { font-size: 1.1rem; font-weight: 600; margin-top: 6px; }
+.hour-table { width: 100%; border-collapse: collapse; }
+.hour-table th, .hour-table td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--k-border, #ddd); }
+.hour-table tr.best td { font-weight: 700; }
