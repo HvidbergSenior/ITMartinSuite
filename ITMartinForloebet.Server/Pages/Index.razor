@@ -9,13 +9,13 @@
 
 <div class="feed">
     <div class="wordmark">Forløbet</div>
+    @* User 2026-12-03: "Forløbet should be the What I can help you with as a helper" - the real cases show what
+       Martin can help with; the AI headline sits under it as the latest news. *@
+    <h1 class="headline">Det kan jeg hjælpe dig med</h1>
+    <p class="intro">Her er rigtige sager, jeg selv har været igennem – trin for trin, med det, der faktisk skete. Sidder du i noget lignende med en myndighed, et selskab eller en klage, så hjælper jeg dig igennem.</p>
     @if (!string.IsNullOrWhiteSpace(_overskrift))
     {
-        <h1 class="headline">@_overskrift</h1>
-    }
-    else
-    {
-        <h1 class="headline">Sådan gik det – trin for trin</h1>
+        <p class="muted">@_overskrift</p>
     }
 
     @if (_forloeb is null)
@@ -80,7 +80,8 @@
     }
 
     <div class="cta">
-        <a class="btn-primary" href="/ny">Fortæl dit forløb</a>
+        <a class="btn-primary" href="mailto:ITMartin@Mensa.dk?subject=@Uri.EscapeDataString("Kan du hjælpe mig med min sag?")">Skriv til mig om din sag</a>
+        <a class="btn-secondary" href="/ny">Fortæl dit eget forløb</a>
     </div>
 
     <p class="foot"><a href="/om">Om Forløbet</a></p>
