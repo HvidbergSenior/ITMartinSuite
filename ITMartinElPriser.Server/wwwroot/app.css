@@ -470,3 +470,4 @@ html, body, button, .bar-col, .chip { touch-action: manipulation; }
 .fc-dot-legend { width: 12px; height: 12px; }
 .fc-band-legend { width: 26px; height: 10px; }
 .fc-today-legend { width: 3px; height: 14px; }
+.fc-warn { color: var(--muted); margin: -4px 0 8px; }

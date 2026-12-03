@@ -479,6 +479,8 @@ else
         var allSame = verdicts.Count > 0 && verdicts.All(v => v == verdicts[0]);
         <section class="k-card">
             <h2 class="k-card-title">De næste dage – et gæt</h2>
+            @* Said plainly on top, like NRGi's app (user 2026-12-03). *@
+            <div class="fc-warn small">Det er gæt, ikke rigtige priser – de kan afvige meget. De rigtige priser for i morgen kommer ca. kl. 13.</div>
             @if (allSame)
             {
                 <div class="fc-summary fc-@verdicts[0].ToString().ToLowerInvariant()">@(verdicts[0] switch
@@ -527,7 +529,7 @@ else
                 <p class="small">Brug det til at vælge en <b>dag</b> til vask, opvask og elbil – ikke en bestemt time. De rigtige priser for i morgen kommer ca. kl. 13.</p>
             </details>
             <div class="k-muted small u-mt6">
-                Et gæt ud fra vejrudsigten (elpriser.org) – ikke rigtige priser.
+                Gættet kommer fra elpriser.org (vejrudsigt) og er regnet om til din pris med alt.
                 @(fc.Stretch.Checked > 0 ? $"Striben er målt mod de rigtige priser de sidste {fc.Stretch.Checked / 24 / 8} dage." : "")
             </div>
         </section>
