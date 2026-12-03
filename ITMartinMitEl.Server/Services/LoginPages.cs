@@ -75,7 +75,7 @@ public static class LoginPages
             """);
 
     // Short (user 2026-12-03: "much text"): kundenummer, mail, adgangskode - no name or home name (defaults: the mail,
-    // "Mit hjem"), no long price text. The code field takes letters too (inputmode numeric hid them on the phone).
+    // "Mit hjem"), no long price text. A kundenummer is 8 digits (Kunder) -> number keypad; Martin's own letter code works from the PC.
     // needsCode: sign-up is by invitation (MitEl:SignupCode set) - user 2026-10-09, MinElpris is the paid app.
     public static string Register(string? error, string email, bool needsCode = false) => Page(
         title: "Opret konto",
@@ -85,7 +85,7 @@ public static class LoginPages
             {Message(error, null)}
             {(needsCode ? """
             <label class="k-label" for="code">Dit kundenummer</label>
-            <input class="k-input" id="code" name="code" autocomplete="off" autocapitalize="off" required>
+            <input class="k-input" id="code" name="code" autocomplete="off" inputmode="numeric" placeholder="8 cifre, fx 1234 5678" required>
             <p class="k-muted small">Har du ikke et? Ring til Martin: 31 19 47 30.</p>
             """ : "")}
             <label class="k-label" for="email">Mail</label>
