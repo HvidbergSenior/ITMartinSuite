@@ -387,7 +387,8 @@ else
             ("Elafgift", "staten", pp.ElafgiftKrPerKwh),
             ("Moms 25 %", "staten", moms),
         };
-        <section class="k-card">
+        @* User 2026-12-03: the lower boxes start closed - only the price now is open (data-fold-closed, kolibri.js). *@
+        <section class="k-card" data-fold-closed>
             <h2 class="k-card-title">Hvad er med i prisen?</h2>
             <div class="parts-total">Lige nu: <b>@Kr(pp.TotalKrPerKwh) kr pr. kWh</b> – med alt, det du faktisk betaler.</div>
             <div class="parts">
@@ -409,7 +410,7 @@ else
 
     @if (strip.Count > 0)
     {
-        <section class="k-card">
+        <section class="k-card" data-fold-closed>
             <h2 class="k-card-title">Time for time</h2>
             @* The hours the machine runs in are shaded, so a 2-hour run shows as more than one column (user 2026-11-24). *@
             @* Shaded: the tapped start's run - or, with nothing tapped, the cheapest period (user 2026-11-24). *@
@@ -511,7 +512,7 @@ else
         var verdicts = todayAvg is { } ta ? fc.Days.Select(d => DayLevel.Compare(d, ta)).ToList() : [];
         // ADHD: one sentence first instead of the same words on every row.
         var allSame = verdicts.Count > 0 && verdicts.All(v => v == verdicts[0]);
-        <section class="k-card">
+        <section class="k-card" data-fold-closed>
             <h2 class="k-card-title">De næste dage – et gæt</h2>
             @* Said plainly on top, like NRGi's app (user 2026-12-03). *@
             <div class="fc-warn small">Det er gæt, ikke rigtige priser – de kan afvige meget. De rigtige priser for i morgen kommer ca. kl. 13.</div>
@@ -570,7 +571,7 @@ else
     }
 
     @* The way to "Find dit elselskab" (user 2026-12-03: free, neutral, from elpris.dk). *@
-    <section class="k-card">
+    <section class="k-card" data-fold-closed>
         <h2 class="k-card-title">Betaler du for meget til dit elselskab?</h2>
         <p class="small">Elselskaberne tager forskellige priser for den samme strøm. Se hvad der er billigst for jer.</p>
         <a class="k-btn k-btn-primary k-btn-block" href="/elselskab">Find dit elselskab</a>
