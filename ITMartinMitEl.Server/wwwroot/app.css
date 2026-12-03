@@ -600,6 +600,8 @@ details.card.fold[open] > summary { margin-bottom: 8px; }
 .setup-row small { display: block; opacity: .75; margin-top: 2px; }
 .setup-box { flex: 0 0 26px; height: 26px; border-radius: 7px; border: 2px solid var(--muted); display: grid; place-items: center; font-weight: 700; }
 .setup-row.on .setup-box { background: var(--accent); border-color: var(--accent); color: var(--k-accent-text); }
+/* The tick is drawn by CSS, so ui.js can show it the moment it is tapped (user 2026-12-03: "a tick takes 1 second"). */
+.setup-row.on .setup-box::after { content: "✓"; }
 .setup-yesno { display: flex; gap: 8px; }
 .setup-yesno .k-btn { flex: 1; }
 .setup-nav { display: grid; gap: 4px; margin: 4px 0 16px; }

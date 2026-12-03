@@ -74,3 +74,13 @@ epUi.install = async function () {
     window._epInstall = null;
     return !!r && r.outcome === 'accepted';
 };
+
+// Kom i gang ticks show at once (user 2026-12-03: "when pushing a tick it takes 1 second"). The server still saves and
+// draws the same state a moment later - this only takes the network and the save out of what you feel.
+document.addEventListener('click', function (e) {
+    var row = e.target.closest && e.target.closest('.setup-row');
+    if (!row) return;
+    var on = !row.classList.contains('on');
+    row.classList.toggle('on', on);
+    row.setAttribute('aria-pressed', on ? 'true' : 'false');
+}, true);
