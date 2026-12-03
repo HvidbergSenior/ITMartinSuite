@@ -373,44 +373,10 @@ else
         </section>
     }
 
-    @* What is in the number (user 2026-12-03: "Different apps show different prices... User ONLY uses the number...
-       Difficult domain needs to be transparent!!!"). The parts of the price right now, adding up to the number shown. *@
-    @if (_view.PartsAt(QuarterNow()) is { } pp && pp.TotalKrPerKwh > 0)
-    {
-        var moms = pp.MomsKrPerKwh;
-        var parts = new (string Name, string Who, double Kr)[]
-        {
-            ("Elprisen", "markedet, samme for alle", pp.SpotKrPerKwh),
-            ("Elselskabets tillæg", FrontPageUseCases.SupplierName(_s) is { Length: > 0 } sup ? $"eksempel: {sup}" : "eksempel: typisk elselskab", pp.LeverandoertillaegKrPerKwh),
-            ("Nettarif", _gridName.Length > 0 ? $"eksempel: {_gridName}" : "eksempel: typisk netselskab", pp.NettarifKrPerKwh),
-            ("Energinet", "transport i hele landet", pp.EnerginetTarifKrPerKwh),
-            ("Elafgift", "staten", pp.ElafgiftKrPerKwh),
-            ("Moms 25 %", "staten", moms),
-        };
-        @* User 2026-12-03: the lower boxes start closed - only the price now is open (data-fold-closed, kolibri.js). *@
-        <section class="k-card" data-fold-closed>
-            <h2 class="k-card-title">Hvad er med i prisen?</h2>
-            <div class="parts-total">Lige nu: <b>@Kr(pp.TotalKrPerKwh) kr pr. kWh</b> – med alt, det du faktisk betaler.</div>
-            <div class="parts">
-                @foreach (var (name, who, kr) in parts)
-                {
-                    <div class="part-row">
-                        <span class="part-name">@name<small>@who
-                            @* User 2026-12-03: no "skift" in the free app - elselskab and nettarif are shown as examples. *@
-                        </small></span>
-                        <span class="part-bar" aria-hidden="true"><span style="width:@((100 * Math.Max(0, kr) / pp.TotalKrPerKwh).ToString("0.0", CultureInfo.InvariantCulture))%"></span></span>
-                        <span class="part-kr">@Kr(kr) kr</span>
-                    </div>
-                }
-                <div class="part-row part-sum"><span class="part-name">I alt</span><span></span><span class="part-kr">@Kr(pp.TotalKrPerKwh) kr</span></div>
-            </div>
-            <div class="k-muted small u-mt6">Mange apps – også elselskabernes – viser kun elprisen, nogle med moms. Derfor er tallet dér lavere end her. Sammenlign altid „med alt“ med „med alt“.</div>
-        </section>
-    }
-
+    @* User 2026-12-03: Time for time is box 2 and starts open. *@
     @if (strip.Count > 0)
     {
-        <section class="k-card" data-fold-closed>
+        <section class="k-card">
             <h2 class="k-card-title">Time for time</h2>
             @* The hours the machine runs in are shaded, so a 2-hour run shows as more than one column (user 2026-11-24). *@
             @* Shaded: the tapped start's run - or, with nothing tapped, the cheapest period (user 2026-11-24). *@
@@ -495,6 +461,41 @@ else
             @* Start time and the whole run first; the hour's own kWh price last (user 2026-11-24: "20-21?" was confusing). *@
             @* Removed under the chart (user 2026-11-27): the "Start ... færdig ..." line (now on the columns), "Kr pr. kWh · hver
                søjle ..." and "Tryk igen for at gå tilbage til nu." *@
+        </section>
+    }
+
+    @* What is in the number (user 2026-12-03: "Different apps show different prices... User ONLY uses the number...
+       Difficult domain needs to be transparent!!!"). The parts of the price right now, adding up to the number shown. *@
+    @if (_view.PartsAt(QuarterNow()) is { } pp && pp.TotalKrPerKwh > 0)
+    {
+        var moms = pp.MomsKrPerKwh;
+        var parts = new (string Name, string Who, double Kr)[]
+        {
+            ("Elprisen", "markedet, samme for alle", pp.SpotKrPerKwh),
+            ("Elselskabets tillæg", FrontPageUseCases.SupplierName(_s) is { Length: > 0 } sup ? $"eksempel: {sup}" : "eksempel: typisk elselskab", pp.LeverandoertillaegKrPerKwh),
+            ("Nettarif", _gridName.Length > 0 ? $"eksempel: {_gridName}" : "eksempel: typisk netselskab", pp.NettarifKrPerKwh),
+            ("Energinet", "transport i hele landet", pp.EnerginetTarifKrPerKwh),
+            ("Elafgift", "staten", pp.ElafgiftKrPerKwh),
+            ("Moms 25 %", "staten", moms),
+        };
+        @* User 2026-12-03: the lower boxes start closed - only the price now is open (data-fold-closed, kolibri.js). *@
+        <section class="k-card" data-fold-closed>
+            <h2 class="k-card-title">Hvad er med i prisen?</h2>
+            <div class="parts-total">Lige nu: <b>@Kr(pp.TotalKrPerKwh) kr pr. kWh</b> – med alt, det du faktisk betaler.</div>
+            <div class="parts">
+                @foreach (var (name, who, kr) in parts)
+                {
+                    <div class="part-row">
+                        <span class="part-name">@name<small>@who
+                            @* User 2026-12-03: no "skift" in the free app - elselskab and nettarif are shown as examples. *@
+                        </small></span>
+                        <span class="part-bar" aria-hidden="true"><span style="width:@((100 * Math.Max(0, kr) / pp.TotalKrPerKwh).ToString("0.0", CultureInfo.InvariantCulture))%"></span></span>
+                        <span class="part-kr">@Kr(kr) kr</span>
+                    </div>
+                }
+                <div class="part-row part-sum"><span class="part-name">I alt</span><span></span><span class="part-kr">@Kr(pp.TotalKrPerKwh) kr</span></div>
+            </div>
+            <div class="k-muted small u-mt6">Mange apps – også elselskabernes – viser kun elprisen, nogle med moms. Derfor er tallet dér lavere end her. Sammenlign altid „med alt“ med „med alt“.</div>
         </section>
     }
 
