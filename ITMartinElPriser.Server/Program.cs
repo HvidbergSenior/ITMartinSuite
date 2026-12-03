@@ -18,16 +18,20 @@ builder.Services.AddKolibri(k =>
         // Short and plain (user 2026-11-12: "The formål description need to be shorter and more understandable"); details live in HowTo.
         "Se, hvornår strømmen er billigst i dag og i morgen – så du kan vaske, tage opvask og lade bilen i de billige timer.",
         "Det er gratis og kræver ingen konto.",
-        "Kort og adresser: © OpenStreetMap-bidragydere. Netselskab: Green Power Denmark. Nettariffer og elpriser: Kilde: Energinet.",
+        "Kort og adresser: © OpenStreetMap-bidragydere. Netselskab: Green Power Denmark. Nettariffer og elpriser: Kilde: Energinet. Gæt på de næste dage: elpriser.org. Elselskabernes priser: elpris.dk (Forsyningstilsynet).",
     ];
+    // Rewritten 2026-12-03 for the page as it is now: one answer on top, the hours, what is in the price, the guess, elselskab.
     k.HowTo =
     [
-        "Åbn appen fra ikonet på telefonen – forsiden viser prisen nu.",
-        "Vælg dit hjem og dit elselskab øverst i boksen med prisen, så er prisen din egen. Kender du ikke dit elselskab, bruges et typisk.",
-        "Vil du have besked, før de billige timer starter? Det er en del af MinElpris – spørg Martin på itmartin.dk.",
-        "Vil du have din elregning forklaret? Det er en del af MinElpris – spørg Martin på itmartin.dk.",
+        "Øverst står ét svar: Billigt nu, Middel pris, Dyrt nu eller Vent – og hvad du skal gøre, fx „Start opvasken i nat kl. 02:00“.",
+        "Er hele dagen meget dyr i forhold til den sidste måned, står det også øverst.",
+        "Time for time viser prisen de næste 12 timer. Tryk på en søjle for at se prisen, hvis du starter dér. „Vis som tabel“ viser det samme som tal.",
+        "„Hvad er med i prisen?“ viser, hvad prisen består af – elprisen, elselskab, nettarif, afgift og moms.",
+        "„De næste dage – et gæt“ viser, om de kommende dage ser billigere eller dyrere ud end i dag. Det er et gæt, ikke rigtige priser.",
+        "„Find dit elselskab“ viser, hvilket elselskab der er billigst for jer.",
+        "Vil du have hjælp til at skifte elselskab eller få besked før de billige timer? Spørg Martin på itmartin.dk.",
     ];
-    k.Version = "2026.11.5";
+    k.Version = "2026.12";
     k.IconPath = "icon.svg";
     k.ThemeColor = "#0b1220";
 });
