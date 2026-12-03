@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ITMartinElPriser.Application;
 
@@ -24,6 +25,7 @@ public static class DependencyInjection
     {
         services.AddScoped<MinFrontPageUseCases>();
         services.AddScoped<RunMeasuringUseCases>();
+        services.TryAddSingleton<ForecastUseCases>();   // "De næste dage – et gæt", like the free front page (2026-12-03)
         return services;
     }
 }

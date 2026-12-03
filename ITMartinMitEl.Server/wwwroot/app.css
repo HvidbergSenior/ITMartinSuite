@@ -104,7 +104,7 @@ a { color: var(--accent); text-decoration: none; }
 /* A field that IS the input ("…eller skriv din adresse") looked white in dark mode (2026-10-21). */
 input.field { width: 100%; margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg3); color: var(--text); font: inherit; font-size: 16px; }
 .row2 { display: flex; gap: 10px; }
-.row2 .field, .row2 .form-row { flex: 1; }
+.row2 .field { flex: 1; }
 .switch { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
 .switch:first-child { border-top: none; }
 .switch input { width: 22px; height: 22px; accent-color: var(--accent); }
@@ -439,6 +439,67 @@ html, body, button, .bar-col, .chip { touch-action: manipulation; }
 
 /* No "Læg på telefonen" on ElPriser (user 2026-11-27: "remove the læg på telefonen") - it covered the chart's prices. */
 .k-install-pill, .k-footer-install, #k-install { display: none !important; }
+
+/* ── the coming days, a guess with a 90 % interval (2026-12-02) ── */
+.fc-rows { display: grid; gap: 10px; }
+.fc-row { display: grid; grid-template-columns: 3.6em 1fr auto; align-items: center; column-gap: 10px; row-gap: 2px; }
+.fc-day { font-weight: 600; text-transform: capitalize; }
+.fc-track { position: relative; height: 14px; border-radius: 7px; background: var(--bg3); }
+.fc-band { position: absolute; top: 2px; bottom: 2px; border-radius: 5px; background: color-mix(in srgb, var(--accent) 35%, transparent); min-width: 6px; }
+.fc-dot { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg); }
+.fc-val { text-align: right; font-weight: 600; white-space: nowrap; }
+.fc-val small { display: block; font-weight: 400; color: var(--muted); font-size: .75rem; }
+.fc-cheap { grid-column: 2 / -1; font-size: .8rem; color: var(--muted); }
+
+/* The dear-day tag (2026-12-03): one big sentence, the numbers, one thing to do. Colour AND words, never colour alone. */
+.day-tag { margin: 4px 0 12px; padding: 12px 14px; border-radius: var(--k-radius); border: 2px solid var(--expensive);
+    background: color-mix(in srgb, var(--expensive) 10%, transparent); text-align: center; }
+.day-tag-head { font-size: 1.25rem; font-weight: 700; color: var(--expensive); margin-bottom: 4px; }
+.day-tag-do { font-weight: 600; margin-top: 6px; }
+/* One word per forecast day. */
+.fc-verdict { grid-column: 2 / -1; font-size: .85rem; font-weight: 600; }
+.fc-cheaper { color: var(--cheap); }
+.fc-dearer { color: var(--expensive); }
+.fc-uncertain { color: var(--muted); font-weight: 400; }
+/* "Explain the snip" (2026-12-03): today as a line on every bar, a legend, one summary sentence. */
+.fc-summary { font-weight: 700; margin: 0 0 8px; }
+.fc-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); margin-bottom: 10px; align-items: center; }
+.fc-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.fc-today { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--expensive); }
+.fc-dot-legend, .fc-band-legend, .fc-today-legend { position: static; display: inline-block; margin: 0; }
+.fc-dot-legend { width: 12px; height: 12px; }
+.fc-band-legend { width: 26px; height: 10px; }
+.fc-today-legend { width: 3px; height: 14px; }
+.fc-warn { color: var(--muted); margin: -4px 0 8px; }
+/* "Hvad er med i prisen?" (2026-12-03): the parts add up to the number. */
+.parts-total { margin-bottom: 10px; }
+.parts { display: grid; gap: 8px; }
+.part-row { display: grid; grid-template-columns: minmax(8em, 1.2fr) 1fr auto; align-items: center; gap: 10px; }
+.part-name { font-weight: 600; }
+.part-name small { display: block; font-weight: 400; color: var(--muted); font-size: .75rem; }
+.part-bar { height: 10px; border-radius: 5px; background: var(--bg3); overflow: hidden; }
+.part-bar > span { display: block; height: 100%; background: var(--accent); border-radius: 5px; }
+.part-kr { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.part-sum { border-top: 1px solid var(--k-border); padding-top: 6px; font-weight: 700; }
+/* Find dit elselskab (2026-12-03): the example, one big answer, the next two. */
+.sup-example { display: grid; gap: 6px; margin: 6px 0; }
+.sup-example > div { display: flex; justify-content: space-between; gap: 12px; }
+.sup-diff { font-weight: 700; color: var(--cheap); margin-top: 8px; }
+.sup-best { margin-top: 12px; padding: 12px 14px; border: 2px solid var(--cheap); border-radius: var(--k-radius); background: color-mix(in srgb, var(--cheap) 8%, transparent); }
+.sup-best-head { font-size: 1.2rem; font-weight: 700; margin-bottom: 4px; }
+.sup-next { margin-top: 10px; display: grid; gap: 4px; }
+.sup-next-row { display: flex; justify-content: space-between; gap: 12px; }
+
+/* "skift" / "ret adresse" inside Hvad er med i prisen (2026-12-03) */
+.part-change { background: none; border: 0; padding: 0 0 0 6px; color: var(--k-accent, #b85c1e); text-decoration: underline; font: inherit; cursor: pointer; }
+
+/* ONE answer first (2026-12-03, ADHD): big word + one action, always the same height so nothing jumps. */
+.now-answer { text-align: center; margin: 2px 0 12px; }
+.now-word { font-size: 2.2rem; font-weight: 800; line-height: 1.1; }
+.now-do { font-size: 1.1rem; font-weight: 600; margin-top: 6px; }
+.hour-table { width: 100%; border-collapse: collapse; }
+.hour-table th, .hour-table td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--k-border, #ddd); }
+.hour-table tr.best td { font-weight: 700; }
 
 /* ===== MinElpris only (2026-12-01: "same css template as the free one") - everything above is the free ElPriser app.css
    word for word; keep it that way: copy the free file over and keep this tail. ===== */

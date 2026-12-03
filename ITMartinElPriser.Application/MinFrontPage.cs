@@ -31,6 +31,11 @@ public sealed class MinNowView(HouseholdSettings settings, List<PricePoint> raw,
     public RunOption? Cheapest(Appliance a, DateTime from, bool night) => raw.Count == 0 ? null : PriceModel.CheapestFrom(raw, Settings, a, from, night);
 
     public bool IsQuiet(DateTime t) => PriceModel.IsQuiet(t, Settings);
+
+    /// <summary>The price of the quarter that holds <paramref name="t"/>, split into its parts - the same as the free app's
+    /// "Hvad er med i prisen?" (2026-12-03). Null = no price for that time.</summary>
+    public PricedPoint? PartsAt(DateTime t) =>
+        raw.Where(p => p.TimeDk <= t && p.TimeDk > t.AddHours(-1)).MaxBy(p => p.TimeDk) is { } p ? PriceBreakdownCalculator.Compute(p, Settings) : null;
 }
 
 /// <summary>"Dit hjem" from the meter: the latest measured day and the month so far, with the real prices.</summary>
@@ -57,6 +62,15 @@ public sealed class MinFrontPageUseCases(IPriceSource prices, IHouseholdHome hou
         var today = DateOnly.FromDateTime(DkTime.Now);
         var raw = await prices.GetRangeAsync(today.AddDays(-30), today.AddDays(1), s.PriceArea, ct);
         return Hindsight.For(raw, s, machine, today);
+    }
+
+    /// <summary>Is today dear in general? The same as the free app's dear-day tag (2026-12-03), in this household's kr.</summary>
+    public async Task<DayLevelAnswer?> DayLevelAsync(double todayAvg, CancellationToken ct = default)
+    {
+        var s = household.Settings;
+        var today = DateOnly.FromDateTime(DkTime.Now);
+        var past = await prices.GetRangeAsync(today.AddDays(-30), today, s.PriceArea, ct);
+        return DayLevel.For(todayAvg, DayLevel.DailyAverages(past, s));
     }
 
     /// <summary>Null = no meter connected or nothing measured yet. One price range call covers the whole box.</summary>

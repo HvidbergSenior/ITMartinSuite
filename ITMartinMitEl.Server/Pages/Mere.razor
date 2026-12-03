@@ -6,19 +6,12 @@
 @* The header keeps only Nu, Dag and Enheder; the rest is here as buttons, each saying what it is for (buttons, not links -
    user rule). 2026-11-20 SIMPLER (user: "minelpris has too much"): only the household - usage, machines, bill. Mad, Planlæg, Grøn and Forbrug (= Dag)
    deleted 2026-12-01 (prod plan); Besked kept ("besked når strømmen er billigst"); elbil and ladestandere go to their own app. *@
+@* 2026-12-03 user "hide others now": Historik, Regning and Besked hidden while he tests (pages still work by URL). *@
 <h1>Mere i MinElpris</h1>
 
 <section class="k-card">
-    <h2 class="k-card-title">Jeres forbrug</h2>
+    <h2 class="k-card-title">Elselskab</h2>
     <div class="more-grid">
-        <a class="k-btn k-btn-block more-btn" href="/historik"><b>Historik</b><span>Maskinernes ture, og hvad de kostede</span></a>
-    </div>
-</section>
-
-<section class="k-card">
-    <h2 class="k-card-title">Regning og elselskab</h2>
-    <div class="more-grid">
-        <a class="k-btn k-btn-block more-btn" href="/regning"><b>Regning</b><span>Læg regningen ind – hver linje forklaret</span></a>
         <a class="k-btn k-btn-block more-btn" href="/elselskab"><b>Elselskab</b><span>Billigere elselskab til netop jeres forbrug</span></a>
     </div>
 </section>
@@ -26,7 +19,6 @@
 <section class="k-card">
     <h2 class="k-card-title">Jeres MinElpris</h2>
     <div class="more-grid">
-        <a class="k-btn k-btn-block more-btn" href="/besked"><b>Besked</b><span>Et prik på telefonen, når strømmen er billigst</span></a>
         <a class="k-btn k-btn-block more-btn" href="/indstillinger"><b>Indstillinger</b><span>Elmåler, netselskab og priser</span></a>
         <a class="k-btn k-btn-block more-btn" href="/konto"><b>Konto</b><span>Login, flere i husstanden, hjælp fra Martin</span></a>
         @if (Tenant.IsAdvisor)
