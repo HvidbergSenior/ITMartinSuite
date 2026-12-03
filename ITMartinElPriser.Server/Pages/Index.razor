@@ -382,7 +382,7 @@ else
         {
             ("Elprisen", "markedet, samme for alle", pp.SpotKrPerKwh),
             ("Elselskabets tillæg", FrontPageUseCases.SupplierName(_s) is { Length: > 0 } sup ? $"eksempel: {sup}" : "eksempel: typisk elselskab", pp.LeverandoertillaegKrPerKwh),
-            ("Nettarif", _gridName.Length > 0 ? _gridName : "dit netselskab", pp.NettarifKrPerKwh),
+            ("Nettarif", _gridName.Length > 0 ? $"eksempel: {_gridName}" : "eksempel: typisk netselskab", pp.NettarifKrPerKwh),
             ("Energinet", "transport i hele landet", pp.EnerginetTarifKrPerKwh),
             ("Elafgift", "staten", pp.ElafgiftKrPerKwh),
             ("Moms 25 %", "staten", moms),
@@ -395,8 +395,7 @@ else
                 {
                     <div class="part-row">
                         <span class="part-name">@name<small>@who
-                            @* User 2026-12-03: "these two you can change yourself?" - yes, right here. *@
-                            @if (name == "Nettarif") { <button class="part-change" title="Netselskabet ejer ledningerne på din vej og kan ikke vælges" @onclick="ChangeAddressAsync">ret adresse</button> }
+                            @* User 2026-12-03: no "skift" in the free app - elselskab and nettarif are shown as examples. *@
                         </small></span>
                         <span class="part-bar" aria-hidden="true"><span style="width:@((100 * Math.Max(0, kr) / pp.TotalKrPerKwh).ToString("0.0", CultureInfo.InvariantCulture))%"></span></span>
                         <span class="part-kr">@Kr(kr) kr</span>
@@ -790,13 +789,6 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1)
     private bool _askSupplier;
     private string _supplierPick = "";
     private double _customOre;
-
-    // From "Hvad er med i prisen?": open the box at the top of the page and go there.
-    private async Task ChangeAddressAsync()
-    {
-        _askHome = true;
-        await JS.InvokeVoidAsync("scrollTo", 0, 0);
-    }
 
     private void OpenSupplier()
     {
