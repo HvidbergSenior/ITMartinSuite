@@ -1,9 +1,100 @@
 @page "/elselskab"
-@inject NavigationManager Nav
+@using System.Globalization
+@inject ChooseSupplierUseCases Choose
 
-@* Moved to MinElpris 2026-09-27; old links and bookmarks land there. *@
-<div class="k-card"><div class="k-muted">Siden er flyttet til <a href="https://minelpris.itmartin.dk/elselskab">MinElpris</a>…</div></div>
+<PageTitle>Find dit elselskab – ElPriser</PageTitle>
+
+@* "Find dit elselskab" (user 2026-12-03: "live i gratis"). Free and neutral: elpris.dk (Forsyningstilsynet) is the source,
+   named and linked, and ElPriser gets nothing for showing a company. ADHD first: the real example, one question, one answer,
+   one button. The full comparison (your bill, fixed vs variable) stays in MinElpris. Before 2026-12-03 this page sent
+   everyone to MinElpris. *@
+<h1 class="k-visually-hidden">Find dit elselskab</h1>
+
+@if (_answer is null)
+{
+    <section class="k-card"><h2 class="k-card-title">Find dit elselskab</h2><div class="k-muted">Henter elselskaberne…</div></section>
+}
+else
+{
+    @* The real-life example (user 2026-12-03: "Just the real life example") - computed from today's list, never by name. *@
+    @if (_answer.Example is { } ex)
+    {
+        <section class="k-card">
+            <h2 class="k-card-title">Elselskaberne tager forskellige priser – for den samme strøm</h2>
+            <p>Et rigtigt eksempel (@Kr0(ex.Kwh) kWh om året):</p>
+            <div class="sup-example">
+                <div><span>Billigste elselskab</span><b>ca. @Kr0(ex.CheapestKr) kr om året</b></div>
+                <div><span>Et kendt elselskab, fra en rigtig elregning</span><b>ca. @Kr0(ex.BillKr) kr om året</b></div>
+            </div>
+            <p class="sup-diff">Forskel: ca. @Kr0(ex.DifferenceKr) kr om året. Strømmen er præcis den samme.</p>
+        </section>
+    }
+
+    <section class="k-card">
+        <h2 class="k-card-title">Hvad er billigst for jer?</h2>
+        <form class="row2" @onsubmit="FindAsync" @onsubmit:preventDefault>
+            <label class="k-visually-hidden" for="kwh">Jeres forbrug i kWh om året</label>
+            <input id="kwh" class="field u-f1" type="number" inputmode="numeric" min="100" max="50000" step="100" @bind="_kwh" placeholder="kWh om året – står på elregningen" />
+            <button class="k-btn k-btn-primary" type="submit">Find</button>
+        </form>
+        @if (_asked && _answer.Ranking is null && _answer.Example is not null)
+        {
+            <p class="k-alert k-alert-info small u-mt8" role="status">Skriv et tal mellem 100 og 50.000 kWh. Det står på jeres elregning, tit som „forbrug i perioden“ – gang op til et helt år.</p>
+        }
+        @if (_answer.Ranking is { } r)
+        {
+            var best = r.Cheapest;
+            <div class="sup-best" role="status">
+                <div class="sup-best-head">Billigst for jer: @best.Company</div>
+                <div>ca. <b>@Kr0(r.CheapestKr) kr om året</b> for @Kr0(r.Kwh) kWh · et typisk elselskab tager ca. @Kr0(r.MedianKr) kr</div>
+                @if (best.Link.Length > 0)
+                {
+                    <a class="k-btn k-btn-primary k-btn-block u-mt8" href="@best.Link" target="_blank" rel="noopener nofollow">Se @best.Company</a>
+                }
+            </div>
+            @if (r.Top.Count > 1)
+            {
+                <div class="sup-next small">
+                    <div class="k-muted">De næste:</div>
+                    @foreach (var p in r.Top.Skip(1))
+                    {
+                        <div class="sup-next-row"><span>@p.Company <span class="k-muted">· @p.Name</span></span><b>ca. @Kr0(p.YearlyKr(r.Kwh)) kr</b></div>
+                    }
+                </div>
+            }
+            <details class="calc-fold" data-remember="elselskab-forklaring">
+                <summary>Sådan er det regnet</summary>
+                <p class="small u-mt6">Kun elselskabets egen del: tillæg pr. kWh og abonnement, med moms. Selve strømmen, nettariffen og afgifterne er de samme, uanset hvem du køber hos.</p>
+                <p class="small">Kun aftaler med variabel pris (timepris). Korte introtilbud og tal, der ikke kan passe, er sorteret fra. @r.Count aftaler er sammenlignet.</p>
+                <p class="small">Det nye elselskab klarer selve skiftet. Tjek binding og opsigelse hos dit nuværende, før du skifter.</p>
+            </details>
+        }
+        else if (_answer.Example is null)
+        {
+            <p class="k-muted u-mt8">Listen over elselskaber kan ikke hentes lige nu. Prøv igen senere – eller se <a href="https://elpris.dk" target="_blank" rel="noopener">elpris.dk</a>.</p>
+        }
+    </section>
+
+    @* Open about the source and about money (user 2026-12-03: "needs to be tested and legal", "transparent"). *@
+    <p class="k-muted small u-center">
+        Kilde: <a href="https://elpris.dk" target="_blank" rel="noopener">elpris.dk</a> (Forsyningstilsynet)@(_answer.FetchedUtc is { } f ? $", hentet {DkTime.FromUtc(f).ToString("d. MMM 'kl.' HH:mm", Da)}" : "").
+        ElPriser får intet for at vise et elselskab.
+    </p>
+}
 
 @code {
-    protected override void OnInitialized() => Nav.NavigateTo("https://minelpris.itmartin.dk/elselskab", forceLoad: true);
+    private static readonly CultureInfo Da = new("da-DK");
+    private ChooseSupplierUseCases.Answer? _answer;
+    private double? _kwh;
+    private bool _asked;
+
+    protected override async Task OnInitializedAsync() => _answer = await Choose.FindAsync(null);
+
+    private async Task FindAsync()
+    {
+        _asked = true;
+        _answer = await Choose.FindAsync(_kwh);
+    }
+
+    private static string Kr0(double v) => (Math.Round(v / 10) * 10).ToString("#,##0", Da);
 }

@@ -481,3 +481,11 @@ html, body, button, .bar-col, .chip { touch-action: manipulation; }
 .part-bar > span { display: block; height: 100%; background: var(--accent); border-radius: 5px; }
 .part-kr { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .part-sum { border-top: 1px solid var(--k-border); padding-top: 6px; font-weight: 700; }
+/* Find dit elselskab (2026-12-03): the example, one big answer, the next two. */
+.sup-example { display: grid; gap: 6px; margin: 6px 0; }
+.sup-example > div { display: flex; justify-content: space-between; gap: 12px; }
+.sup-diff { font-weight: 700; color: var(--cheap); margin-top: 8px; }
+.sup-best { margin-top: 12px; padding: 12px 14px; border: 2px solid var(--cheap); border-radius: var(--k-radius); background: color-mix(in srgb, var(--cheap) 8%, transparent); }
+.sup-best-head { font-size: 1.2rem; font-weight: 700; margin-bottom: 4px; }
+.sup-next { margin-top: 10px; display: grid; gap: 4px; }
+.sup-next-row { display: flex; justify-content: space-between; gap: 12px; }

@@ -15,6 +15,7 @@ public static class DependencyInjection
         services.AddSingleton<BillCheckUseCases>();
         services.AddScoped<FrontPageUseCases>();
         services.AddScoped<MonthBillUseCases>();
+        services.AddScoped<ChooseSupplierUseCases>();
         return services;
     }
 
