@@ -91,4 +91,17 @@ public sealed class SupplierPreset
         new() { Id = "vindstoed-danskvind", Name = "Vindstød DanskVind", MarkupOreExVat = 0.5, MonthlySubscriptionKr = 0 },
         Custom,
     ];
+
+    /// <summary>
+    /// The product to pre-pick from the company the meter names (user 2026-12-03: "should be selected by app") -
+    /// "NRGI Elhandel A/S" -> NRGi Time. Matched on the brand word; only when exactly one product has that brand.
+    /// </summary>
+    public static SupplierPreset? FromMeterCompany(string? company)
+    {
+        var brand = company?.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+        if (string.IsNullOrEmpty(brand)) return null;
+        var hits = All.Where(p => p != Typical && p != Custom &&
+                                  string.Equals(p.Name.Split(' ')[0], brand, StringComparison.OrdinalIgnoreCase)).ToList();
+        return hits.Count == 1 ? hits[0] : null;
+    }
 }

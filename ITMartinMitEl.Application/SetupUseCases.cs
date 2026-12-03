@@ -20,6 +20,14 @@ public sealed class SetupUseCases(IHouseholds households, IPhotoBatchReader phot
     public void Restart(Guid householdId) => households.Update(householdId, SetupWizard.Restart);
     public void Next(Guid householdId) => households.Update(householdId, SetupWizard.Next);
     public void Back(Guid householdId) => households.Update(householdId, SetupWizard.Back);
+    /// <summary>Pre-picks the elaftale from the meter's company when nothing better is known (no bill, nothing chosen).</summary>
+    public void GuessSupplier(Guid householdId) => households.Update(householdId, d =>
+    {
+        if (d.Bills.Count > 0) return;
+        if (d.Settings.SupplierId is { Length: > 0 } id && id != SupplierPreset.Typical.Id) return;
+        if (SupplierPreset.FromMeterCompany(d.Settings.Meter?.SupplierName) is { } p) d.Settings.SupplierId = p.Id;
+    });
+
     public void Finish(Guid householdId) => households.Update(householdId, d => { d.SetupDone = true; d.SetupStep = SetupWizard.Steps; });
 
     public bool Has(Guid householdId, string catalogId) => SetupDevices.Has(households.Data(householdId), catalogId);

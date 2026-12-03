@@ -215,7 +215,7 @@
     private void LoadStep()
     {
         if (_step == 3) _findings = Setup.Findings(_id);
-        if (_step == 4) _yearlyKwh = Setup.YearlyUse(_id).KwhPerYear;
+        if (_step == 4) { if (!_demo) Setup.GuessSupplier(_id); _yearlyKwh = Setup.YearlyUse(_id).KwhPerYear; }
     }
 
     // The demo household is shared by every visitor - it only moves on this screen, never in the household.
