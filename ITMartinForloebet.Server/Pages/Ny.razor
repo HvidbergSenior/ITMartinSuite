@@ -8,7 +8,6 @@
 <PageTitle>Fortæl dit forløb</PageTitle>
 
 <div class="doc">
-    <a class="wordmark" href="/">Forløbet</a>
 
     @if (_preview is null)
     {
@@ -33,7 +32,7 @@
             <div class="error-box">@_error</div>
         }
 
-        <button class="btn-primary" disabled="@(_busy || _raw.Trim().Length < 20)" @onclick="Omskriv">
+        <button class="k-btn k-btn-primary" disabled="@(_busy || _raw.Trim().Length < 20)" @onclick="Omskriv">
             @(_busy ? "Skriver om…" : "Skriv om og vis mig")
         </button>
         <p class="muted small">Din rå tekst gemmes ikke.</p>
@@ -84,8 +83,8 @@
         }
 
         <div class="btn-row">
-            <button class="btn-secondary" @onclick="() => _preview = null">Ret min tekst</button>
-            <button class="btn-primary" disabled="@_busy" @onclick="Gem">@(_busy ? "Gemmer…" : "Gem og fortsæt")</button>
+            <button class="k-btn" @onclick="() => _preview = null">Ret min tekst</button>
+            <button class="k-btn k-btn-primary" disabled="@_busy" @onclick="Gem">@(_busy ? "Gemmer…" : "Gem og fortsæt")</button>
         </div>
     }
 </div>

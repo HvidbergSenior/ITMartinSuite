@@ -8,7 +8,6 @@
 <PageTitle>Forløbet</PageTitle>
 
 <div class="feed">
-    <div class="wordmark">Forløbet</div>
     @* User 2026-12-03: "Forløbet should be the What I can help you with as a helper" - the real cases show what
        Martin can help with; the AI headline sits under it as the latest news. *@
     <h1 class="headline">Det kan jeg hjælpe dig med</h1>
@@ -74,14 +73,14 @@
                 </div>
             }
         </div>
-        <a class="btn-secondary group-add" href="/ny?modpart=@Uri.EscapeDataString(navn)">Har du også en historie med @navn?</a>
+        <a class="k-btn group-add" href="/ny?modpart=@Uri.EscapeDataString(navn)">Har du også en historie med @navn?</a>
         </div>
         }
     }
 
     <div class="cta">
-        <a class="btn-primary" href="mailto:ITMartin@Mensa.dk?subject=@Uri.EscapeDataString("Kan du hjælpe mig med min sag?")">Skriv til mig om din sag</a>
-        <a class="btn-secondary" href="/ny">Fortæl dit eget forløb</a>
+        <a class="k-btn k-btn-primary" href="mailto:ITMartin@Mensa.dk?subject=@Uri.EscapeDataString("Kan du hjælpe mig med min sag?")">Skriv til mig om din sag</a>
+        <a class="k-btn" href="/ny">Fortæl dit eget forløb</a>
     </div>
 
     <p class="foot"><a href="/om">Om Forløbet</a></p>

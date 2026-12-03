@@ -1,9 +1,13 @@
 @inherits LayoutComponentBase
-<KolibriTitle />
 
-@* No menu, no header. The front page is a feed; everything else is one screen
-   with a "Forløbet" wordmark that takes you back. *@
-<div class="page">
+@* The shared Kolibri frame like the other modern apps (user 2026-12-03: "Forløbet needs the same app style as the other
+   new modern ones... template etc"): KolibriHeader (ITMartin logo -> itmartin.dk, name -> /), k-main/k-content, KolibriFooter. *@
+<KolibriTitle />
+<KolibriHeader>
+    <NavLink class="k-btn k-btn-ghost k-btn-sm" href="/" Match="NavLinkMatch.All">Sager</NavLink>
+    <NavLink class="k-btn k-btn-ghost k-btn-sm" href="/om">Om</NavLink>
+</KolibriHeader>
+<div class="k-main"><div class="k-content">
     @Body
-    <KolibriFooter />
-</div>
+</div></div>
+<KolibriFooter />

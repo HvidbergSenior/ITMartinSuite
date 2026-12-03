@@ -12,12 +12,12 @@ builder.Services.AddKolibri(k =>
     k.Name = "Forløbet";
     k.KolibriName = "Kolibri Baglæns";
     k.Family = "baglaens";
-    k.Tagline = "Hvad gælder, hvad behøver du ikke, og hvad gør du nu.";
+    // User 2026-12-03: Forløbet = "what I can help you with as a helper" - real cases as proof, then contact.
+    k.Tagline = "Det kan jeg hjælpe dig med – rigtige sager, trin for trin.";
     k.About =
     [
-        "Forløbet er til, når du står i en sag mod et system: en afgift, et afslag, en afgørelse, en klage. Brevene er lange, fristerne korte, og det meste af teksten er støj.",
-        "Hvert brev bliver kogt ned til tre bokse: Hvad gælder, Hvad behøver du ikke, og Gør nu – med dato. Sagen ligger som en tidslinje, så du altid ved, hvor du er.",
-        "Når sagen lukkes, skriver du, hvad du lærte – så næste gang går hurtigere.",
+        "Rigtige sager, jeg selv har været igennem: afgifter, afslag, abonnementer, elregninger, klager. Trin for trin, med det, der faktisk skete.",
+        "Sidder du i noget lignende med en myndighed, et selskab eller en klage, så hjælper jeg dig igennem. Tryk \"Det har jeg også prøvet\" eller \"Skriv til mig om din sag\".",
     ];
     k.HowTo =
     [
@@ -27,7 +27,7 @@ builder.Services.AddKolibri(k =>
         "Skriv, hvorfor du går hele vejen – og hvad du tror, der sker, mens sagen stadig er åben.",
         "Har du en historie med samme modpart, så tryk \"Har du også en historie med …?\" – så lægges den sammen med de andre.",
     ];
-    k.Version = "2026.10";
+    k.Version = "2026.12";
     k.ThemeColor = "#f4f6f5";
     k.OwnOmPage = true; // Pages/Om.razor is the editorial statement - keep it
 });

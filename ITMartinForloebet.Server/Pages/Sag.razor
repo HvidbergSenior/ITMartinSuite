@@ -9,13 +9,12 @@
 
 @if (_f is null)
 {
-    <div class="doc"><a class="wordmark" href="/">Forløbet</a><p class="muted">@(_loaded ? "Forløbet findes ikke." : "Henter…")</p></div>
+    <div class="doc"><p class="muted">@(_loaded ? "Forløbet findes ikke." : "Henter…")</p></div>
 }
 else
 {
     <PageTitle>@_f.Titel – Forløbet</PageTitle>
     <div class="doc sag">
-        <a class="wordmark" href="/">Forløbet</a>
         <h1>@_f.Titel</h1>
         <div class="sag-sub">
             <span>@_f.Modpart</span> · <span>@_f.Omraade</span> · <span>startet @_f.StartedAt.ToString("d. MMM yyyy")</span> ·
@@ -27,7 +26,7 @@ else
             <div class="keybox">
                 <strong>Gem dette link.</strong> Det er din eneste adgang til at redigere forløbet – der er ingen konto.
                 <div class="keyurl">@Nav.Uri.Replace("&ny=1", "")</div>
-                <button class="btn-secondary" @onclick="CopyLink">@(_copied ? "Kopieret" : "Kopiér link")</button>
+                <button class="k-btn" @onclick="CopyLink">@(_copied ? "Kopieret" : "Kopiér link")</button>
             </div>
         }
 
@@ -58,7 +57,7 @@ else
                     <div class="field"><label>Hvad tror du, der sker? (kan kun skrives, mens sagen er åben)</label>
                         <textarea class="big" @bind="_forudsigelse" rows="3" placeholder="fx: De afviser klagen med et standardsvar."></textarea></div>
                 }
-                <button class="btn-primary" disabled="@_busy" @onclick="GemHvorfor">@(_hvorforGemt ? "Gemt" : "Gem")</button>
+                <button class="k-btn k-btn-primary" disabled="@_busy" @onclick="GemHvorfor">@(_hvorforGemt ? "Gemt" : "Gem")</button>
             </details>
         }
 
@@ -117,7 +116,7 @@ else
                             </select>
                         </div>
                     </div>
-                    <button class="btn-primary" disabled="@(_busy || _raw.Trim().Length < 10)" @onclick="OmskrivTrin">@(_busy ? "Skriver om…" : "Skriv om og vis mig")</button>
+                    <button class="k-btn k-btn-primary" disabled="@(_busy || _raw.Trim().Length < 10)" @onclick="OmskrivTrin">@(_busy ? "Skriver om…" : "Skriv om og vis mig")</button>
                 }
                 else
                 {
@@ -125,8 +124,8 @@ else
                     <div class="field"><label>Teksten der offentliggøres</label><textarea class="big" @bind="_preview.Tekst" rows="4"></textarea></div>
                     <div class="field"><label>Citat (ordret, valgfrit)</label><input type="text" @bind="_preview.Citat" /></div>
                     <div class="btn-row">
-                        <button class="btn-secondary" @onclick="() => _preview = null">Ret</button>
-                        <button class="btn-primary" disabled="@_busy" @onclick="GemTrin">Gem trin</button>
+                        <button class="k-btn" @onclick="() => _preview = null">Ret</button>
+                        <button class="k-btn k-btn-primary" disabled="@_busy" @onclick="GemTrin">Gem trin</button>
                     </div>
                 }
 
@@ -134,9 +133,9 @@ else
                 <p class="hint">Mail (.eml/.txt), PDF eller foto af et brev. Dokumentet ligger kun bag dit private link og vises aldrig offentligt. AI'en foreslår trin – du vælger, hvad der gemmes.</p>
                 <textarea class="big" @bind="_pasted" rows="3" placeholder="…eller indsæt mailteksten her"></textarea>
                 <div class="btn-row">
-                    <label class="btn-secondary file-btn" for="docfile">@(_uploading ? "Henter…" : "Vælg fil")</label>
+                    <label class="k-btn file-btn" for="docfile">@(_uploading ? "Henter…" : "Vælg fil")</label>
                     <InputFile id="docfile" class="camera-input" OnChange="OnFile" accept="image/*,.pdf,.eml,.txt,text/plain,message/rfc822" disabled="@(_busy || _uploading)" />
-                    <button class="btn-primary" disabled="@(_busy || _pasted.Trim().Length < 20)" @onclick="() => Foreslaa(null)">Læs teksten</button>
+                    <button class="k-btn k-btn-primary" disabled="@(_busy || _pasted.Trim().Length < 20)" @onclick="() => Foreslaa(null)">Læs teksten</button>
                 </div>
                 @if (_forslag is not null)
                 {
@@ -154,7 +153,7 @@ else
                         }
                         @if (_forslag.Count > 0)
                         {
-                            <button class="btn-primary" disabled="@_busy" @onclick="GemForslag">Tilføj valgte (@_valgt.Count(v => v))</button>
+                            <button class="k-btn k-btn-primary" disabled="@_busy" @onclick="GemForslag">Tilføj valgte (@_valgt.Count(v => v))</button>
                         }
                     </div>
                 }
@@ -174,7 +173,7 @@ else
                 <div class="section-label">Sagen er slut?</div>
                 @if (!_closing)
                 {
-                    <button class="btn-secondary" @onclick="() => _closing = true">Afslut forløbet</button>
+                    <button class="k-btn" @onclick="() => _closing = true">Afslut forløbet</button>
                 }
                 else
                 {
@@ -189,11 +188,11 @@ else
                     </div>
                     <div class="field"><label>Sådan endte det</label><textarea class="big" @bind="_udfaldTekst" rows="3"></textarea></div>
                     <div class="field"><label>Hvad lærte jeg (én linje pr. punkt)</label><textarea class="big" @bind="_laering" rows="4"></textarea></div>
-                    <button class="btn-secondary" disabled="@_busy" @onclick="ForeslaaLaering">@(_busy ? "Tænker…" : "Foreslå 3 punkter")</button>
+                    <button class="k-btn" disabled="@_busy" @onclick="ForeslaaLaering">@(_busy ? "Tænker…" : "Foreslå 3 punkter")</button>
                     <label class="check"><input type="checkbox" @bind="_delt" /> Del forløbet anonymiseret på forsiden</label>
                     <div class="btn-row">
-                        <button class="btn-secondary" @onclick="() => _closing = false">Ikke endnu</button>
-                        <button class="btn-primary" disabled="@(_busy || _udfaldTekst.Trim().Length < 10)" @onclick="Afslut">Afslut og lås</button>
+                        <button class="k-btn" @onclick="() => _closing = false">Ikke endnu</button>
+                        <button class="k-btn k-btn-primary" disabled="@(_busy || _udfaldTekst.Trim().Length < 10)" @onclick="Afslut">Afslut og lås</button>
                     </div>
                 }
             </div>
@@ -223,8 +222,8 @@ else
             <div class="closed samme">
                 <div class="q-label">Kender du det?</div>
                 <p>@(_f.SammeOplevelse switch { 0 => "Har du været i samme situation?", 1 => "1 har været i samme situation.", var n => $"{n} har været i samme situation." })</p>
-                <button class="btn-secondary" disabled="@_sagtSamme" @onclick="SammeAsync">@(_sagtSamme ? "Tak – du er talt med" : "Det har jeg også prøvet")</button>
-                <a class="btn-primary" href="@KontaktLink">Skriv til mig om din sag</a>
+                <button class="k-btn" disabled="@_sagtSamme" @onclick="SammeAsync">@(_sagtSamme ? "Tak – du er talt med" : "Det har jeg også prøvet")</button>
+                <a class="k-btn k-btn-primary" href="@KontaktLink">Skriv til mig om din sag</a>
                 <p class="hint">Skriv kort, hvad der skete. Jeg svarer selv – Martin, ITMartin.</p>
             </div>
         }
@@ -244,7 +243,7 @@ else
                 }
             </div>
         }
-        <a class="btn-secondary group-add" href="/ny?modpart=@Uri.EscapeDataString(_f.Modpart)">Har du også en historie med @_f.Modpart?</a>
+        <a class="k-btn group-add" href="/ny?modpart=@Uri.EscapeDataString(_f.Modpart)">Har du også en historie med @_f.Modpart?</a>
 
         <p class="foot"><a href="/">← Forsiden</a> · <a href="/om">Om Forløbet</a></p>
     </div>
