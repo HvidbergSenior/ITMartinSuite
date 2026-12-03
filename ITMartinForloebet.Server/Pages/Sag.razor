@@ -88,6 +88,11 @@ else
                 @if (_f.KortGjort.Length > 0) { <div class="q-label">Det gjorde jeg</div><p>@_f.KortGjort</p> }
                 @if (_f.KortStatus.Length > 0) { <div class="q-label">Status</div><p>@_f.KortStatus</p> }
                 @if (_f.KortHjaelp.Length > 0) { <div class="q-label">Det kan jeg hjælpe dig med</div><p>@_f.KortHjaelp</p> }
+                @if (_f.Snebold.Length > 0)
+                {
+                    <div class="q-label">Snebold (app)</div>
+                    <p>@if (_f.SneboldUrl.StartsWith("https://")) { <a href="@_f.SneboldUrl" target="_blank" rel="noopener">@_f.Snebold</a> } else { @_f.Snebold }</p>
+                }
             </div>
         }
 

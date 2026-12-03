@@ -124,6 +124,8 @@ public static class DependencyInjection
             ("KortGjort", "ALTER TABLE Forloeb ADD COLUMN KortGjort TEXT NOT NULL DEFAULT ''"),
             ("KortStatus", "ALTER TABLE Forloeb ADD COLUMN KortStatus TEXT NOT NULL DEFAULT ''"),
             ("KortHjaelp", "ALTER TABLE Forloeb ADD COLUMN KortHjaelp TEXT NOT NULL DEFAULT ''"),
+            ("Snebold", "ALTER TABLE Forloeb ADD COLUMN Snebold TEXT NOT NULL DEFAULT ''"),
+            ("SneboldUrl", "ALTER TABLE Forloeb ADD COLUMN SneboldUrl TEXT NOT NULL DEFAULT ''"),
         ];
         foreach (var (name, sql) in wanted.Where(w => !have.Contains(w.Name)))
             await db.Database.ExecuteSqlRawAsync(sql);

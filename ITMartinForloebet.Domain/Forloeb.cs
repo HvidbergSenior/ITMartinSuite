@@ -37,6 +37,8 @@ public sealed class Forloeb
     public string KortGjort { get; set; } = "";    // Det gjorde jeg
     public string KortStatus { get; set; } = "";   // Status nu
     public string KortHjaelp { get; set; } = "";   // Det kan jeg hjælpe dig med
+    public string Snebold { get; set; } = "";      // the snowball/app the case became, e.g. "ElPriser – Find dit elselskab" (user 2026-12-03)
+    public string SneboldUrl { get; set; } = "";
     public bool HarKort => KortSagen.Length + KortProblem.Length + KortGjort.Length + KortStatus.Length + KortHjaelp.Length > 0;             // front-page order, higher first - readers' interest (user 2026-12-03)        // "Det har jeg også prøvet" - readers who were in the same situation (2026-12-03)
     public string AnalyseJson { get; set; } = "";  // Analyse (six questions), AI
     public string Resume { get; set; } = "";       // 3-4 lines, AI, shown on the card

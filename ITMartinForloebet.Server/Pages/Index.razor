@@ -54,6 +54,7 @@
                             {
                                 @if (f.KortProblem.Length > 0) { <p class="resume"><b>Problemet:</b> @f.KortProblem</p> }
                                 @if (f.KortStatus.Length > 0) { <p class="resume"><b>Status:</b> @f.KortStatus</p> }
+                                @if (f.Snebold.Length > 0) { <p class="resume"><b>Snebold:</b> <a href="@f.SneboldUrl" target="_blank" rel="noopener">@f.Snebold</a></p> }
                             }
                             else if (!string.IsNullOrWhiteSpace(f.Resume))
                             {
