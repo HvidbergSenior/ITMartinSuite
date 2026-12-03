@@ -29,6 +29,7 @@ public sealed class Forloeb
     public string Forudsigelse { get; set; } = ""; // what the owner expects, written BEFORE the outcome
     public DateTime? ForudsigelseAt { get; set; }
     public bool Delt { get; set; }                 // "del anonymiseret" -> on the front page
+    public int SammeOplevelse { get; set; }        // "Det har jeg også prøvet" - readers who were in the same situation (2026-12-03)
     public string AnalyseJson { get; set; } = "";  // Analyse (six questions), AI
     public string Resume { get; set; } = "";       // 3-4 lines, AI, shown on the card
     public List<Trin> Trin { get; set; } = [];
@@ -38,6 +39,14 @@ public sealed class Forloeb
     public int Uger => (int)Math.Round(((ClosedAt ?? DateTime.UtcNow) - StartedAt).TotalDays / 7.0);
 
     // ---- the rules for changing a forløb: only with the owner's key, and the timeline only while it is open ----
+
+    /// <summary>A reader says "det har jeg også prøvet". Only on shared stories - a private one has no readers.</summary>
+    public bool RegistrerSamme()
+    {
+        if (!Delt) return false;
+        SammeOplevelse++;
+        return true;
+    }
 
     public bool HarNoegle(string? key) => !string.IsNullOrEmpty(key) && key == EditKey;
 

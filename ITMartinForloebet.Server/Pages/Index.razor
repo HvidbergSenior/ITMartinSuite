@@ -56,11 +56,19 @@
                             {
                                 <p class="resume">@f.Resume</p>
                             }
+                            else if (!string.IsNullOrWhiteSpace(f.Hvorfor))
+                            {
+                                <p class="resume">@f.Hvorfor</p>
+                            }
                             @if (!a.Tom)
                             {
                                 <Analysis Value="a" Compact="true" />
                             }
-                            <a class="card-link" href="/sag/@f.Slug">Læs hele forløbet →</a>
+                            @if (f.SammeOplevelse > 0)
+                            {
+                                <p class="muted">@f.SammeOplevelse har været i samme situation.</p>
+                            }
+                            <a class="card-link" href="/sag/@f.Slug">Læs hele forløbet – og sig til, hvis du kender det →</a>
                         </div>
                     }
                 </div>

@@ -217,6 +217,18 @@ else
             <Analysis Value="a" />
         }
 
+        @* User 2026-12-03: "I need people to contact me if they have cases similar". One counter, one way to reach Martin. *@
+        @if (_f.Delt)
+        {
+            <div class="closed samme">
+                <div class="q-label">Kender du det?</div>
+                <p>@(_f.SammeOplevelse switch { 0 => "Har du været i samme situation?", 1 => "1 har været i samme situation.", var n => $"{n} har været i samme situation." })</p>
+                <button class="btn-secondary" disabled="@_sagtSamme" @onclick="SammeAsync">@(_sagtSamme ? "Tak – du er talt med" : "Det har jeg også prøvet")</button>
+                <a class="btn-primary" href="@KontaktLink">Skriv til mig om din sag</a>
+                <p class="hint">Skriv kort, hvad der skete. Jeg svarer selv – Martin, ITMartin.</p>
+            </div>
+        }
+
         @* Other people's stories with the same counterpart, and the way to add one (user 2026-10-22). *@
         <div class="section-label">Lignende historier med @_f.Modpart</div>
         @if (_lignende.Count == 0)
@@ -261,6 +273,15 @@ else
     private bool _delt = true;
 
     private List<Forloeb> _lignende = [];
+    private bool _sagtSamme;
+    private string KontaktLink => "mailto:ITMartin@Mensa.dk?subject=" + Uri.EscapeDataString($"Min sag ligner: {_f?.Titel}");
+
+    private async Task SammeAsync()
+    {
+        if (_f is null || _sagtSamme) return;
+        _sagtSamme = true;
+        if (await Service.SammeAsync(_f.Slug)) _f.SammeOplevelse++;
+    }
     private string _hvorfor = "", _forudsigelse = "";
     private bool _hvorforGemt;
 

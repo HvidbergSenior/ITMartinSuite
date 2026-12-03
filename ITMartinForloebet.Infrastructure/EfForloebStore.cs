@@ -116,6 +116,8 @@ public static class DependencyInjection
             ("Hvorfor", "ALTER TABLE Forloeb ADD COLUMN Hvorfor TEXT NOT NULL DEFAULT ''"),
             ("Forudsigelse", "ALTER TABLE Forloeb ADD COLUMN Forudsigelse TEXT NOT NULL DEFAULT ''"),
             ("ForudsigelseAt", "ALTER TABLE Forloeb ADD COLUMN ForudsigelseAt TEXT NULL"),
+            // 2026-12-03: "Det har jeg også prøvet" counter.
+            ("SammeOplevelse", "ALTER TABLE Forloeb ADD COLUMN SammeOplevelse INTEGER NOT NULL DEFAULT 0"),
         ];
         foreach (var (name, sql) in wanted.Where(w => !have.Contains(w.Name)))
             await db.Database.ExecuteSqlRawAsync(sql);

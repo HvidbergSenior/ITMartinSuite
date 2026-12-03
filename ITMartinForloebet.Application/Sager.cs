@@ -55,6 +55,9 @@ public sealed class Sager(IForloebStore store, IDocumentFiles files, IForloebAi 
 
     public Task<Forloeb?> GetAsync(string slug) => store.GetAsync(slug);
     public Task<List<Forloeb>> DelteAsync() => store.DelteAsync();
+    /// <summary>"Det har jeg også prøvet" (user 2026-12-03: people with similar cases should reach Martin).</summary>
+    public Task<bool> SammeAsync(string slug) => store.ChangeAsync(slug, f => f.RegistrerSamme());
+
     public async Task<string> OverskriftAsync() => (await store.SiteStateAsync()).Overskrift;
 
     /// <summary>The other shared stories with the same counterpart.</summary>

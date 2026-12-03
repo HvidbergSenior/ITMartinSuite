@@ -192,3 +192,18 @@ public class SagerTests
         _ai.Calls.Should().Be(1);
     }
 }
+
+public class SammeOplevelseTests
+{
+    [NUnit.Framework.Test]
+    public void Only_a_shared_story_counts_readers()
+    {
+        var delt = new ITMartinForloebet.Domain.Forloeb { Delt = true };
+        var privat = new ITMartinForloebet.Domain.Forloeb { Delt = false };
+        NUnit.Framework.Assert.That(delt.RegistrerSamme(), NUnit.Framework.Is.True);
+        NUnit.Framework.Assert.That(delt.RegistrerSamme(), NUnit.Framework.Is.True);
+        NUnit.Framework.Assert.That(delt.SammeOplevelse, NUnit.Framework.Is.EqualTo(2));
+        NUnit.Framework.Assert.That(privat.RegistrerSamme(), NUnit.Framework.Is.False);
+        NUnit.Framework.Assert.That(privat.SammeOplevelse, NUnit.Framework.Is.EqualTo(0));
+    }
+}
