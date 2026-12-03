@@ -489,3 +489,6 @@ html, body, button, .bar-col, .chip { touch-action: manipulation; }
 .sup-best-head { font-size: 1.2rem; font-weight: 700; margin-bottom: 4px; }
 .sup-next { margin-top: 10px; display: grid; gap: 4px; }
 .sup-next-row { display: flex; justify-content: space-between; gap: 12px; }
+
+/* "skift" / "ret adresse" inside Hvad er med i prisen (2026-12-03) */
+.part-change { background: none; border: 0; padding: 0 0 0 6px; color: var(--k-accent, #b85c1e); text-decoration: underline; font: inherit; cursor: pointer; }

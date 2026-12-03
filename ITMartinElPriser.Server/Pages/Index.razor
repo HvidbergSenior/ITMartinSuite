@@ -394,7 +394,11 @@ else
                 @foreach (var (name, who, kr) in parts)
                 {
                     <div class="part-row">
-                        <span class="part-name">@name<small>@who</small></span>
+                        <span class="part-name">@name<small>@who
+                            @* User 2026-12-03: "these two you can change yourself?" - yes, right here. *@
+                            @if (name == "Elselskabets tillæg") { <button class="part-change" @onclick="ChangeSupplierAsync">skift</button> }
+                            @if (name == "Nettarif") { <button class="part-change" title="Netselskabet ejer ledningerne på din vej og kan ikke vælges" @onclick="ChangeAddressAsync">ret adresse</button> }
+                        </small></span>
                         <span class="part-bar" aria-hidden="true"><span style="width:@((100 * Math.Max(0, kr) / pp.TotalKrPerKwh).ToString("0.0", CultureInfo.InvariantCulture))%"></span></span>
                         <span class="part-kr">@Kr(kr) kr</span>
                     </div>
@@ -787,6 +791,18 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1)
     private bool _askSupplier;
     private string _supplierPick = "";
     private double _customOre;
+
+    // From "Hvad er med i prisen?": open the box at the top of the page and go there.
+    private async Task ChangeSupplierAsync()
+    {
+        if (!_askSupplier) OpenSupplier();
+        await JS.InvokeVoidAsync("scrollTo", 0, 0);
+    }
+    private async Task ChangeAddressAsync()
+    {
+        _askHome = true;
+        await JS.InvokeVoidAsync("scrollTo", 0, 0);
+    }
 
     private void OpenSupplier()
     {
