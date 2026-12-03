@@ -12,10 +12,7 @@
        Martin can help with; the AI headline sits under it as the latest news. *@
     <h1 class="headline">Det kan jeg hjælpe dig med</h1>
     <p class="intro">Her er rigtige sager, jeg selv har været igennem – trin for trin, med det, der faktisk skete. Sidder du i noget lignende med en myndighed, et selskab eller en klage, så hjælper jeg dig igennem.</p>
-    @if (!string.IsNullOrWhiteSpace(_overskrift))
-    {
-        <p class="muted">@_overskrift</p>
-    }
+    @* The AI headline is hidden (2026-12-03): it only knew the first shared case and read as a wrong fact. *@
 
     @if (_forloeb is null)
     {
@@ -73,7 +70,6 @@
                 </div>
             }
         </div>
-        <a class="k-btn group-add" href="/ny?modpart=@Uri.EscapeDataString(navn)">Har du også en historie med @navn?</a>
         </div>
         }
     }
