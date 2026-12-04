@@ -23,19 +23,19 @@ builder.Services.AddKolibri(k =>
     k.Name = "MinElpris";
     k.KolibriName = "Kolibri Puls";
     k.Family = "puls";
-    k.Tagline = "Dine apparater, din elmåler, din regning – og hvor du kan spare.";
+    k.Tagline = "Skal vi starte nu, eller vente? Med jeres egne maskiner og jeres egen pris.";
+    // /om rewritten 2026-12-04 (user: "is this necessary?" -> keep it, but it must match the app as it is now).
     k.About =
     [
-        "MinElpris viser, hvad strømmen koster lige nu og i morgen, og siger til, når den er billig – så vaskemaskine, opvasker og elbil kører på de billige timer.",
-        "Med din elmåler koblet på (eloverblik) ser du dit forbrug time for time, og under Enheder finder du de apparater, der trækker mest – også dem der kører om natten, når alt burde være slukket.",
-        "Regning forklarer din elregning linje for linje, og Besked sender push til telefonen, når det er tid til at tænde eller slukke.",
+        "MinElpris svarer på ét spørgsmål: skal vi starte maskinen nu, eller vente til strømmen er billigere – og hvad koster det i kroner?",
+        "Den regner med jeres egne maskiner, jeres elselskab og jeres netselskab.",
     ];
     k.HowTo =
     [
-        "Åbn appen fra ikonet på telefonen – forsiden viser prisen nu.",
-        "Slå Besked til for at få et prik, når strømmen er billig.",
-        "Under Enheder skriver du dine apparater ind – så ser du kr/md pr. apparat.",
-        "Har du spørgsmål til regningen, så tryk Regning eller skriv til Martin under Noget virker ikke.",
+        "Nu: svaret og prisen time for time.",
+        "Prisen: hvad prisen består af, og et gæt på de næste dage.",
+        "Hjem: hvad I har brugt i følge elmåleren.",
+        "Mere → Enheder: tag et billede af mærkepladen, og vælg hvilke maskiner der vises på forsiden.",
     ];
     k.Version = "2026.12";   // prod plan steps 1-5 (2026-12-01)
     k.IconPath = "icon.svg";

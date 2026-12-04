@@ -26,9 +26,9 @@ builder.Services.AddKolibri(k =>
         "Øverst står ét svar: Billigt nu, Middel pris, Dyrt nu eller Vent – og hvad du skal gøre, fx „Start opvasken i nat kl. 02:00“.",
         "Er hele dagen meget dyr i forhold til den sidste måned, står det også øverst.",
         "Time for time viser prisen de næste 12 timer. Tryk på en søjle for at se prisen, hvis du starter dér. „Vis som tabel“ viser det samme som tal.",
-        "„Hvad er med i prisen?“ viser, hvad prisen består af – elprisen, elselskab, nettarif, afgift og moms.",
-        "„De næste dage – et gæt“ viser, om de kommende dage ser billigere eller dyrere ud end i dag. Det er et gæt, ikke rigtige priser.",
-        "„Find dit elselskab“ viser, hvilket elselskab der er billigst for jer.",
+        "Under Prisen: „Hvad er med i prisen?“ viser, hvad prisen består af – elprisen, elselskab, nettarif, afgift og moms.",
+        "Også under Prisen: „De næste dage – et gæt“ viser, om de kommende dage ser billigere eller dyrere ud end i dag. Det er et gæt, ikke rigtige priser.",
+        "„Find dit elselskab“ (linket under søjlerne) viser, hvilket elselskab der er billigst for jer.",
         "Vil du have hjælp til at skifte elselskab eller få besked før de billige timer? Spørg Martin på itmartin.dk.",
     ];
     k.Version = "2026.12";
