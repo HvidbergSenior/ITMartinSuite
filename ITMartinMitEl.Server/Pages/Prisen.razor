@@ -1,0 +1,50 @@
+@page "/prisen"
+@using ITMartinElPriser.Application
+@using System.Globalization
+@inject MinFrontPageUseCases Front
+@inject ForecastUseCases Forecasts
+
+<PageTitle>Prisen – MinElpris</PageTitle>
+
+@* Split off the front page (user 2026-12-04: "the whole front page with that many boxes ... should be simple and
+   understandable"). Nu = the answer + the chart; here = what the price is made of and the coming days. The boxes are the
+   shared ones (ITMartinElPriser.Ui) - the free app's /prisen shows the same. *@
+<h1>Prisen</h1>
+
+@if (_view is null)
+{
+    <section class="k-card"><div class="k-muted">Henter priser…</div></section>
+}
+else
+{
+    @if (_view.PartsAt(QuarterNow()) is { } pp && pp.TotalKrPerKwh > 0)
+    {
+        <PricePartsBox Parts="pp" Household="true"
+                       SupplierText="@(_view.SupplierName is { Length: > 0 } sup ? sup : "jeres elselskab")"
+                       GridText="@(_view.GridName is { Length: > 0 } grid ? grid : "jeres netselskab")" />
+    }
+    <ForecastBox Forecast="_forecast" TodayAvg="_view.Snapshot.Today?.Avg" Household="true" />
+}
+
+@code {
+    private MinNowView? _view;
+    private ForecastUseCases.Answer? _forecast;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _view = await Front.LoadAsync();
+        // A slow or broken forecast only means that box is not shown.
+        try
+        {
+            var today = DateOnly.FromDateTime(DkTime.Now);
+            _forecast = await Forecasts.DaysAsync(_view.Settings, _view.Snapshot.Tomorrow is not null ? today.AddDays(1) : today);
+        }
+        catch { }
+    }
+
+    private DateTime QuarterNow()
+    {
+        var n = _view?.Snapshot.At ?? DkTime.Now;
+        return new DateTime(n.Year, n.Month, n.Day, n.Hour, n.Minute / 15 * 15, 0);
+    }
+}

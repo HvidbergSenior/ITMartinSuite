@@ -133,6 +133,8 @@ else
         </button>
         }
         @* 4 devices (user 2026-11-26: "Opvaskemaskine, Elcykel, Elbil, Kedel"), each with typical numbers. *@
+        @* User 2026-12-04: "should be clear that it is YOUR devices or an example" - the free app only has examples. *@
+        <div class="chips-label k-muted small u-center">Eksempler – typiske maskiner</div>
         <div class="chips chips-small chips-equal" role="group" aria-label="Vælg apparat">
             @foreach (var kind in HomeMachine.FrontKinds)
             {
@@ -196,6 +198,9 @@ else
         @if (m.Kind is HomeMachine.CarKind or HomeMachine.DishKind && run is not null)
         {
             var isCar = m.Kind == HomeMachine.CarKind;
+            @* Folded (user 2026-12-04: "should be simple and understandable") - the answer and the big number stay on top. *@
+            <details class="calc-fold" data-remember="regnet-nu">
+            <summary>Sådan er det regnet</summary>
             <div class="ev-block">
                 @* "Hvis du ... nu", not an order to do it now while it may be dear (user 2026-11-27: "meaning a bit off"). *@
                 <div class="ev-head">@(isCar ? "Hvis du lader nu" : "Hvis du starter opvasken nu")</div>
@@ -220,6 +225,7 @@ else
                     <div><b>@Kwh(m.Kwh) kWh × @Kr(RunKrPerKwh(run, m)) kr. = @Kr(run.CostKr) kr.</b></div>
                 }
             </div>
+            </details>
             @* Sizes/ages are buttons at the top now (user 2026-11-27) - no rows here. *@
         }
         else
@@ -366,15 +372,8 @@ else
     <HourChart Strip="strip" AllHours="allHours" Now="QuarterNow()" RunHours="m.Hours" RunAt="_view.RunAt" Mark="mark" Machine="m.Kind"
                TableHeader="@(m.CanWait ? $"{m.Name} startet her" : m.Name)"
                Note="@(!hasTomorrow && !m.CanWait ? "Morgendagens og nattens priser kommer ca. kl. 13." : null)" />
-    @if (_view.PartsAt(QuarterNow()) is { } pp && pp.TotalKrPerKwh > 0)
-    {
-        @* User 2026-12-03: no "skift" in the free app - elselskab and nettarif are shown as examples. *@
-        <PricePartsBox Parts="pp"
-                       SupplierText="@(FrontPageUseCases.SupplierName(_s) is { Length: > 0 } sup ? $"eksempel: {sup}" : "eksempel: typisk elselskab")"
-                       GridText="@(_gridName.Length > 0 ? $"eksempel: {_gridName}" : "eksempel: typisk netselskab")" />
-    }
-    <ForecastBox Forecast="_forecast" TodayAvg="_snap?.Today?.Avg" />
-    <SupplierBox />
+    @* "Hvad er med i prisen?" and "De næste dage" moved to /prisen (user 2026-12-04: front page simple - answer + chart). *@
+    <div class="k-muted small u-center u-mt8"><a href="/prisen">Hvad er med i prisen, og de næste dage</a> · <a href="/elselskab">Find dit elselskab</a></div>
 
 }
 

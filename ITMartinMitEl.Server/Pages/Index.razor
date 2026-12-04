@@ -48,9 +48,6 @@ else
     var lvl = Level(rank);
     var best = _view.Cheapest(m, QuarterNow(), night: true);
     var hasTomorrow = _snap.Tomorrow?.Hours.Count > 0;
-    var gridName = _s.GridName is { Length: > 0 } sg ? sg : ShortGrid(_s.Meter?.GridOperatorName ?? "");
-    // From the meter, else the one picked in Kom i gang / Indstillinger (2026-12-03).
-    var supplierName = _s.Meter?.SupplierName is { Length: > 0 } ms ? ms : FrontPageUseCases.SupplierName(_s);
     // A free-app machine (dishwasher ages, car sizes) or one of the household's own. A new household without own machines
     // gets exactly the free app's choice: Opvaskemaskine (Ny/Almindelig/Gammel) and Elbil (Lille/Mellem/Stor).
     var kind = FixedKind;
@@ -64,6 +61,9 @@ else
         <NowAnswerBlock Answer="answer" Day="_dayLevel" TomorrowAvg="@(_snap.Tomorrow is { Hours.Count: > 0 } tmr ? tmr.Avg : null)" FirstGuess="_forecast?.Days.FirstOrDefault()" />
         @* Grid/elselskab chips hidden like on the free page (2026-12-03) - Elselskab is under Mere and in the box at the bottom. *@
         @* The household's own machines + Elbil, as the free app's equal chips. *@
+        @* User 2026-12-04: "should be clear that it is YOUR devices or an example". Own machines from Kom i gang/Enheder; the
+           dishwasher of a new household and Elbil (sizes) are examples. *@
+        <div class="chips-label k-muted small u-center">@(_view.Typical ? "Eksempel – I har ikke lagt jeres egne maskiner ind endnu" : "Jeres egne maskiner – og en elbil som eksempel")</div>
         <div class="chips chips-small" role="group" aria-label="Vælg maskine">
             @if (_view.Typical)
             {
@@ -81,7 +81,7 @@ else
         </div>
         @if (isCar)
         {
-            <div class="now-device">Hvad koster det at køre 100 km?</div>
+            <div class="now-device">Hvad koster det at køre 100 km?<br /><span class="k-muted small">Eksempel – vælg en bil på jeres størrelse</span></div>
             <div class="chips chips-small chips-equal" role="group" aria-label="Bilens størrelse">
                 @foreach (var (sizeKind, sizeName) in new[] { (HomeMachine.CarSmallKind, "Lille"), (HomeMachine.CarKind, "Mellem"), (HomeMachine.CarBigKind, "Stor") })
                 {
@@ -122,6 +122,9 @@ else
         {
             <div class="k-muted small u-center">Nattens priser kommer ca. kl. 13 – de kan blive billigere.</div>
         }
+        @* Folded (user 2026-12-04: "should be simple and understandable"). *@
+        <details class="calc-fold" data-remember="regnet-nu">
+        <summary>Sådan er det regnet</summary>
         <div class="ev-block">
             <div class="ev-head">@(isCar ? "Hvis du lader nu" : isDish ? "Hvis du starter opvasken nu" : "Hvis du starter den nu")</div>
             <div>Kl. @run.Start.ToString("HH:mm")–@run.End.ToString("HH:mm") (@Hours(m.DurationHours))@(isCar ? $" · {HomeMachine.HomeChargerKw} kW lader" : "")</div>
@@ -141,6 +144,7 @@ else
                 <div><b>@Kwh(m.KwhPerRun) kWh × @Kr(Math.Round(run.CostKr / m.KwhPerRun, 2)) kr. = @Kr(run.CostKr) kr.</b></div>
             }
         </div>
+        </details>
         @* Camera only: a photo of the display when you start the machine logs the run (Historik). MinElpris extra. *@
         @* Hidden 2026-12-03 (user: "hide others now") - set ShowCamera to bring it back. *@
         @if (ShowCamera && kind is null)
@@ -156,14 +160,7 @@ else
        and nettarif are the household's own. *@
     <HourChart Strip="strip" AllHours="allHours" Now="QuarterNow()" RunHours="m.DurationHours" RunAt="t => _view.RunAt(m, t)" Mark="best"
                Machine="@(kind ?? m.Id.ToString())" TableHeader="@(CanWait(m) ? $"{m.Name} startet her" : m.Name)" />
-    @if (_view.PartsAt(QuarterNow()) is { } pp && pp.TotalKrPerKwh > 0)
-    {
-        <PricePartsBox Parts="pp" Household="true"
-                       SupplierText="@(supplierName.Length > 0 ? supplierName : "jeres elselskab")"
-                       GridText="@(gridName.Length > 0 ? gridName : "jeres netselskab")" />
-    }
-    <ForecastBox Forecast="_forecast" TodayAvg="_snap.Today?.Avg" Household="true" />
-    <SupplierBox Household="true" />
+    @* "Hvad er med i prisen?" + "De næste dage" -> /prisen, "Dit hjem" + elselskab -> /hjem (user 2026-12-04: front page simple). *@
 }
 
 
@@ -187,35 +184,7 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1 && Current is { } hm)
     </section>
 }
 
-@if (_home is { } home)
-{
-    <section class="k-card">
-        <h2 class="k-card-title">Dit hjem</h2>
-        @if (_s.MeteringPointAddress is { Length: > 0 } addr) { <div class="k-muted small u-mb8">@addr</div> }
-        <div class="appl-row"><span>@home.LatestDay.ToString("dddd d. MMM", Da): <b>@home.DayKwh.ToString("0.0", Da) kWh</b></span><b>@Kr(home.DayKr) kr</b></div>
-        <div class="appl-row"><span>@DkTime.Now.ToString("MMMM", Da) indtil nu: <b>@home.MonthKwh.ToString("0", Da) kWh</b></span><b>@home.MonthKr.ToString("0", Da) kr</b></div>
-        @if (home.MonthProjectedKr > 0)
-        {
-            <div class="appl-row k-muted small"><span>Forventet for hele måneden</span><b>≈ @home.MonthProjectedKr.ToString("0", Da) kr</b></div>
-        }
-        @if (home.LastRun is { } lr)
-        {
-            <div class="appl-row k-muted small"><span>Sidste tur: @lr.ApplianceName @lr.StartedAt.ToString("d. MMM HH:mm", Da)</span><b>@Kr(lr.CostKr) kr</b></div>
-        }
-        <a class="k-btn k-btn-sm u-mt8" href="/dag">Se dagen time for time</a>
-        <div class="k-muted small u-mt6">Måleren er 1–2 dage bagud – det er Datahub, ikke appen.</div>
-    </section>
-}
-
 @code {
-    // "Konstant Net A/S - 151" -> "Konstant" (like the free app's chip, user 2026-11-25).
-    private static string ShortGrid(string name)
-    {
-        var n = name.Split(" - ")[0].Trim();
-        foreach (var tail in new[] { " Net A/S", " A/S", " Net" })
-            if (n.EndsWith(tail)) { n = n[..^tail.Length]; break; }
-        return n;
-    }
 
     private static readonly CultureInfo Da = new("da-DK");
     private MinNowView? _view;
@@ -237,7 +206,6 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1 && Current is { } hm)
     private Timer? _timer;
     private Hindsight? _hindsight;
     private bool _hindsightLoading = true;
-    private HomeSummary? _home;
 
     protected override async Task OnInitializedAsync()
     {
@@ -295,7 +263,6 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1 && Current is { } hm)
         if (!firstRender) return;
         // The slow box comes after the big number, holding its place (no jumps on load).
         if (ShowSavings) _ = InvokeAsync(LoadHindsightAsync);
-        _ = InvokeAsync(LoadHomeAsync);
     }
 
     private async Task LoadHindsightAsync()
@@ -306,11 +273,6 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1 && Current is { } hm)
         StateHasChanged();
     }
 
-    private async Task LoadHomeAsync()
-    {
-        try { _home = await Front.HomeAsync(); } catch { _home = null; }
-        StateHasChanged();
-    }
 
     private void PickKind(string kind)
     {
@@ -350,7 +312,6 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1 && Current is { } hm)
             }
             _startOk = true;
             _startMessage = $"{entry.ApplianceName} {(read.DelayHours > 0 ? $"starter om {read.DelayHours.ToString("0.#", Da)} t, kl. {entry.StartedAt:HH:mm}" : $"startet kl. {entry.StartedAt:HH:mm}")} – koster {Kr(entry.CostKr)} kr. ({read.Note})";
-            await LoadHomeAsync();
         }
         catch (Exception ex) when (ex is InvalidOperationException or HttpRequestException or System.Text.Json.JsonException)
         {
@@ -364,7 +325,6 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1 && Current is { } hm)
     private async Task OnboardingChangedAsync()
     {
         _view = await Front.LoadAsync();
-        await LoadHomeAsync();
     }
 
     public void Dispose() => _timer?.Dispose();

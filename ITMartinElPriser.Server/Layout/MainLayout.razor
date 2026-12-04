@@ -5,6 +5,8 @@
 <KolibriTitle />   @* tab title fallback - here, not in KolibriHeader, so the page's own <PageTitle> wins *@
 <KolibriHeader>
     <NavLink class="k-btn k-btn-ghost k-btn-sm" href="/" Match="NavLinkMatch.All">Nu</NavLink>
+    @* User 2026-12-04: front page split - "Hvad er med i prisen?" + "De næste dage" live here. *@
+    <NavLink class="k-btn k-btn-ghost k-btn-sm" href="/prisen">Prisen</NavLink>
     @* Besked tab removed 2026-11-24 (user: not possible in the free app). /besked still answers for old subscribers. *@
     @* Light/dark (App.razor's script listens for clicks on it). *@
     <button id="themeToggleBtn" class="k-btn k-btn-ghost k-btn-sm" type="button" title="Skift lys/mørk visning">Lys/mørk</button>

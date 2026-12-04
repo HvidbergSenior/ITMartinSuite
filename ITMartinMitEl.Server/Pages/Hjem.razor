@@ -1,0 +1,61 @@
+@page "/hjem"
+@using ITMartinElPriser.Application
+@using System.Globalization
+@inject MinFrontPageUseCases Front
+
+<PageTitle>Hjem – MinElpris</PageTitle>
+
+@* Split off the front page (user 2026-12-04): the household's own numbers from the meter + the way to a cheaper
+   elselskab. The meter is 1-2 days behind (Datahub). *@
+<h1>Jeres hjem</h1>
+
+@if (_loading)
+{
+    <section class="k-card"><h2 class="k-card-title">Dit hjem</h2><div class="k-muted">Henter fra elmåleren…</div></section>
+}
+else if (_home is { } home)
+{
+    <section class="k-card">
+        <h2 class="k-card-title">Dit hjem</h2>
+        @if (_address is { Length: > 0 } addr) { <div class="k-muted small u-mb8">@addr</div> }
+        <div class="appl-row"><span>@home.LatestDay.ToString("dddd d. MMM", Da): <b>@home.DayKwh.ToString("0.0", Da) kWh</b></span><b>@home.DayKr.ToString("0.00", Da) kr</b></div>
+        <div class="appl-row"><span>@DkTime.Now.ToString("MMMM", Da) indtil nu: <b>@home.MonthKwh.ToString("0", Da) kWh</b></span><b>@home.MonthKr.ToString("0", Da) kr</b></div>
+        @if (home.MonthProjectedKr > 0)
+        {
+            <div class="appl-row k-muted small"><span>Forventet for hele måneden</span><b>≈ @home.MonthProjectedKr.ToString("0", Da) kr</b></div>
+        }
+        @if (home.LastRun is { } lr)
+        {
+            <div class="appl-row k-muted small"><span>Sidste tur: @lr.ApplianceName @lr.StartedAt.ToString("d. MMM HH:mm", Da)</span><b>@lr.CostKr.ToString("0.00", Da) kr</b></div>
+        }
+        <a class="k-btn k-btn-sm u-mt8" href="/dag">Se dagen time for time</a>
+        <div class="k-muted small u-mt6">Måleren er 1–2 dage bagud – det er Datahub, ikke appen.</div>
+    </section>
+}
+else
+{
+    <section class="k-card">
+        <h2 class="k-card-title">Dit hjem</h2>
+        <p class="small">Når elmåleren er forbundet, ser I her, hvad I har brugt i går og indtil nu i måneden.</p>
+        <a class="k-btn k-btn-sm" href="/indstillinger">Forbind elmåleren</a>
+    </section>
+}
+<SupplierBox Household="true" />
+
+@code {
+    private static readonly CultureInfo Da = new("da-DK");
+    private HomeSummary? _home;
+    private string? _address;
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _address = (await Front.LoadAsync()).Settings.MeteringPointAddress;
+            _home = await Front.HomeAsync();
+        }
+        catch { _home = null; }   // Datahub down: the "connect" card shows
+        _loading = false;
+    }
+}

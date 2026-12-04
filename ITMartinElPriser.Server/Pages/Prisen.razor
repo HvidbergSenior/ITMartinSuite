@@ -1,0 +1,50 @@
+@page "/prisen"
+@using ITMartinElPriser.Application
+@inject FrontPageUseCases Front
+@inject ForecastUseCases Forecasts
+
+<PageTitle>Prisen – ElPriser</PageTitle>
+
+@* Split off the front page (user 2026-12-04: "the whole front page with that many boxes ... should be simple and
+   understandable" + "put it in free app as well"). Nu = the answer + the chart; here = what the price is made of and the
+   coming days - the same shared boxes as MinElpris' /prisen (ITMartinElPriser.Ui). *@
+<h1>Prisen</h1>
+
+@if (_view is null)
+{
+    <section class="k-card"><div class="k-muted">Henter priser…</div></section>
+}
+else
+{
+    @if (_view.PartsAt(QuarterNow()) is { } pp && pp.TotalKrPerKwh > 0)
+    {
+        @* User 2026-12-03: no "skift" in the free app - elselskab and nettarif are shown as examples. *@
+        <PricePartsBox Parts="pp"
+                       SupplierText="@(FrontPageUseCases.SupplierName(_view.Settings) is { Length: > 0 } sup ? $"eksempel: {sup}" : "eksempel: typisk elselskab")"
+                       GridText="@(_view.Settings.GridName is { Length: > 0 } grid ? $"eksempel: {grid}" : "eksempel: typisk netselskab")" />
+    }
+    <ForecastBox Forecast="_forecast" TodayAvg="_view.Snapshot.Today?.Avg" />
+    <SupplierBox />
+}
+
+@code {
+    private NowView? _view;
+    private ForecastUseCases.Answer? _forecast;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _view = await Front.LoadAsync();
+        try
+        {
+            var today = DateOnly.FromDateTime(DkTime.Now);
+            _forecast = await Forecasts.DaysAsync(_view.Settings, _view.Snapshot.Tomorrow is not null ? today.AddDays(1) : today);
+        }
+        catch { }
+    }
+
+    private DateTime QuarterNow()
+    {
+        var n = _view?.Snapshot.At ?? DkTime.Now;
+        return new DateTime(n.Year, n.Month, n.Day, n.Hour, n.Minute / 15 * 15, 0);
+    }
+}

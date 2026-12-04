@@ -32,6 +32,19 @@ public sealed class MinNowView(HouseholdSettings settings, List<PricePoint> raw,
 
     public bool IsQuiet(DateTime t) => PriceModel.IsQuiet(t, Settings);
 
+    /// <summary>The household's netselskab, short ("Konstant Net A/S - 151" -> "Konstant", like the free app's chip).</summary>
+    public string GridName => Settings.GridName is { Length: > 0 } g ? g : ShortGrid(Settings.Meter?.GridOperatorName ?? "");
+    /// <summary>The household's elselskab: from the meter, else the one picked in Kom i gang / Indstillinger.</summary>
+    public string SupplierName => Settings.Meter?.SupplierName is { Length: > 0 } s ? s : FrontPageUseCases.SupplierName(Settings);
+
+    private static string ShortGrid(string name)
+    {
+        var n = name.Split(" - ")[0].Trim();
+        foreach (var tail in new[] { " Net A/S", " A/S", " Net" })
+            if (n.EndsWith(tail)) { n = n[..^tail.Length]; break; }
+        return n;
+    }
+
     /// <summary>The price of the quarter that holds <paramref name="t"/>, split into its parts - the same as the free app's
     /// "Hvad er med i prisen?" (2026-12-03). Null = no price for that time.</summary>
     public PricedPoint? PartsAt(DateTime t) =>
