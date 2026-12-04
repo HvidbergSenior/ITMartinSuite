@@ -128,11 +128,12 @@
             }
             else
             {
-                <label class="ev-camera @(_busy ? "busy" : "")" for="ev-cam">
-                    @if (_busy) { <span>Sender… @_sent/@_total</span> }
-                    else { <span class="ev-cam-icon">📷</span><span>Tag billede</span> }
+                @* Plain input: event.js sends the photo with one HTTP POST, so it works even when the
+                   Blazor connection died while the phone slept, and it is much faster than the circuit. *@
+                <label class="ev-camera" for="ev-cam" id="ev-cam-label">
+                    <span class="ev-cam-icon">📷</span><span>Tag billede</span>
                 </label>
-                <InputFile id="ev-cam" class="ev-file" OnChange="OnFiles" accept="image/*" capture="environment" disabled="@_busy" />
+                <input type="file" id="ev-cam" class="ev-file" accept="image/*" capture="environment" />
                 <label class="ev-secondary" for="ev-lib">Vælg billeder eller video fra telefonen</label>
             }
             <InputFile id="ev-lib" class="ev-file" OnChange="OnFiles" accept="image/*,video/*" multiple disabled="@_busy" />

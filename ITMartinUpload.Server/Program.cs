@@ -82,6 +82,23 @@ app.MapPost("/api/upload/{slug}", async (
     };
 }).DisableAntiforgery();
 
+// "Tag billede" on an event page: the photo is sent as one plain HTTP POST from the browser
+// (user 2026-12-04: "upload is slow ... I have to refresh"). Through the Blazor circuit it went
+// in small pieces over the websocket, and after the phone had slept the dead circuit took nothing.
+app.MapPost("/api/event/{slug}/photo", async (
+    string slug, string? token, string? by, int? n, HttpRequest request, CustomerFiles files, CancellationToken ct) =>
+{
+    if (!customers.IsAuthorized(slug, token)) return Results.Unauthorized();
+    if (!request.HasFormContentType) return Results.BadRequest("Forkert format");
+    var form = await request.ReadFormAsync(ct);
+    var file = form.Files.FirstOrDefault();
+    if (file is null || file.Length == 0) return Results.BadRequest("Ingen fil modtaget");
+    await using var content = file.OpenReadStream();
+    var name = string.IsNullOrWhiteSpace(by) ? "Ukendt" : by.Trim();
+    return await files.SaveEventPhotoAsync(slug, name, n ?? 1, Path.GetExtension(file.FileName), content)
+        ? Results.Ok() : Results.BadRequest("Ugyldigt filnavn");
+}).DisableAntiforgery();
+
 // Push sign-up. A customer may only subscribe to their own thread, and only with
 // the token from their link; "martin" is behind the admin pin.
 app.MapPost("/api/push/{who}", (
