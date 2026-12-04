@@ -84,6 +84,15 @@ public sealed class Appliance
     public double RunsPerWeek { get; set; } = 3;
     public int SortOrder { get; set; }
 
+    // "Kan vente" (user 2026-12-04): a machine that can be started later or on a timer - dishwasher, washer, dryer,
+    // car. Cooking and the kettle are used when they are needed, so "Vent til kl. 22" is no help for them.
+    public bool CanWait => !CannotWaitWords.Any(w => Name.Contains(w, StringComparison.OrdinalIgnoreCase));
+    private static readonly string[] CannotWaitWords =
+        ["ovn", "kogeplade", "induktion", "komfur", "kedel", "airfryer", "kaffe", "mikro", "toaster", "computer", "gaming", "skærm"];
+    // The household's own choice in Enheder; null = shown when it can wait (user 2026-12-04: "add/remove the devices you want").
+    public bool? OnFrontPage { get; set; }
+    public bool ShownOnFrontPage => OnFrontPage ?? CanWait;
+
     // Set from a photo of the rating plate / energy label (MinElpris: camera only, not editable).
     public PhotoFacts? Photo { get; set; }
 
@@ -116,14 +125,14 @@ public sealed class Appliance
         index is int i && i >= 0 && i < Programs.Count
             ? new Appliance
             {
-                Id = Id, Name = Name, Icon = Icon, Model = Model, SortOrder = SortOrder, Programs = Programs,
+                Id = Id, Name = Name, Icon = Icon, Model = Model, SortOrder = SortOrder, Programs = Programs, OnFrontPage = OnFrontPage,
                 KwhPerRun = Programs[i].KwhPerRun, DurationHours = DurationHours, RunsPerWeek = RunsPerWeek,
             }
             : this;
 
     public Appliance Clone() => new()
     {
-        Id = Id, Name = Name, Icon = Icon, Model = Model, KwhPerRun = KwhPerRun, DurationHours = DurationHours, RunsPerWeek = RunsPerWeek, SortOrder = SortOrder, Photo = Photo,
+        Id = Id, Name = Name, Icon = Icon, Model = Model, KwhPerRun = KwhPerRun, DurationHours = DurationHours, RunsPerWeek = RunsPerWeek, SortOrder = SortOrder, Photo = Photo, OnFrontPage = OnFrontPage,
         MeasuredKwhPerRun = MeasuredKwhPerRun, MeasuredRuns = MeasuredRuns, MeasuredByTest = MeasuredByTest,
         Programs = Programs.Select(p => new ApplianceProgram { Name = p.Name, KwhPerRun = p.KwhPerRun, DurationHours = p.DurationHours, RunsPerWeek = p.RunsPerWeek }).ToList(),
     };

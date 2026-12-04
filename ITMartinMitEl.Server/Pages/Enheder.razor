@@ -34,6 +34,19 @@ else
         @if (_photoError is { } pe) { <div class="small err mt-s">@pe</div> }
         @if (_photoAdded is { } pa) { <div class="small lvl-cheap mt-s">✔ @pa</div> }
 
+        @* Which machines the front page asks about - per household (user 2026-12-04: "add/remove the devices you want to
+           know about" + "this needs to be explained"). *@
+        @if (Store.Get().Appliances.Count > 0)
+        {
+            <div id="forsiden" class="note u-mt8">
+                <b>Hvilke maskiner vises på forsiden?</b><br />
+                Forsiden svarer på ét spørgsmål: <i>skal vi starte nu, eller vente til strømmen er billigere?</i>
+                Det giver kun mening for maskiner, der <b>kan vente</b> – dem I kan starte senere eller med timer,
+                fx opvaskemaskine, vaskemaskine og tørretumbler. Ovn, kogeplade og elkedel bruger I, når I har brug for dem,
+                så dem viser vi ikke, med mindre I selv slår dem til.
+            </div>
+        }
+
         @foreach (var a in Store.Get().Appliances.OrderBy(x => x.SortOrder))
         {
             var aYear = a.Photo?.KwhPerYear is > 0 ? a.Photo.KwhPerYear : a.KwhPerRun * a.RunsPerWeek * 52;
@@ -44,6 +57,11 @@ else
                         <div class="k-muted small">@a.KwhPerRun.ToString("0.0#", Da) kWh pr. tur · @a.DurationHours.ToString("0.#", Da) t · ca. @a.RunsPerWeek.ToString("0.#", Da) gange om ugen</div></div>
                     @if (a.Photo?.EnergyClass is { Length: > 0 } ec) { <span class="dev-class">@ec</span> }
                 </div>
+                @{ var shown = a.ShownOnFrontPage; var aid = a.Id; }
+                <label class="front-toggle u-mt6">
+                    <input type="checkbox" checked="@shown" @onchange="e => SetOnFrontPage(aid, e.Value is true)" />
+                    <span><b>Vis på forsiden</b> · <span class="k-muted small">@(a.CanWait ? "Kan vente – kan startes senere eller med timer" : "Kan ikke vente – bruges, når I har brug for den")</span></span>
+                </label>
                 @Compare(aYear, a.Photo)
                 @* Measured instead of guessed (user 2026-10-29): a short test with nothing else running, read from the meter. *@
                 <div class="measure u-mt8">
@@ -338,6 +356,16 @@ else
             _photoError = ex.Message;
         }
         finally { _reading = false; }
+    }
+
+    // Per household: null = the default (shown when it can wait); a tick that equals the default stores null again.
+    private void SetOnFrontPage(Guid id, bool on)
+    {
+        if (DemoHousehold.IsDemo(Store.HouseholdId)) return;
+        Store.Update(d =>
+        {
+            if (d.Appliances.FirstOrDefault(a => a.Id == id) is { } a) a.OnFrontPage = on == a.CanWait ? null : on;
+        });
     }
 
     private async Task RemoveMachine(Guid id) { Store.Update(d => d.Appliances.RemoveAll(a => a.Id == id)); await LoadAsync(); }

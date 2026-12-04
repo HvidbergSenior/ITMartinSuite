@@ -64,8 +64,10 @@ public sealed class MinFrontPageUseCases(IPriceSource prices, IHouseholdHome hou
         var s = household.Settings;
         var raw = await prices.GetPricesAsync(s.PriceArea, ct);
         // No machines photographed yet (a fresh household): the typical washer, dishwasher and dryer until there are.
-        var machines = household.Appliances.Count > 0 ? household.Appliances.OrderBy(a => a.SortOrder).Select(RunMeasure.Priced).ToList() : Appliance.Defaults();
-        return new MinNowView(s, raw, PriceModel.Build(raw, s, [], DkTime.Now), machines, household.Appliances.Count == 0);
+        // Only the machines the household shows on the front page (Enheder: "Vis på forsiden", default = the ones that can wait).
+        var shown = household.Appliances.Where(a => a.ShownOnFrontPage).OrderBy(a => a.SortOrder).Select(RunMeasure.Priced).ToList();
+        var machines = shown.Count > 0 ? shown : Appliance.Defaults();
+        return new MinNowView(s, raw, PriceModel.Build(raw, s, [], DkTime.Now), machines, shown.Count == 0);
     }
 
     /// <summary>The last 30 days with real prices: the machine at 18:00 every day vs at the day's cheapest start.</summary>

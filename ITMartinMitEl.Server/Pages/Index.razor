@@ -63,7 +63,7 @@ else
         @* The household's own machines + Elbil, as the free app's equal chips. *@
         @* User 2026-12-04: "should be clear that it is YOUR devices or an example". Own machines from Kom i gang/Enheder; the
            dishwasher of a new household and Elbil (sizes) are examples. *@
-        <div class="chips-label k-muted small u-center">@(_view.Typical ? "Eksempel – I har ikke lagt jeres egne maskiner ind endnu" : "Jeres egne maskiner – og en elbil som eksempel")</div>
+        <div class="chips-label k-muted small u-center">@(_view.Typical ? "Eksempel – I har ingen egne maskiner på forsiden endnu" : "Jeres egne maskiner, der kan vente – og en elbil som eksempel") · <a href="/enheder#forsiden">Vælg maskiner</a></div>
         <div class="chips chips-small" role="group" aria-label="Vælg maskine">
             @if (_view.Typical)
             {
@@ -255,7 +255,7 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1 && Current is { } hm)
         : m.Name.Contains("kedel", StringComparison.OrdinalIgnoreCase) ? "Kog vandet" : "Start den";
 
     // A kettle is needed now - never "Vent".
-    private static bool CanWait(Appliance m) => !m.Name.Contains("kedel", StringComparison.OrdinalIgnoreCase);
+    private static bool CanWait(Appliance m) => m.CanWait;
 
 
     protected override void OnAfterRender(bool firstRender)

@@ -629,3 +629,7 @@ details.card.fold[open] > summary { margin-bottom: 8px; }
 /* Log ind / Opret / Glemt: one Kolibri card in the middle. */
 .login-card { max-width: 420px; margin: 24px auto; }
 .login-card .k-alert { margin: 10px 0; }
+
+/* Enheder: "Vis på forsiden" per machine (2026-12-04). */
+.front-toggle { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.front-toggle input { width: 20px; height: 20px; flex: none; }
