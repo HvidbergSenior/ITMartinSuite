@@ -2,7 +2,10 @@
    with its interval as a band on a scale shared by all days, today's real average as a line. Starts closed. *@
 @if (Forecast is { Days.Count: > 0 } fc)
 {
-    var lo = Math.Min(fc.Days.Min(d => d.AvgLow), TodayAvg ?? double.MaxValue);
+    // A day's low can come out under 0 (negative spot at night); with tariffs and moms on top nobody pays that, and
+    // "-0,08 kr" only confuses (ss 2026-12-04) - the band and the words stop at 0.
+    static double Floor0(double v) => Math.Max(0, v);
+    var lo = Math.Min(fc.Days.Min(d => Floor0(d.AvgLow)), TodayAvg ?? double.MaxValue);
     var hi = Math.Max(fc.Days.Max(d => d.AvgHigh), TodayAvg ?? double.MinValue);
     var w = Math.Max(0.01, hi - lo);
     string Pos(double v) => (100 * (v - lo) / w).ToString("0.0", CultureInfo.InvariantCulture);
@@ -33,7 +36,7 @@
                 <div class="fc-row">
                     <span class="fc-day">@d.Date.ToString("ddd d.", Da)</span>
                     <span class="fc-track" aria-hidden="true">
-                        <span class="fc-band" style="left:@Pos(d.AvgLow)%;width:@((100 * (d.AvgHigh - d.AvgLow) / w).ToString("0.0", CultureInfo.InvariantCulture))%"></span>
+                        <span class="fc-band" style="left:@Pos(Floor0(d.AvgLow))%;width:@((100 * (d.AvgHigh - Floor0(d.AvgLow)) / w).ToString("0.0", CultureInfo.InvariantCulture))%"></span>
                         @if (TodayAvg is { } tv) { <span class="fc-today" style="left:@Pos(tv)%"></span> }
                         <span class="fc-dot" style="left:@Pos(d.Avg)%"></span>
                     </span>
@@ -48,7 +51,7 @@
                             _ => "For usikkert at sige",
                         })</span>
                     }
-                    <span class="fc-cheap">Mellem @Kr(d.AvgLow) og @Kr(d.AvgHigh) kr · billigste time kl. @d.Cheapest.Start.ToString("HH"): ca. @Kr(d.Cheapest.Kr) kr</span>
+                    <span class="fc-cheap">Mellem @Kr(Floor0(d.AvgLow)) og @Kr(d.AvgHigh) kr · billigste time kl. @d.Cheapest.Start.ToString("HH"): ca. @Kr(d.Cheapest.Kr) kr</span>
                 </div>
             }
         </div>

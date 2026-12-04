@@ -378,8 +378,7 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1 && Current is { } hm)
     // 12 hours ahead, like the free app (a cheapest start later than that is written in the tag).
     private List<HourBar> Strip()
     {
-        var end = QuarterNow().AddHours(12);
-        return [.. (_snap?.Today?.Hours ?? []).Concat(_snap?.Tomorrow?.Hours ?? []).Where(h => !h.IsPast && h.Start < end)];
+        return _snap?.Strip(QuarterNow(), 12) ?? [];
     }
 
     // For a machine with a delayed start: how long from now until the start, in half hours.

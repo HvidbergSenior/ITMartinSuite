@@ -659,8 +659,7 @@ else if (_hindsight is { } hs && hs.SavedKr >= 1)
         var now = QuarterNow();
         // 12 hours ahead (user 2026-11-27 on the phone: "too many columns and numbers" -> "12 timer frem"). A cheapest
         // start later than that is written in the dark tag instead ("but if billigst is later you could write that").
-        var end = now.AddHours(12);
-        return [.. (_snap?.Today?.Hours ?? []).Concat(_snap?.Tomorrow?.Hours ?? []).Where(h => !h.IsPast && h.Start < end)];
+        return _snap?.Strip(now, 12) ?? [];
     }
 
     // "kl. 13" today, "i nat kl. 03", "i morgen kl. 14".

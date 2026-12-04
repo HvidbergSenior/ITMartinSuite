@@ -7,10 +7,9 @@ public sealed record HourBar(DateTime Start, double KrPerKwh, bool IsNow, bool I
 public sealed record RunOption(DateTime Start, DateTime End, double CostKr, double AvgKrPerKwh);
 
 /// <summary>The part of a run inside one clock hour: its kWh and what they cost there.</summary>
-public sealed record RunHour(DateTime Start, DateTime End, double Kwh, double CostKr)
-{
-    public double KrPerKwh => Kwh > 0 ? CostKr / Kwh : 0;
-}
+/// KrPerKwh is the real price of those quarters - not worked back from the rounded kr (0,1 kWh x 6,65 = 0,665 -> "0,67"
+/// gave "6,70", user's ss 2026-12-04: three different prices "now").
+public sealed record RunHour(DateTime Start, DateTime End, double Kwh, double CostKr, double KrPerKwh);
 
 public sealed class ApplianceView
 {
@@ -46,6 +45,18 @@ public sealed class PriceSnapshot
     public DayView? Today { get; init; }
     public DayView? Tomorrow { get; init; }
     public List<ApplianceView> Appliances { get; init; } = [];
+
+    /// <summary>The hour columns from now and <paramref name="hours"/> on, today and tomorrow. The "nu" column carries the
+    /// price of THIS quarter, the same number as "Hvad er med i prisen?" and the run's first line (user's ss 2026-12-04:
+    /// the hour average 6,74 next to 6,65 looked like two prices for the same moment).</summary>
+    public List<HourBar> Strip(DateTime now, int hours)
+    {
+        var end = now.AddHours(hours);
+        var quarter = (Today?.Quarters ?? []).Concat(Tomorrow?.Quarters ?? []).FirstOrDefault(q => q.IsNow);
+        return [.. (Today?.Hours ?? []).Concat(Tomorrow?.Hours ?? [])
+            .Where(h => !h.IsPast && h.Start < end)
+            .Select(h => h.IsNow && quarter is not null ? h with { KrPerKwh = quarter.KrPerKwh } : h)];
+    }
 }
 
 public static class PriceModel
@@ -257,7 +268,7 @@ public static class PriceModel
             var hours = (next - t).TotalHours;
             var kwh = a.KwhPerRun * hours / a.DurationHours;
             if (CostOfRun(points, s.ShowAllIn, new Appliance { KwhPerRun = kwh, DurationHours = hours }, t) is not { } part) return [];
-            result.Add(new RunHour(t, next, kwh, part.CostKr));
+            result.Add(new RunHour(t, next, kwh, part.CostKr, part.AvgKrPerKwh));
             t = next;
         }
         return result;
