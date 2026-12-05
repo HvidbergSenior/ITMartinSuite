@@ -633,3 +633,6 @@ details.card.fold[open] > summary { margin-bottom: 8px; }
 /* Enheder: "Vis på forsiden" per machine (2026-12-04). */
 .front-toggle { display: flex; gap: 8px; align-items: center; cursor: pointer; }
 .front-toggle input { width: 20px; height: 20px; flex: none; }
+
+/* "← Nu" / "Næste 12 timer →" under the hour chart (2026-12-05). */
+.strip-nav { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 36px; margin-top: 6px; }

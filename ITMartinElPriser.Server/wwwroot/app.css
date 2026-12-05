@@ -501,3 +501,6 @@ html, body, button, .bar-col, .chip { touch-action: manipulation; }
 .hour-table { width: 100%; border-collapse: collapse; }
 .hour-table th, .hour-table td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--k-border, #ddd); }
 .hour-table tr.best td { font-weight: 700; }
+
+/* "← Nu" / "Næste 12 timer →" under the hour chart (2026-12-05). */
+.strip-nav { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 36px; margin-top: 6px; }

@@ -3,21 +3,25 @@
    run's start there (only in the chart - the big number on top is always "start now"). *@
 @if (Strip.Count > 0)
 {
+    // Page 0 = now and the next 12 hours; "Næste 12 timer" pages on through every known price (user 2026-12-05:
+    // "cannot see from 10 Sunday"). The heights stay on one scale over today + tomorrow, so pages compare.
+    var shown = Shown();
+    var more = HasMore(shown);
     var min = AllHours.Count > 0 ? AllHours.Min(h => h.KrPerKwh) : 0;
     var span = AllHours.Count > 0 ? AllHours.Max(h => h.KrPerKwh) - min : 0;
-    var picked = _selected is { } sel ? Strip.FirstOrDefault(h => h.Start == sel) : null;
+    var picked = _selected is { } sel ? shown.FirstOrDefault(h => h.Start == sel) : null;
     var start = picked?.Start ?? Now;
     var pickedRun = picked is null ? null : RunAt(start);
-    var stripEnd = Strip[^1].Start.AddHours(1);
+    var stripEnd = shown[^1].Start.AddHours(1);
     // The cheapest run only counts as "on the chart" when it fits inside the hours shown - else it is written in the tag.
     var markLater = Mark is not null && Mark.Start.AddHours(RunHours) > stripEnd;
     // Colour by rank among the columns SHOWN (user's ss 2026-11-27).
-    var sorted = Strip.OrderBy(x => x.KrPerKwh).ToList();
-    var stripRank = Strip.ToDictionary(x => x.Start, x => sorted.Count > 1 ? (double)sorted.IndexOf(x) / (sorted.Count - 1) : 0.5);
+    var sorted = shown.OrderBy(x => x.KrPerKwh).ToList();
+    var stripRank = shown.ToDictionary(x => x.Start, x => sorted.Count > 1 ? (double)sorted.IndexOf(x) / (sorted.Count - 1) : 0.5);
     var runFrom = picked is not null ? start : Mark is not null && !markLater ? Mark.Start : start;
     var runTo = runFrom.AddHours(RunHours);
-    var runCols = Strip.Count(x => x.Start < runTo && x.Start.AddHours(1) > runFrom);
-    var firstRunCol = Strip.FirstOrDefault(x => x.Start < runTo && x.Start.AddHours(1) > runFrom)?.Start;
+    var runCols = shown.Count(x => x.Start < runTo && x.Start.AddHours(1) > runFrom);
+    var firstRunCol = shown.FirstOrDefault(x => x.Start < runTo && x.Start.AddHours(1) > runFrom)?.Start;
     <section class="k-card">
         <h2 class="k-card-title">Time for time</h2>
         @* The row is always there (fixed height), so the chart does not jump when the tag comes and goes. *@
@@ -31,10 +35,10 @@
                 <span class="bar-tip-c">@(markLater ? "billigst senere: " : "billigst ")kl. @Mark.Start.ToString("HH:mm") · @Kr(Mark.CostKr) kr@(markLater ? " →" : "")</span>
             }
         </div>
-        <div class="bars @(Strip.Count > 16 ? "many" : Strip.Count > 8 ? "some" : "")">
-            @for (var i = 0; i < Strip.Count; i++)
+        <div class="bars @(shown.Count > 16 ? "many" : shown.Count > 8 ? "some" : "")">
+            @for (var i = 0; i < shown.Count; i++)
             {
-                var h = Strip[i];
+                var h = shown[i];
                 var vi = i;
                 var inRun = h.Start < runTo && h.Start.AddHours(1) > runFrom;
                 // Shade only the part of the hour the run uses (a 03:45 start shades the last quarter of the "3" column).
@@ -58,10 +62,24 @@
             }
         </div>
         <div class="bar-axis">
-            @foreach (var h in Strip)
+            @foreach (var h in shown)
             {
                 var label = h.IsNow ? "nu" : h.Start.Hour.ToString();
                 <span class="@(label.Length > 2 ? "axis-word" : "")">@label</span>
+            }
+        </div>
+        <div class="strip-nav">
+            @if (_page > 0)
+            {
+                <button class="k-btn k-btn-ghost" @onclick="() => { _page = 0; _selected = null; }">← Nu</button>
+            }
+            @if (more)
+            {
+                <button class="k-btn k-btn-ghost" @onclick="() => { _page++; _selected = null; }">Næste 12 timer →</button>
+            }
+            else if (_page > 0 || shown[^1].Start.Hour == 23)
+            {
+                <span class="k-muted small">Næste døgns priser kommer ca. kl. 13.</span>
             }
         </div>
         @if (Note is { Length: > 0 })
@@ -75,7 +93,7 @@
                 <table class="small hour-table">
                     <thead><tr><th>Kl.</th><th>Kr pr. kWh</th><th>@TableHeader</th></tr></thead>
                     <tbody>
-                        @foreach (var h in Strip)
+                        @foreach (var h in shown)
                         {
                             var cost = RunAt(h.IsNow ? Now : h.Start);
                             <tr class="@(Mark is not null && h.Start <= Mark.Start && Mark.Start < h.Start.AddHours(1) ? "best" : "")">
@@ -111,6 +129,20 @@
     [Parameter] public object? Machine { get; set; }
 
     private DateTime? _selected;
+    private int _page;
+
+    // Page 0 = the strip the page gave (now + 12 h, "nu" at this quarter's price); page n = the next 12 known hours after it.
+    private IReadOnlyList<HourBar> Shown()
+    {
+        if (_page == 0 || Strip.Count == 0) return Strip;
+        var from = Strip[^1].Start.AddHours(1 + 12 * (_page - 1));
+        var page = AllHours.Where(h => h.Start >= from).Take(12).ToList();
+        if (page.Count > 0) return page;
+        _page = 0;   // the hours rolled on (or prices gone) - back to now
+        return Strip;
+    }
+
+    private bool HasMore(IReadOnlyList<HourBar> shown) => shown.Count > 0 && AllHours.Any(h => h.Start > shown[^1].Start);
     private object? _machine;
 
     protected override void OnParametersSet()
@@ -118,5 +150,6 @@
         if (Equals(_machine, Machine)) return;
         _machine = Machine;
         _selected = null;
+        _page = 0;
     }
 }
