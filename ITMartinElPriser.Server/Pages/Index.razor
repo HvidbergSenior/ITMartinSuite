@@ -369,7 +369,7 @@ else
     }
 
     @* The boxes under the price - one copy shared with MinElpris (ITMartinElPriser.Ui, 2026-12-03). *@
-    <HourChart Strip="strip" AllHours="allHours" Now="QuarterNow()" RunHours="m.Hours" RunAt="_view.RunAt" Mark="mark" Machine="m.Kind"
+    <HourChart Strip="strip" AllHours="allHours" Now="QuarterNow()" RunHours="m.Hours" RunAt="_view.RunAt" Mark="mark" Machine="m.Kind" Guess="@(_forecast?.Days.SelectMany(d => d.Hours).ToList() ?? [])"
                TableHeader="@(m.CanWait ? $"{m.Name} startet her" : m.Name)"
                Note="@(!hasTomorrow && !m.CanWait ? "Morgendagens og nattens priser kommer ca. kl. 13." : null)" />
     @* "Hvad er med i prisen?" and "De næste dage" moved to /prisen (user 2026-12-04: front page simple - answer + chart). *@

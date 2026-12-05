@@ -158,7 +158,7 @@ else
 
     @* The boxes under the price - one copy shared with the free page (ITMartinElPriser.Ui, 2026-12-03). Here the elselskab
        and nettarif are the household's own. *@
-    <HourChart Strip="strip" AllHours="allHours" Now="QuarterNow()" RunHours="m.DurationHours" RunAt="t => _view.RunAt(m, t)" Mark="best"
+    <HourChart Strip="strip" AllHours="allHours" Now="QuarterNow()" RunHours="m.DurationHours" RunAt="t => _view.RunAt(m, t)" Mark="best" Guess="@(_forecast?.Days.SelectMany(d => d.Hours).ToList() ?? [])"
                Machine="@(kind ?? m.Id.ToString())" TableHeader="@(CanWait(m) ? $"{m.Name} startet her" : m.Name)" />
     @* "Hvad er med i prisen?" + "De næste dage" -> /prisen, "Dit hjem" + elselskab -> /hjem (user 2026-12-04: front page simple). *@
 }

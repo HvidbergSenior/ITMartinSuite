@@ -7,9 +7,15 @@
     // "cannot see from 10 Sunday"). The heights stay on one scale over today + tomorrow, so pages compare.
     var shown = Shown();
     var more = HasMore(shown);
-    var min = AllHours.Count > 0 ? AllHours.Min(h => h.KrPerKwh) : 0;
-    var span = AllHours.Count > 0 ? AllHours.Max(h => h.KrPerKwh) - min : 0;
-    var picked = _selected is { } sel ? shown.FirstOrDefault(h => h.Start == sel) : null;
+    var scale = AllHours.Concat(GuessBars()).ToList();
+    var min = scale.Count > 0 ? scale.Min(h => h.KrPerKwh) : 0;
+    var span = scale.Count > 0 ? scale.Max(h => h.KrPerKwh) - min : 0;
+    var anyGuess = shown.Any(IsGuess);
+    var nextIsGuess = more && !AllHours.Any(h => h.Start > shown[^1].Start);
+    // A tapped guess column only shows its interval - no run price on a guess (advice is on real prices only).
+    var tapped = _selected is { } sel ? shown.FirstOrDefault(h => h.Start == sel) : null;
+    var tappedGuess = tapped is not null && IsGuess(tapped) ? _guess[tapped.Start] : null;
+    var picked = tappedGuess is null ? tapped : null;
     var start = picked?.Start ?? Now;
     var pickedRun = picked is null ? null : RunAt(start);
     var stripEnd = shown[^1].Start.AddHours(1);
@@ -26,7 +32,11 @@
         <h2 class="k-card-title">Time for time</h2>
         @* The row is always there (fixed height), so the chart does not jump when the tag comes and goes. *@
         <div class="bar-tip-row">
-            @if (pickedRun is not null)
+            @if (tappedGuess is not null)
+            {
+                <span class="bar-tip-c">gæt kl. @tappedGuess.Start.ToString("HH"): @Kr(tappedGuess.LowKr)–@Kr(tappedGuess.HighKr) kr pr. kWh</span>
+            }
+            else if (pickedRun is not null)
             {
                 <span class="bar-tip-c">kl. @pickedRun.Start.ToString("HH:mm")–@pickedRun.End.ToString("HH:mm") · @Kr(pickedRun.CostKr) kr</span>
             }
@@ -48,10 +58,10 @@
                 <div class="bar-col @(_selected == h.Start ? "sel" : "") @(inRun ? "in-run" : "")"
                      style="@(inRun ? $"--rf:{(runFromFrac * 100).ToString("0", CultureInfo.InvariantCulture)}%;--rt:{(runToFrac * 100).ToString("0", CultureInfo.InvariantCulture)}%" : null)"
                      @onclick="() => _selected = _selected == h.Start || h.IsNow ? null : h.Start">
-                    <div class="bar @Band(stripRank[h.Start]) @(h.IsNow ? "now" : "") @(h.Start.Hour == 0 ? "midnight" : "")"
+                    <div class="bar @Band(stripRank[h.Start]) @(IsGuess(h) ? "guess" : "") @(h.IsNow ? "now" : "") @(h.Start.Hour == 0 ? "midnight" : "")"
                          style="--h:@pct.ToString("0", CultureInfo.InvariantCulture)%">
                         @* Which labels show is CSS: every column when few, every 2nd on a wide screen, every 3rd on a phone - always "nu". *@
-                        <span class="bar-val @(vi % 2 == 0 ? "v2" : "") @(vi % 3 == 0 ? "v3" : "") @(h.IsNow ? "vnow" : "")">@h.KrPerKwh.ToString("0.00", Da)</span>
+                        <span class="bar-val @(vi % 2 == 0 ? "v2" : "") @(vi % 3 == 0 ? "v3" : "") @(h.IsNow ? "vnow" : "")">@(IsGuess(h) ? "≈" : "")@h.KrPerKwh.ToString("0.00", Da)</span>
                     </div>
                     @* How long the shaded run is - not when it runs past the last column (it would hang off the card). *@
                     @if (h.Start == firstRunCol && runCols > 0 && runTo <= stripEnd)
@@ -75,13 +85,18 @@
             }
             @if (more)
             {
-                <button class="k-btn k-btn-ghost" @onclick="() => { _page++; _selected = null; }">Næste 12 timer →</button>
+                <button class="k-btn k-btn-ghost" @onclick="() => { _page++; _selected = null; }">Næste 12 timer@(nextIsGuess ? " (gæt)" : "") →</button>
             }
             else if (_page > 0 || shown[^1].Start.Hour == 23)
             {
                 <span class="k-muted small">Næste døgns priser kommer ca. kl. 13.</span>
             }
         </div>
+        @if (anyGuess)
+        {
+            @* User 2026-12-05: other apps (NRGi) show tomorrow's hours before they exist - here they are, but said honestly. *@
+            <div class="k-muted small u-center u-mt6">Lyse søjler med stiplet kant er et <b>gæt</b> – ≈ midten, tryk for intervallet (9 ud af 10 timer lander inden for). De rigtige priser kommer ca. kl. 13 dagen før, og rådet øverst bruger kun rigtige priser.</div>
+        }
         @if (Note is { Length: > 0 })
         {
             <div class="k-muted small u-center u-mt6">@Note</div>
@@ -95,10 +110,11 @@
                     <tbody>
                         @foreach (var h in shown)
                         {
-                            var cost = RunAt(h.IsNow ? Now : h.Start);
+                            var g = IsGuess(h) ? _guess[h.Start] : null;
+                            var cost = g is null ? RunAt(h.IsNow ? Now : h.Start) : null;
                             <tr class="@(Mark is not null && h.Start <= Mark.Start && Mark.Start < h.Start.AddHours(1) ? "best" : "")">
                                 <td>@(h.IsNow ? "nu" : h.Start.ToString("HH:mm"))</td>
-                                <td>@h.KrPerKwh.ToString("0.00", Da)</td>
+                                <td>@(g is null ? h.KrPerKwh.ToString("0.00", Da) : $"gæt {Kr(g.LowKr)}–{Kr(g.HighKr)}")</td>
                                 <td>@(cost is null ? "–" : $"{Kr(cost.CostKr)} kr")</td>
                             </tr>
                         }
@@ -127,6 +143,17 @@
     [Parameter] public string? Note { get; set; }
     /// <summary>Another machine = a fresh chart (the tapped hour is forgotten).</summary>
     [Parameter] public object? Machine { get; set; }
+    /// <summary>The guessed hours after the last real price (ForecastBand.Price), first days only; shown as "gæt" columns.</summary>
+    [Parameter] public IReadOnlyList<ForecastHourView> Guess { get; set; } = [];
+
+    private Dictionary<DateTime, ForecastHourView> _guess = [];
+    // Guess hours as columns: only after the last real hour, at most 2 days (the Prisen page has the days after that).
+    private IEnumerable<HourBar> GuessBars()
+    {
+        var last = AllHours.Count > 0 ? AllHours[^1].Start : DateTime.MinValue;
+        return Guess.Where(g => g.Start > last).Take(48).Select(g => new HourBar(g.Start, g.Kr, false, false, 0.5));
+    }
+    private bool IsGuess(HourBar h) => _guess.ContainsKey(h.Start) && !AllHours.Any(a => a.Start == h.Start);
 
     private DateTime? _selected;
     private int _page;
@@ -136,17 +163,18 @@
     {
         if (_page == 0 || Strip.Count == 0) return Strip;
         var from = Strip[^1].Start.AddHours(1 + 12 * (_page - 1));
-        var page = AllHours.Where(h => h.Start >= from).Take(12).ToList();
+        var page = AllHours.Concat(GuessBars()).Where(h => h.Start >= from).Take(12).ToList();
         if (page.Count > 0) return page;
         _page = 0;   // the hours rolled on (or prices gone) - back to now
         return Strip;
     }
 
-    private bool HasMore(IReadOnlyList<HourBar> shown) => shown.Count > 0 && AllHours.Any(h => h.Start > shown[^1].Start);
+    private bool HasMore(IReadOnlyList<HourBar> shown) => shown.Count > 0 && AllHours.Concat(GuessBars()).Any(h => h.Start > shown[^1].Start);
     private object? _machine;
 
     protected override void OnParametersSet()
     {
+        _guess = Guess.GroupBy(g => g.Start).ToDictionary(g => g.Key, g => g.First());
         if (Equals(_machine, Machine)) return;
         _machine = Machine;
         _selected = null;

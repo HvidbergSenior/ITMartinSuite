@@ -636,3 +636,6 @@ details.card.fold[open] > summary { margin-bottom: 8px; }
 
 /* "← Nu" / "Næste 12 timer →" under the hour chart (2026-12-05). */
 .strip-nav { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 36px; margin-top: 6px; }
+/* Guessed hours (forecast) after the last real price: faint with a dashed edge, never mistaken for a real price (2026-12-05). */
+.bar.guess { opacity: .4; outline: 1.5px dashed var(--text); outline-offset: -1.5px; }
+.bar-col:hover .bar.guess, .bar-col.sel .bar.guess { opacity: .6; }
